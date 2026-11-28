@@ -1,4 +1,4 @@
-import { formatLocalDate, formatLocalDateTime, formatPhone, maskPhone } from './format';
+import { formatCurrencyExact, formatLocalDate, formatLocalDateTime, formatPhone, formatQuantity, maskPhone } from './format';
 
 describe('format', () => {
   it('mascara telefone com 10 e 11 dígitos', () => {
@@ -29,5 +29,16 @@ describe('format', () => {
     expect(formatLocalDateTime('2026-12-10T00:05:00')).toBe('10/12/2026 00:05');
     expect(formatLocalDate(undefined)).toBe('—');
     expect(formatLocalDate('')).toBe('—');
+  });
+
+  it('valor exato com 4 casas e quantidade sem zeros à direita', () => {
+    expect(formatCurrencyExact(14.7)).toBe('R$ 14,7000');
+    expect(formatCurrencyExact(0.035)).toBe('R$ 0,0350');
+    expect(formatCurrencyExact(null)).toBe('—');
+    expect(formatQuantity(100)).toBe('100');
+    expect(formatQuantity(1.5)).toBe('1,5');
+    expect(formatQuantity(1000)).toBe('1.000');
+    expect(formatQuantity(0.12345)).toBe('0,1235');
+    expect(formatQuantity(undefined)).toBe('—');
   });
 });

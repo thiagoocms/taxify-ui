@@ -7,6 +7,20 @@ export function formatCurrency(value?: number | null): string {
   return value == null ? '—' : currency.format(value);
 }
 
+const currency4 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4 });
+
+/** R$ 14,7000 — valor exato com 4 casas (tooltip do preço unitário); nulo vira "—". */
+export function formatCurrencyExact(value?: number | null): string {
+  return value == null ? '—' : currency4.format(value);
+}
+
+const quantity = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
+
+/** Quantidade com até 4 casas e sem zeros à direita: 100 → "100", 1.5 → "1,5"; nulo vira "—". */
+export function formatQuantity(value?: number | null): string {
+  return value == null ? '—' : quantity.format(value);
+}
+
 /**
  * "aaaa-mm-dd" (LocalDate) → "dd/mm/aaaa", sem passar por Date: `new Date('2026-12-09')` é meia-noite UTC e no
  * fuso de Recife viraria 08/12.

@@ -18,6 +18,15 @@
     opacity: 0.7;
   }
 
+  .unit-price-main {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .unit-price {
+    min-width: 9.5rem;
+  }
+
   .mono {
     font-family: monospace;
   }
@@ -25,5 +34,6 @@
   .low-agreement {
     color: #b45309;
     font-weight: 600;
+    opacity: 1;
   }
 }

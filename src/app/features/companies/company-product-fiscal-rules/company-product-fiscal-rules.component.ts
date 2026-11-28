@@ -14,6 +14,7 @@ import { ProductFiscalRuleDTO, ProductRuleSuggestionDTO } from '../../../core/mo
 import { ProductFiscalRuleService } from '../../../core/services/product-fiscal-rule.service';
 import { RuleFormComponent } from './rule-form/rule-form.component';
 import { formatDocument } from '../../../shared/utils/document-mask';
+import { otherUnitsWarning, unitPriceMain, unitPriceRange, unitPriceTooltip } from './unit-price-display';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 
@@ -34,6 +35,10 @@ export class CompanyProductFiscalRulesComponent implements OnChanges {
 
   readonly chevronIcon = faChevronDown;
   protected readonly formatDocument = formatDocument;
+  protected readonly unitPriceMain = unitPriceMain;
+  protected readonly unitPriceRange = unitPriceRange;
+  protected readonly otherUnitsWarning = otherUnitsWarning;
+  protected readonly unitPriceTooltip = unitPriceTooltip;
   readonly open = signal(false);
 
   readonly columns: TableColumn[] = [

@@ -76,6 +76,26 @@ export interface SuggestedValue {
   percentual: number;
 }
 
+/** Unidade que também aparece nas notas do produto, fora a predominante (sem conversão entre unidades). */
+export interface SuggestionOtherUnit {
+  unit: string;
+  itemsConsidered: number;
+}
+
+/**
+ * Preço unitário comercial (vUnCom) das notas recebidas, só da unidade predominante. Os números vêm prontos do
+ * backend (média ponderada pela quantidade, 4 casas); o front só formata.
+ */
+export interface SuggestionUnitPrice {
+  average: number;
+  min: number;
+  max: number;
+  unit: string;
+  itemsConsidered: number;
+  totalQuantity: number;
+  otherUnits: SuggestionOtherUnit[];
+}
+
 /**
  * Regra sugerida para um produto a partir das notas em que a empresa é destinatária; campos com os
  * nomes da ProductFiscalRuleDTO. O cfopCorreto é o CFOP de entrada equivalente ao do fornecedor.
@@ -91,6 +111,8 @@ export interface ProductRuleSuggestionDTO {
   /** Fornecedor dono do código (nas notas recebidas o código do produto é o do fornecedor). */
   documentoFornecedor?: string | null;
   nomeFornecedor?: string | null;
+  /** Informativo (PU-RN-08): não entra em `campos` nem no formulário da regra. `null` quando nenhum item tem preço. */
+  unitPrice?: SuggestionUnitPrice | null;
 }
 
 /** Produto da empresa: código distinto encontrado nos itens das notas importadas. */

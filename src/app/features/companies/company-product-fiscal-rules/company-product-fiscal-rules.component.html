@@ -60,6 +60,7 @@
       O 1º dígito acompanha cada nota (1102 vale como 2102 numa compra interestadual), e cada sugestão
       é de um fornecedor, já que o código do produto na nota é o dele.
       A concordância é o menor percentual entre os campos: abaixo de 90% as notas divergem e a sugestão merece conferência.
+      O preço unitário é o valor unitário comercial da nota (média ponderada pela quantidade, com o menor e o maior embaixo), na unidade mais usada.
     </p>
     @if (suggestionsLoading()) {
       <p class="loading-text">Analisando as notas...</p>
@@ -69,7 +70,7 @@
       <div class="suggestions-list">
         <table class="table table-sm align-middle">
           <thead>
-            <tr><th>Produto</th><th>CFOP de entrada</th><th>NCM</th><th>CST/CSOSN</th><th>Itens</th><th>Concordância</th><th></th></tr>
+            <tr><th>Produto</th><th>Preço unitário</th><th>CFOP de entrada</th><th>NCM</th><th>CST/CSOSN</th><th>Itens</th><th>Concordância</th><th></th></tr>
           </thead>
           <tbody>
             @for (s of suggestions(); track s.codigoProduto + '|' + s.documentoFornecedor) {
@@ -79,6 +80,15 @@
                   <div class="cell-sub">{{ s.descricaoProduto }}</div>
                   @if (s.documentoFornecedor) {
                     <div class="cell-sub">{{ s.nomeFornecedor || 'Fornecedor' }} · {{ formatDocument(s.documentoFornecedor) }}</div>
+                  }
+                </td>
+                <td class="unit-price">
+                  <div class="unit-price-main" [attr.title]="unitPriceTooltip(s.unitPrice)">{{ unitPriceMain(s.unitPrice) }}</div>
+                  @if (unitPriceRange(s.unitPrice); as range) {
+                    <div class="cell-sub">{{ range }}</div>
+                  }
+                  @if (otherUnitsWarning(s.unitPrice); as warning) {
+                    <div class="cell-sub low-agreement">{{ warning }}</div>
                   }
                 </td>
                 <td class="mono">
