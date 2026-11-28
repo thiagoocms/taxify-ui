@@ -1,0 +1,225 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
+import { fas } from '@fortawesome/free-solid-svg-icons';
+import { ToastrService } from 'ngx-toastr';
+import { CompanyDTO } from '../../../core/models/company.model';
+import { FiscalXmlTotalsDTO } from '../../../core/models/fiscal-xml.model';
+import { InvoiceSearchState, InvoiceStateService } from '../invoice-state.service';
+import { InvoiceXmlListComponent } from './invoice-xml-list.component';
+
+const company = { id: 'c1', name: 'Comércio Exemplo Ltda', documentNumber: '11222333000181' } as CompanyDTO;
+const emptyPage = { content: [], totalPages: 0, totalElements: 0 };
+const zero = { count: 0, total: 0, icms: 0, icmsSt: 0, ipi: 0, pis: 0, cofins: 0, canceledCount: 0 };
+const totals = (extra: Partial<FiscalXmlTotalsDTO> = {}): FiscalXmlTotalsDTO => ({
+  inbound: { ...zero, count: 3, total: 2550, icms: 300, canceledCount: 1 },
+  outbound: zero,
+  ...extra,
+});
+
+describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros', () => {
+  let controller: HttpTestingController;
+  let navigate: jasmine.Spy;
+
+  function create(cfopsParam: string | null, saved?: InvoiceSearchState) {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [InvoiceXmlListComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(cfopsParam === null ? {} : { cfops: cfopsParam }) } } },
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
+      ],
+    });
+    TestBed.inject(FaIconLibrary).addIconPacks(fas);
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    controller = TestBed.inject(HttpTestingController);
+    if (saved) TestBed.inject(InvoiceStateService).search.set(saved);
+    const fixture = TestBed.createComponent(InvoiceXmlListComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  /** Escolhe a empresa: a busca sai sozinha (lista e cards). */
+  function pickCompany(fixture: ReturnType<typeof create>) {
+    fixture.componentInstance.form.controls.company.setValue(company);
+    return flushBoth(fixture);
+  }
+
+  function flushBoth(fixture: ReturnType<typeof create>, totalsBody: FiscalXmlTotalsDTO = totals()) {
+    const totalsReq = controller.expectOne((r) => r.url.endsWith('/integrations/xmls/totais'));
+    const listReq = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    totalsReq.flush(totalsBody);
+    listReq.flush(emptyPage);
+    fixture.detectChanges();
+    return { totalsReq, listReq };
+  }
+
+  afterEach(() => {
+    controller.match(() => true);
+    TestBed.inject(InvoiceStateService).search.set(null);
+  });
+
+  it('CT-29 / CA-27: abre com ?cfops= inválido, descarta em silêncio e reescreve a URL sem histórico (depois da transição da abertura)', async () => {
+    const fixture = create('1102,11,1.102,2102');
+    expect(fixture.componentInstance.form.controls.cfops.value).toEqual(['1102', '2102']);
+    expect(navigate).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '1102,2102' }, queryParamsHandling: 'merge', replaceUrl: true }));
+    expect(TestBed.inject(ToastrService).error).not.toHaveBeenCalled();
+  });
+
+  it('sem ?cfops= na URL e sem estado salvo, nada é escrito na URL', async () => {
+    create(null);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('CA-20: a lista e os totais saem com `cfops`, e adicionar ou remover chip busca na hora e atualiza a URL', () => {
+    const fixture = create('5102');
+    const { totalsReq, listReq } = pickCompany(fixture);
+    expect(totalsReq.request.body.cfops).toEqual(['5102']);
+    expect(listReq.request.body.cfops).toEqual(['5102']);
+    expect(listReq.request.body.pagination).toEqual({ page: 0, size: 10 });
+    expect('cfop' in listReq.request.body).toBeFalse();
+    navigate.calls.reset();
+
+    fixture.componentInstance.form.controls.cfops.setValue(['5102', '6102']);
+    const next = flushBoth(fixture);
+    expect(next.listReq.request.body.cfops).toEqual(['5102', '6102']);
+    expect(next.totalsReq.request.body.cfops).toEqual(['5102', '6102']);
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '5102,6102' } }));
+
+    fixture.componentInstance.form.controls.cfops.setValue([]);
+    const cleared = flushBoth(fixture);
+    expect(cleared.listReq.request.body.cfops).toBeUndefined();
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: null } }));
+  });
+
+  it('CF-RN-10: os totais levam todos os filtros, menos a aba e a página', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    const c = fixture.componentInstance;
+    c.form.patchValue({ numero: ' 123 ', participant: 'alfa' }, { emitEvent: false });
+    c.selectReviewFilter('REVIEWED');
+    const { totalsReq, listReq } = flushBoth(fixture);
+    expect(totalsReq.request.body).toEqual(jasmine.objectContaining({ companyId: 'c1', numero: '123', participant: 'alfa', reviewStatus: 'REVIEWED' }));
+    expect('direction' in totalsReq.request.body).toBeFalse();
+    expect('pagination' in totalsReq.request.body).toBeFalse();
+    expect(listReq.request.body.pagination).toBeDefined();
+  });
+
+  it('recarrega os totais ao mudar a origem e o "só divergentes" (era o bug do loadXmls(false))', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    fixture.componentInstance.selectSourceFilter('SIEG');
+    expect(flushBoth(fixture).totalsReq.request.body.origem).toBe('SIEG');
+
+    fixture.componentInstance.selectSourceFilter('SO_SEFAZ');
+    expect(flushBoth(fixture).totalsReq.request.body.fonte).toBe('SO_SEFAZ');
+
+    fixture.componentInstance.toggleOnlyDivergent();
+    expect(flushBoth(fixture).totalsReq.request.body.divergencia).toBeTrue();
+  });
+
+  it('trocar a aba (e a página) não pede os totais de novo e a lista leva a direção', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    fixture.componentInstance.selectDirection('INBOUND');
+    expect(controller.match((r) => r.url.endsWith('/totais')).length).toBe(0);
+    const list = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    expect(list.request.body.direction).toBe('INBOUND');
+    list.flush(emptyPage);
+    fixture.componentInstance.onPageIndexChange(2);
+    expect(controller.match((r) => r.url.endsWith('/totais')).length).toBe(0);
+    controller.expectOne((r) => r.url.endsWith('/integrations/xmls')).flush(emptyPage);
+  });
+
+  it('CA-25: selo "Totais do filtro" só com `filtered`, com o tooltip dos filtros; sem filtro não aparece', () => {
+    const fixture = create('1102,2102');
+    pickCompany(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.totals-badge')).toBeNull();
+
+    fixture.componentInstance.selectReviewFilter('REVIEWED');
+    flushBoth(fixture, totals({ filtered: true }));
+    const badge = el.querySelector('.totals-badge') as HTMLElement;
+    expect(badge.textContent?.trim()).toBe('Totais do filtro');
+    expect(badge.getAttribute('title')).toBe('CFOP 1102, 2102 · Conferidas');
+
+    fixture.componentInstance.selectReviewFilter('');
+    flushBoth(fixture, totals({ filtered: false }));
+    expect(el.querySelector('.totals-badge')).toBeNull();
+  });
+
+  it('CT-10: a linha "valor dos produtos com esses CFOPs" aparece em cada card quando vem `cfopItems`, e some sem ele', () => {
+    const fixture = create('5102');
+    pickCompany(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.direction-cfop-items')).toBeNull();
+
+    const items = { itemCount: 3, itemsAmount: 2100, icms: 252, icmsSt: 0, ipi: 0, pis: 0, cofins: 0 };
+    const none = { itemCount: 0, itemsAmount: 0, icms: 0, icmsSt: 0, ipi: 0, pis: 0, cofins: 0 };
+    fixture.componentInstance.buscarXmls();
+    flushBoth(fixture, totals({ filtered: true, cfopItems: { inbound: items, outbound: none } }));
+    const lines = Array.from(el.querySelectorAll('.direction-cfop-items')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
+    expect(lines.length).toBe(2);
+    expect(lines[0]).toContain('Valor dos produtos com esses CFOPs');
+    expect(lines[0]).toContain('R$ 2.100,00 · ICMS R$ 252,00 · 3 itens');
+    expect(lines[0]).not.toContain('em produtos');
+    expect(lines[0]).toContain('ICMS R$ 252,00');
+    expect(lines[0]).toContain('3 itens');
+    expect(lines[0]).toContain('sem frete, seguro e desconto');
+  });
+
+  it('o campo de CFOP é o chips-input habilitado (filtrar é leitura) e mostra o texto de ajuda', () => {
+    const fixture = create(null);
+    const el: HTMLElement = fixture.nativeElement;
+    const chips = el.querySelector('app-chips-input') as HTMLElement;
+    expect(chips).not.toBeNull();
+    expect(chips.classList.contains('is-disabled')).toBeFalse();
+    expect(chips.textContent).toContain('CFOP da nota (retificado, quando houver)');
+  });
+
+  it('uma resposta atrasada de uma busca anterior é descartada', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    fixture.componentInstance.form.controls.cfops.setValue(['5102']);
+    const first = controller.match((r) => r.url.endsWith('/integrations/xmls') && !r.url.endsWith('/totais'));
+    expect(first.length).toBe(1);
+    fixture.componentInstance.form.controls.cfops.setValue(['5102', '6102']);
+    expect(first[0].cancelled).toBeTrue();
+    const second: TestRequest[] = controller.match(() => true);
+    second.filter((r) => !r.cancelled).forEach((r) => r.flush(r.request.url.endsWith('/totais') ? totals() : emptyPage));
+  });
+
+  it('estado salvo com outros CFOPs e ?cfops= diferente na URL: recarrega lista e totais com os CFOPs da URL', () => {
+    const saved: InvoiceSearchState = {
+      company, dataEmissaoInicio: '2026-11-01', dataEmissaoFim: '2026-11-28', numero: '', participant: '', cfops: ['1102'],
+      direction: null, totals: totals(), period: 'current-month', pageIndex: 0, totalPages: 0, totalElements: 0, xmls: [],
+    };
+    const fixture = create('5102', saved);
+    expect(fixture.componentInstance.form.controls.cfops.value).toEqual(['5102']);
+    const { totalsReq, listReq } = flushBoth(fixture);
+    expect(totalsReq.request.body.cfops).toEqual(['5102']);
+    expect(listReq.request.body.cfops).toEqual(['5102']);
+  });
+
+  it('estado salvo com os mesmos CFOPs da URL: não busca de novo', () => {
+    create('5102', {
+      company, dataEmissaoInicio: '2026-11-01', dataEmissaoFim: '2026-11-28', numero: '', participant: '', cfops: ['5102'],
+      direction: null, totals: totals(), period: 'current-month', pageIndex: 0, totalPages: 0, totalElements: 0, xmls: [],
+    });
+    expect(controller.match((r) => r.url.includes('/integrations/xmls')).length).toBe(0);
+  });
+
+  it('card de totais avisa que inclui só NF-e e NFC-e', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    const cards = fixture.nativeElement.querySelectorAll('.direction-card');
+    expect(cards[0].getAttribute('title')).toBe('Inclui só NF-e e NFC-e');
+  });
+});

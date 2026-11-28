@@ -6,9 +6,10 @@ import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, Validat
 import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
-import { map, Observable, Subject } from 'rxjs';
+import { map, Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { Button } from '../../../shared/components/button/button';
+import { ChipsInput } from '../../../shared/components/chips-input/chips-input';
 import { InputComponent, SelectOption } from '../../../shared/components/input/input';
 import { Modal } from '../../../shared/components/modal/modal';
 import { Page, PageButton } from '../../../shared/components/page/page';
@@ -19,6 +20,7 @@ import {
   DIRECTION_LABELS,
   FiscalDirection,
   FiscalXmlDownloadResultDTO,
+  FiscalXmlSearchFilterDTO,
   FiscalXmlSummaryDTO,
   FiscalXmlTotalsDTO,
   ReviewStatus,
@@ -44,6 +46,16 @@ import {
   counterpartRole,
 } from '../invoice-format';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { replaceCfopsInUrl } from '../../../shared/utils/cfop-url';
+import {
+  CFOP_MAX_ITEMS,
+  cfopDuplicateMessage,
+  cfopLimitMessage,
+  normalizeCfop,
+  parseCfopsParam,
+  validateCfop,
+} from '../../../shared/utils/cfop';
+import { cfopItemsLine, describeActiveFilters } from '../invoice-filter-summary';
 
 type PeriodKey = 'current-month' | 'last-month' | 'last-90' | 'all' | 'custom';
 
@@ -94,7 +106,7 @@ function periodRange(key: PeriodKey): { inicio: string; fim: string } | null {
 @Component({
   selector: 'app-invoice-xml-list',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, Table, HelpTipComponent],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, Table, HelpTipComponent, ChipsInput],
   templateUrl: './invoice-xml-list.component.html',
   styleUrl: './invoice-xml-list.component.scss',
 })
@@ -122,8 +134,21 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     dataEmissaoFim: this.fb.nonNullable.control(''),
     numero: this.fb.nonNullable.control(''),
     participant: this.fb.nonNullable.control(''),
-    cfop: this.fb.nonNullable.control(''),
+    cfops: this.fb.nonNullable.control<string[]>([]),
   });
+
+  // Regras do campo de CFOP (chips): 4 dígitos, sem repetir, até 20.
+  protected readonly cfopMax = CFOP_MAX_ITEMS;
+  protected readonly normalizeCfop = normalizeCfop;
+  protected readonly validateCfop = validateCfop;
+  protected readonly cfopDuplicateMessage = cfopDuplicateMessage;
+  protected readonly cfopLimitMessage = cfopLimitMessage;
+  protected readonly cfopItemsLine = cfopItemsLine;
+
+  /** Filtros que valiam quando os cards foram carregados (tooltip do selo "Totais do filtro"). */
+  readonly totalsFilterLabel = signal('');
+  private totalsSub?: Subscription;
+  private listSub?: Subscription;
 
   /** Só as notas com divergência (checagens fiscais ou marcadas na conferência). */
   readonly onlyDivergent = signal(false);
@@ -238,6 +263,8 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const saved = this.state.search();
     const linkedCompanyId = this.route.snapshot.queryParamMap.get('empresa');
+    // CF-RN-32: o ?cfops= da URL vale mais que o estado salvo.
+    const urlCfopsParam = this.route.snapshot.queryParamMap.get('cfops');
     const inUse = this.currentCompany.company();
     if (linkedCompanyId) {
       this.openLinkedCompany(linkedCompanyId, this.route.snapshot.queryParamMap.get('mes'));
@@ -249,7 +276,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
         dataEmissaoFim: saved.dataEmissaoFim,
         numero: saved.numero,
         participant: saved.participant ?? '',
-        cfop: saved.cfop ?? '',
+        cfops: saved.cfops ?? [],
       });
       this.onlyDivergent.set(saved.onlyDivergent ?? false);
       this.direction.set(saved.direction ?? null);
@@ -265,6 +292,17 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.applyPeriod('current-month', false);
     }
 
+    if (urlCfopsParam !== null) {
+      const fromUrl = parseCfopsParam(urlCfopsParam);
+      const restored = this.form.controls.cfops.value;
+      this.form.controls.cfops.setValue(fromUrl, { emitEvent: false });
+      // Estado salvo com outros CFOPs: os chips mudaram, então lista e totais precisam ser buscados de novo.
+      if (!linkedCompanyId && this.hasSearched() && fromUrl.join(',') !== restored.join(',')) {
+        this.buscarXmls();
+      }
+    }
+    this.syncCfopsToUrl(true);
+
     // Picking a company from the autocomplete searches right away — no extra click.
     // The group's status isn't recalculated yet when a child's valueChanges fires,
     // so this checks the company itself instead of going through buscarXmls().
@@ -276,7 +314,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     });
 
     // Typing a note number or a supplier/customer filters as you go, once a company is picked.
-    for (const control of [this.form.controls.numero, this.form.controls.participant, this.form.controls.cfop]) {
+    for (const control of [this.form.controls.numero, this.form.controls.participant]) {
       control.valueChanges
         .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroyed$))
         .subscribe(() => {
@@ -285,6 +323,14 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
           }
         });
     }
+
+    // CFOP é uma ação discreta (adicionar/remover chip): busca na hora, sem debounce, e vai para a URL (CF-RN-31).
+    this.form.controls.cfops.valueChanges.pipe(takeUntil(this.destroyed$)).subscribe(() => {
+      this.syncCfopsToUrl();
+      if (this.queriedCompany()) {
+        this.buscarXmls();
+      }
+    });
 
     // Vindo de outra tela com outra empresa escolhida: abre nela, no mês atual.
     if (!linkedCompanyId) {
@@ -317,6 +363,11 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.pageIndex.set(0);
       this.loadXmls();
     });
+  }
+
+  /** Escreve `cfops` na URL sem criar entrada no histórico, preservando `empresa`, `mes` etc. (CF-RN-30/31/33). */
+  private syncCfopsToUrl(onOpen = false): void {
+    replaceCfopsInUrl(this.router, this.route, () => this.form.controls.cfops.value, this.destroyRef, onOpen);
   }
 
   ngOnDestroy(): void {
@@ -354,7 +405,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     this.sourceFilter.set(value ?? '');
     if (this.queriedCompany()) {
       this.pageIndex.set(0);
-      this.loadXmls(false);
+      this.loadXmls();
     }
   }
 
@@ -374,7 +425,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     this.onlyDivergent.update((value) => !value);
     if (this.queriedCompany()) {
       this.pageIndex.set(0);
-      this.loadXmls(false);
+      this.loadXmls();
     }
   }
 
@@ -432,40 +483,67 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     this.loadXmls(false);
   }
 
-  /** {@code withTotals}: the cards only change with company/period, not with tab, page or text filters. */
-  private loadXmls(withTotals = true): void {
-    const { company, dataEmissaoInicio, dataEmissaoFim, numero, participant, cfop } = this.form.getRawValue();
-    const companyId = company!.id!;
-    const period = {
-      companyId,
+  /** Corpo da busca: o mesmo para a lista e para os totais (que ignoram só a aba e a página). */
+  private buildFilter(): FiscalXmlSearchFilterDTO {
+    const { company, dataEmissaoInicio, dataEmissaoFim, numero, participant, cfops } = this.form.getRawValue();
+    const source = this.sourceFilter();
+    return {
+      companyId: company!.id!,
       dataEmissaoInicio: dataEmissaoInicio || undefined,
       dataEmissaoFim: dataEmissaoFim || undefined,
+      numero: numero.trim() || undefined,
+      participant: participant.trim() || undefined,
+      cfops: cfops.length ? cfops : undefined,
+      divergencia: this.onlyDivergent() || undefined,
+      reviewStatus: this.reviewFilter() ?? undefined,
+      origem: ['SIEG', 'SEFAZ_DIST', 'UPLOAD'].includes(source) ? (source as FiscalXmlOrigin) : undefined,
+      fonte: ['SO_SIEG', 'SO_SEFAZ'].includes(source) ? (source as 'SO_SIEG' | 'SO_SEFAZ') : undefined,
     };
+  }
+
+  /** Texto dos filtros ativos, para o tooltip do selo dos cards. */
+  private activeFiltersLabel(): string {
+    const { numero, participant, cfops } = this.form.getRawValue();
+    const labelOf = (options: SelectOption[], value: string | null): string =>
+      value ? (options.find((o) => o.value === value)?.label ?? '') : '';
+    return describeActiveFilters({
+      cfops,
+      numero,
+      participant,
+      reviewLabel: labelOf(this.reviewFilterOptions, this.reviewFilter()),
+      sourceLabel: labelOf(this.sourceFilterOptions, this.sourceFilter()),
+      onlyDivergent: this.onlyDivergent(),
+    });
+  }
+
+  /**
+   * {@code withTotals}: os cards seguem todos os filtros; só a aba e a página não os recarregam (a aba é o próprio
+   * seletor dos cards). Uma resposta atrasada de uma busca anterior é descartada.
+   */
+  private loadXmls(withTotals = true): void {
+    const filter = this.buildFilter();
+    const company = this.form.getRawValue().company;
 
     this.loading.set(true);
 
     if (withTotals || company?.id !== this.queriedCompany()?.id) {
-      this.fiscalXmlService
-        .totals(period)
+      const label = this.activeFiltersLabel();
+      this.totalsSub?.unsubscribe();
+      this.totalsSub = this.fiscalXmlService
+        .totals(filter)
         .pipe(takeUntil(this.destroyed$))
-        .subscribe({ next: (totals) => this.totals.set(totals), error: () => this.totals.set(null) });
+        .subscribe({
+          next: (totals) => {
+            this.totals.set(totals);
+            this.totalsFilterLabel.set(label);
+          },
+          error: () => this.totals.set(null),
+        });
     }
 
-    this.fiscalXmlService
-      .search({
-        ...period,
-        numero: numero.trim() || undefined,
-        participant: participant.trim() || undefined,
-        cfop: cfop.replace(/\D/g, '') || undefined,
-        divergencia: this.onlyDivergent() || undefined,
-        direction: this.direction() ?? undefined,
-        reviewStatus: this.reviewFilter() ?? undefined,
-        origem: ['SIEG', 'SEFAZ_DIST', 'UPLOAD'].includes(this.sourceFilter())
-          ? (this.sourceFilter() as FiscalXmlOrigin)
-          : undefined,
-        fonte: ['SO_SIEG', 'SO_SEFAZ'].includes(this.sourceFilter()) ? (this.sourceFilter() as 'SO_SIEG' | 'SO_SEFAZ') : undefined,
-        pagination: { page: this.pageIndex(), size: this.pageSize },
-      })
+    this.listSub?.unsubscribe();
+    this.listSub = this.fiscalXmlService
+      .search({ ...filter, direction: this.direction() ?? undefined, pagination: { page: this.pageIndex(), size: this.pageSize } })
       .pipe(takeUntil(this.destroyed$))
       .subscribe({
         next: (page) => {
@@ -482,14 +560,14 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   }
 
   private saveState(): void {
-    const { company, dataEmissaoInicio, dataEmissaoFim, numero, participant, cfop } = this.form.getRawValue();
+    const { company, dataEmissaoInicio, dataEmissaoFim, numero, participant, cfops } = this.form.getRawValue();
     this.state.search.set({
       company,
       dataEmissaoInicio,
       dataEmissaoFim,
       numero,
       participant,
-      cfop,
+      cfops,
       onlyDivergent: this.onlyDivergent(),
       direction: this.direction(),
       totals: this.totals(),

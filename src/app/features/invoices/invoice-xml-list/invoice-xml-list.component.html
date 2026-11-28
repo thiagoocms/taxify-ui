@@ -40,7 +40,18 @@
       </div>
 
       <div class="cfop-field">
-        <app-input formControlName="cfop" label="CFOP"></app-input>
+        <app-chips-input
+          formControlName="cfops"
+          label="CFOP"
+          placeholder="Ex.: 1102"
+          hint="Digite e tecle Enter. Compara o CFOP da nota (retificado, quando houver)."
+          listLabel="CFOPs do filtro"
+          [normalize]="normalizeCfop"
+          [validate]="validateCfop"
+          [maxItems]="cfopMax"
+          [duplicateMessage]="cfopDuplicateMessage"
+          [limitMessage]="cfopLimitMessage"
+        ></app-chips-input>
       </div>
     </div>
 
@@ -77,8 +88,18 @@
     </div>
 
     @if (totals(); as t) {
+      @if (t.filtered) {
+        <div class="totals-scope">
+          <span class="totals-badge" [attr.title]="totalsFilterLabel()">
+            Totais do filtro
+          </span>
+          @if (totalsFilterLabel()) {
+            <span class="totals-scope-text">{{ totalsFilterLabel() }}</span>
+          }
+        </div>
+      }
       <div class="direction-totals">
-        <button type="button" class="direction-card inbound" [class.active]="direction() === 'INBOUND'" (click)="selectDirection('INBOUND')">
+        <button type="button" class="direction-card inbound" title="Inclui só NF-e e NFC-e" [class.active]="direction() === 'INBOUND'" (click)="selectDirection('INBOUND')">
           <div class="direction-card-head">
             <span class="direction-dot"></span>
             <span>Entradas</span>
@@ -91,13 +112,20 @@
             <span>IPI {{ formatCurrency(t.inbound.ipi) }}</span>
             <span>PIS/COFINS {{ formatCurrency(t.inbound.pis + t.inbound.cofins) }}</span>
           </div>
+          @if (t.cfopItems?.inbound; as items) {
+            <div class="direction-cfop-items" title="Valor dos produtos com esses CFOPs, sem frete, seguro e desconto">
+              <span class="direction-cfop-items-label">Valor dos produtos com esses CFOPs</span>
+              <span>{{ cfopItemsLine(items) }}</span>
+              <span class="direction-cfop-items-note">sem frete, seguro e desconto</span>
+            </div>
+          }
           @if (t.inbound.canceledCount) {
             <div class="direction-canceled">
               {{ t.inbound.canceledCount }} {{ t.inbound.canceledCount === 1 ? 'cancelada' : 'canceladas' }} (fora dos totais)
             </div>
           }
         </button>
-        <button type="button" class="direction-card outbound" [class.active]="direction() === 'OUTBOUND'" (click)="selectDirection('OUTBOUND')">
+        <button type="button" class="direction-card outbound" title="Inclui só NF-e e NFC-e" [class.active]="direction() === 'OUTBOUND'" (click)="selectDirection('OUTBOUND')">
           <div class="direction-card-head">
             <span class="direction-dot"></span>
             <span>Saídas</span>
@@ -110,6 +138,13 @@
             <span>IPI {{ formatCurrency(t.outbound.ipi) }}</span>
             <span>PIS/COFINS {{ formatCurrency(t.outbound.pis + t.outbound.cofins) }}</span>
           </div>
+          @if (t.cfopItems?.outbound; as items) {
+            <div class="direction-cfop-items" title="Valor dos produtos com esses CFOPs, sem frete, seguro e desconto">
+              <span class="direction-cfop-items-label">Valor dos produtos com esses CFOPs</span>
+              <span>{{ cfopItemsLine(items) }}</span>
+              <span class="direction-cfop-items-note">sem frete, seguro e desconto</span>
+            </div>
+          }
           @if (t.outbound.canceledCount) {
             <div class="direction-canceled">
               {{ t.outbound.canceledCount }} {{ t.outbound.canceledCount === 1 ? 'cancelada' : 'canceladas' }} (fora dos totais)

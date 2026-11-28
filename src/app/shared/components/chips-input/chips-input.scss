@@ -1,0 +1,154 @@
+:host {
+  display: block;
+}
+
+.chips-input__row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.chips-input__field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chips-input__add {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.chips-input__hint {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: #5f6368;
+}
+
+.chips-input__counter {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.chips-input__error {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: #b02a37;
+}
+
+.chips-input__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid #b6c2d2;
+  border-radius: 999px;
+  background: #eef3f9;
+  color: #1f2d3d;
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary, #0d6efd);
+    outline-offset: 2px;
+  }
+}
+
+.chip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-remove {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #1f2d3d;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: #d5deea;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary, #0d6efd);
+    outline-offset: 1px;
+  }
+}
+
+.chips-input__panel {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.chips-input__status {
+  padding: 8px 12px;
+  color: #5f6368;
+  font-size: 0.875rem;
+}
+
+.chips-input__options {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.chips-input__option {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 12px;
+  cursor: pointer;
+
+  &.active,
+  &:hover {
+    background: #e2ebf6;
+  }
+}
+
+.chips-input__option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #4a5560;
+  font-size: 0.875rem;
+}
+
+:host(.is-disabled) .chip {
+  opacity: 0.65;
+}

@@ -53,8 +53,11 @@ export interface FiscalXmlSearchFilterDTO {
   origem?: FiscalXmlOrigin;
   /** Confronto SIEG × SEFAZ: SO_SIEG / SO_SEFAZ = há mais de 48h numa fonte e não na outra. */
   fonte?: 'SO_SIEG' | 'SO_SEFAZ';
-  /** Notas com algum item nesse CFOP; vazio = qualquer. */
-  cfop?: string;
+  /**
+   * Notas com algum item em qualquer um desses CFOPs (OU); vazio = qualquer. O backend compara o CFOP efetivo
+   * da nota (retificado, quando houver). O campo antigo `cfop` (string) não é mais enviado.
+   */
+  cfops?: string[];
   /** true = só as notas em que as checagens fiscais acharam algo, ou marcadas "com divergência". */
   divergencia?: boolean;
   // Unlike the other list endpoints, this one nests the page/size under a
@@ -249,9 +252,27 @@ export interface FiscalXmlDirectionTotalsDTO {
   canceledCount: number;
 }
 
+/**
+ * Só dos itens com os CFOPs filtrados: valor dos produtos (vProd), sem rateio de frete, seguro, outras despesas e
+ * desconto; canceladas ficam fora. Por isso pode ser menor que o total da nota.
+ */
+export interface FiscalXmlCfopItemsDTO {
+  itemCount: number;
+  itemsAmount: number;
+  icms: number;
+  icmsSt: number;
+  ipi: number;
+  pis: number;
+  cofins: number;
+}
+
 export interface FiscalXmlTotalsDTO {
   inbound: FiscalXmlDirectionTotalsDTO;
   outbound: FiscalXmlDirectionTotalsDTO;
+  /** true = algum filtro além de empresa, período e aba está ativo (os cards não são o total do mês). */
+  filtered?: boolean;
+  /** Presente só com filtro de CFOP; null sem ele. */
+  cfopItems?: { inbound: FiscalXmlCfopItemsDTO; outbound: FiscalXmlCfopItemsDTO } | null;
 }
 
 /** Detail page header — items and raw XML come from their own endpoints. */

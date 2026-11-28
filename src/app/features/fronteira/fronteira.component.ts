@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
-import { map, Observable } from 'rxjs';
+import { map, Observable, Subscription } from 'rxjs';
 import { CompanyDTO } from '../../core/models/company.model';
 import {
   APLICA_EM_LABELS,
@@ -32,12 +32,23 @@ import { CompanyService } from '../../core/services/company.service';
 import { CurrentCompanyService } from '../../core/services/current-company.service';
 import { FronteiraService } from '../../core/services/fronteira.service';
 import { Button } from '../../shared/components/button/button';
+import { ChipsInput } from '../../shared/components/chips-input/chips-input';
 import { InputComponent, SelectOption } from '../../shared/components/input/input';
 import { Modal } from '../../shared/components/modal/modal';
 import { Page, PageButton } from '../../shared/components/page/page';
 import { Table, TableColumn, TableConfig } from '../../shared/components/table/table';
 import { formatDocument } from '../../shared/utils/document-mask';
 import { formatCurrency } from '../../shared/utils/format';
+import { replaceCfopsInUrl } from '../../shared/utils/cfop-url';
+import {
+  CFOP_MAX_ITEMS,
+  cfopDuplicateMessage,
+  cfopLimitMessage,
+  normalizeCfop,
+  parseCfopsParam,
+  validateCfop,
+} from '../../shared/utils/cfop';
+import { cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 import { FormulaEditorComponent, formulaIssues } from './formula-editor/formula-editor.component';
 import { monthLabel } from '../assessment/assessment-format';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -86,7 +97,7 @@ import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-fronteira',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput],
   templateUrl: './fronteira.component.html',
   styleUrl: './fronteira.component.scss',
 })
@@ -99,6 +110,7 @@ export class FronteiraComponent implements OnInit {
   private readonly efisco = inject(EfiscoService);
   private readonly toastr = inject(ToastrService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
 
   private readonly noteCell = viewChild.required<TemplateRef<unknown>>('noteCell');
@@ -123,7 +135,20 @@ export class FronteiraComponent implements OnInit {
   private readonly firmAccess = inject(FirmAccessService);
   /** Regras gerais (todas as empresas): só o admin da plataforma (fonte: GET /firm-access). */
   readonly canManageGlobalRules = computed(() => this.canManageRules && this.firmAccess.platformAdmin());
-  readonly form = this.fb.group({ company: this.fb.control<CompanyDTO | null>(null) });
+  readonly form = this.fb.group({
+    company: this.fb.control<CompanyDTO | null>(null),
+    cfops: this.fb.nonNullable.control<string[]>([]),
+  });
+
+  // Regras do campo de CFOP (chips): 4 dígitos, sem repetir, até 20.
+  protected readonly cfopMax = CFOP_MAX_ITEMS;
+  protected readonly normalizeCfop = normalizeCfop;
+  protected readonly validateCfop = validateCfop;
+  protected readonly cfopDuplicateMessage = cfopDuplicateMessage;
+  protected readonly cfopLimitMessage = cfopLimitMessage;
+  protected readonly cfopBandTitle = cfopBandTitle;
+  protected readonly withoutXmlMessage = withoutXmlMessage;
+  private reportSub?: Subscription;
   readonly companyId = signal<string | null>(null);
   readonly report = signal<FronteiraReportDTO | null>(null);
   readonly loading = signal(false);
@@ -206,8 +231,17 @@ export class FronteiraComponent implements OnInit {
   protected readonly formatCurrency = formatCurrency;
   protected readonly formatDocument = formatDocument;
 
+  /** CFOPs do filtro, na ordem em que foram adicionados. */
+  readonly cfops = signal<string[]>([]);
+  /** Bloco do recorte por CFOP (null sem filtro). */
+  readonly cfopFilter = computed(() => this.report()?.cfopFilter ?? null);
+  /** Linhas do extrato dentro do recorte de CFOP; os filtros rápidos e os contadores partem daqui. */
+  readonly scopedLines = computed(() => scopeLines(this.report()?.lines ?? [], this.cfopFilter()));
+  /** Entradas sem cobrança dentro do recorte de CFOP. */
+  readonly scopedUncharged = computed(() => scopeUncharged(this.report()?.semCobranca ?? [], this.cfopFilter()));
+
   readonly filtered = computed(() => {
-    const lines = this.report()?.lines ?? [];
+    const lines = this.scopedLines();
     const filter = this.filter();
     if (!filter) {
       return lines;
@@ -297,6 +331,19 @@ export class FronteiraComponent implements OnInit {
     company.documentNumber ? `${company.name} - ${formatDocument(company.documentNumber)}` : company.name;
 
   ngOnInit(): void {
+    // CF-RN-33: valor inválido ou repetido na URL some em silêncio e a URL é reescrita só com o que ficou.
+    const fromUrl = parseCfopsParam(this.route.snapshot.queryParamMap.get('cfops'));
+    this.form.controls.cfops.setValue(fromUrl, { emitEvent: false });
+    this.cfops.set(fromUrl);
+    this.syncCfopsToUrl(true);
+    // Adicionar/remover chip é uma ação discreta: recarrega na hora, sem debounce (CF-RN-31).
+    this.form.controls.cfops.valueChanges.subscribe((cfops) => {
+      this.cfops.set(cfops);
+      this.syncCfopsToUrl();
+      if (this.companyId()) {
+        this.load(this.report()?.periodo ?? null);
+      }
+    });
     this.efisco.certificate().subscribe({ next: (c) => this.efiscoCertificate.set(c), error: () => this.efiscoCertificate.set(null) });
     this.form.controls.company.valueChanges.subscribe((company) => {
       const id = company && typeof company === 'object' && company.id ? company.id : null;
@@ -314,6 +361,11 @@ export class FronteiraComponent implements OnInit {
     this.currentCompany.bind(this.form.controls.company, this.destroyRef, (company) => !company.uf || company.uf.toUpperCase() === "PE");
   }
 
+  /** Escreve `cfops` na URL sem criar entrada no histórico, preservando os outros parâmetros (CF-RN-30/31). */
+  private syncCfopsToUrl(onOpen = false): void {
+    replaceCfopsInUrl(this.router, this.route, () => this.cfops(), this.destroyRef, onOpen);
+  }
+
   // ---------------------------------------------------------------- conferência
 
   load(periodo: string | null): void {
@@ -322,7 +374,9 @@ export class FronteiraComponent implements OnInit {
       return;
     }
     this.loading.set(true);
-    this.fronteiraService.report(companyId, periodo).subscribe({
+    // Uma resposta atrasada de um filtro anterior não pode sobrescrever a atual.
+    this.reportSub?.unsubscribe();
+    this.reportSub = this.fronteiraService.report(companyId, periodo, this.cfops()).subscribe({
       next: (report) => {
         this.report.set(report);
         this.loading.set(false);
@@ -420,6 +474,10 @@ export class FronteiraComponent implements OnInit {
       next: ({ sync, report }) => {
         this.syncing.set(false);
         this.report.set(report);
+        // O sync devolve o relatório sem o recorte: com CFOP no filtro, busca de novo já recortado.
+        if (this.cfops().length) {
+          this.load(report.periodo);
+        }
         this.efisco.certificate().subscribe((c) => this.efiscoCertificate.set(c));
         const company = sync.companies[0];
         if (company?.status === 'IMPORTADO') {
@@ -461,11 +519,11 @@ export class FronteiraComponent implements OnInit {
   }
 
   resultCount(result: FronteiraResultado): number {
-    return (this.report()?.lines ?? []).filter((line) => line.resultado === result).length;
+    return this.scopedLines().filter((line) => line.resultado === result).length;
   }
 
   flagCount(flag: FronteiraFlag): number {
-    return (this.report()?.lines ?? []).filter((line) => line.flags.includes(flag)).length;
+    return this.scopedLines().filter((line) => line.flags.includes(flag)).length;
   }
 
   resultClass(result: string): string {
@@ -560,6 +618,10 @@ export class FronteiraComponent implements OnInit {
         this.importOpen.set(false);
         this.filter.set(null);
         this.report.set(report);
+        // A importação devolve o relatório sem o recorte: com CFOP no filtro, busca de novo já recortado.
+        if (this.cfops().length) {
+          this.load(report.periodo);
+        }
         const s = report.summary;
         this.toastr.success(
           `Extrato de ${monthLabel(report.periodo)} importado: ${s?.notas ?? 0} nota(s), ${formatCurrency(s?.icmsDevido ?? 0)} de ICMS.`,

@@ -304,6 +304,31 @@ export interface FronteiraUnchargedDTO {
   calculo?: FronteiraNoteCalcDTO | null;
 }
 
+/** Totais das linhas do extrato que casam com o filtro de CFOP (nota inteira; as mesmas contas do resumo). */
+export interface FronteiraCfopTotalsDTO {
+  notes: number;
+  invoicesAmount: number;
+  icmsCharged: number;
+  icmsCalculated: number;
+  chargedAbove: number;
+  chargedBelow: number;
+  unchargedCount: number;
+  unchargedPreview: number;
+}
+
+/** Recorte por CFOP: o relatório continua inteiro e este bloco diz quais linhas casam. Null sem `cfops`. */
+export interface FronteiraCfopFilterDTO {
+  /** A lista canônica (normalizada, sem repetidos, em ordem crescente). */
+  cfops: string[];
+  /** `linha` de cada linha do extrato que casa. */
+  matchingLines: number[];
+  /** `documentId` de cada entrada sem cobrança que casa. */
+  matchingUncharged: string[];
+  /** Linhas do extrato sem nota casada: nunca casam com o filtro de CFOP. */
+  linesWithoutXml: number;
+  totals: FronteiraCfopTotalsDTO;
+}
+
 export interface FronteiraReportDTO {
   companyId: string;
   companyName: string;
@@ -316,6 +341,7 @@ export interface FronteiraReportDTO {
   /** Soma da prévia das entradas que o extrato ainda não cobra. */
   previaIcms: number;
   periodos: FronteiraPeriodDTO[];
+  cfopFilter?: FronteiraCfopFilterDTO | null;
 }
 
 /** Uma linha de "Tipos de Cálculo" do e-Fisco: CNAE, CREDENCIAMENTO, MERCADORIA... */

@@ -17,6 +17,22 @@
         <app-input formControlName="company" label="Empresa de PE (nome ou CNPJ)" type="autocomplete" [searchFn]="searchCompanies"
           [displayFn]="companyLabel" displayField="name" displayFieldTooltip="documentNumber"></app-input>
       </form>
+      @if (view() === 'conferencia') {
+        <div class="cfop-field">
+          <app-chips-input
+            [formControl]="form.controls.cfops"
+            label="CFOP do fornecedor"
+            placeholder="Ex.: 6102"
+            hint="Digite e tecle Enter. Só as notas do extrato com XML têm CFOP."
+            listLabel="CFOPs do filtro"
+            [normalize]="normalizeCfop"
+            [validate]="validateCfop"
+            [maxItems]="cfopMax"
+            [duplicateMessage]="cfopDuplicateMessage"
+            [limitMessage]="cfopLimitMessage"
+          ></app-chips-input>
+        </div>
+      }
     </div>
     <div class="period-chips" role="group" aria-label="Visão">
       <button type="button" class="chip" [class.active]="view() === 'conferencia'" (click)="view.set('conferencia')">Conferência</button>
@@ -67,8 +83,17 @@
           <span class="summary-sub">{{ r.semCobranca.length }} entrada(s) interestadual(is) em {{ monthLabel(r.periodo) }}</span>
         </div>
       </div>
-      @if (r.semCobranca.length) {
-        <app-table [columns]="unchargedColumns()" [data]="r.semCobranca" [config]="tableConfig"></app-table>
+      @if (cfopFilter(); as cf) {
+        <ng-container *ngTemplateOutlet="cfopBand; context: { cf: cf, r: r }"></ng-container>
+      }
+      @if (scopedUncharged().length) {
+        <app-table [columns]="unchargedColumns()" [data]="scopedUncharged()" [config]="tableConfig"></app-table>
+      } @else if (cfopFilter()) {
+        <div class="empty-hero">
+          <fa-icon [icon]="['fas', 'circle-check']" class="empty-hero-icon"></fa-icon>
+          <h6>Nenhuma entrada do mês com esse CFOP</h6>
+          <p>Nenhuma entrada interestadual de {{ monthLabel(r.periodo) }} tem item com CFOP {{ cfopFilter()!.cfops.join(', ') }}.</p>
+        </div>
       } @else {
         <div class="empty-hero">
           <fa-icon [icon]="['fas', 'circle-check']" class="empty-hero-icon"></fa-icon>
@@ -130,9 +155,13 @@
         </div>
       }
 
+      @if (cfopFilter(); as cf) {
+        <ng-container *ngTemplateOutlet="cfopBand; context: { cf: cf, r: r }"></ng-container>
+      }
+
       <div class="quick-filters" role="group" aria-label="Filtros">
         <button type="button" class="quick-card" [class.active]="filter() === null" (click)="filter.set(null)">
-          <span class="quick-value">{{ s.notas }}</span><span class="quick-label">todas</span>
+          <span class="quick-value">{{ cfopFilter() ? scopedLines().length : s.notas }}</span><span class="quick-label">todas</span>
         </button>
         @for (result of quickResults; track result) {
           @if (resultCount(result)) {
@@ -153,18 +182,37 @@
 
       <div class="table-wrapper" [class.is-loading]="loading()">
         <app-table [columns]="columns()" [data]="filtered()" [config]="tableConfig"></app-table>
+        @if (!filtered().length && !loading()) {
+          <p class="cfop-empty" role="status">
+            @if (cfopFilter(); as cf) {
+              @if (filter()) {
+                Nenhuma nota do extrato com CFOP {{ cf.cfops.join(', ') }} entra no filtro rápido escolhido.
+              } @else {
+                Nenhuma nota do extrato tem item com CFOP {{ cf.cfops.join(', ') }}.
+              }
+            } @else {
+              Nenhuma nota do extrato entra no filtro escolhido.
+            }
+          </p>
+        }
         @if (loading()) {
           <app-loader variant="overlay" message="Carregando..."></app-loader>
         }
       </div>
 
-      @if (r.semCobranca.length) {
-        <h6 class="section-title">Entradas interestaduais do mês que o extrato não cobra ({{ r.semCobranca.length }}) · prévia {{ formatCurrency(r.previaIcms) }}</h6>
+      @if (scopedUncharged().length) {
+        <h6 class="section-title">
+          @if (cfopFilter(); as cf) {
+            Entradas interestaduais com CFOP {{ cf.cfops.join(', ') }} que o extrato não cobra ({{ scopedUncharged().length }}) · prévia {{ formatCurrency(cf.totals.unchargedPreview) }}
+          } @else {
+            Entradas interestaduais do mês que o extrato não cobra ({{ r.semCobranca.length }}) · prévia {{ formatCurrency(r.previaIcms) }}
+          }
+        </h6>
         <p class="cell-sub">
           Notas de fornecedor de outra UF emitidas em {{ monthLabel(r.periodo) }} que não aparecem neste extrato. Podem ser
           cobradas num extrato seguinte (passagem em outro mês) ou não estar sujeitas à antecipação.
         </p>
-        <app-table [columns]="unchargedColumns()" [data]="r.semCobranca" [config]="tableConfig"></app-table>
+        <app-table [columns]="unchargedColumns()" [data]="scopedUncharged()" [config]="tableConfig"></app-table>
       }
 
       <p class="disclaimer">
@@ -636,3 +684,27 @@
     </div>
   }
 </app-modal>
+
+<ng-template #cfopBand let-cf="cf" let-r="r">
+  <section class="cfop-band" aria-label="Totais do recorte por CFOP">
+    <h6 class="cfop-band-title">{{ cfopBandTitle(cf.cfops) }}</h6>
+    <div class="cfop-band-items">
+      @if (r.extract) {
+        <div class="cfop-band-item"><span>Notas</span><strong>{{ cf.totals.notes }}</strong></div>
+        <div class="cfop-band-item"><span>Valor das notas</span><strong>{{ formatCurrency(cf.totals.invoicesAmount) }}</strong></div>
+        <div class="cfop-band-item"><span>ICMS cobrado</span><strong>{{ formatCurrency(cf.totals.icmsCharged) }}</strong></div>
+        <div class="cfop-band-item"><span>ICMS calculado</span><strong>{{ formatCurrency(cf.totals.icmsCalculated) }}</strong></div>
+        <div class="cfop-band-item"><span>Cobrado a mais</span><strong>{{ formatCurrency(cf.totals.chargedAbove) }}</strong></div>
+        <div class="cfop-band-item"><span>Cobrado a menos</span><strong>{{ formatCurrency(cf.totals.chargedBelow) }}</strong></div>
+      }
+      <div class="cfop-band-item"><span>Entradas sem cobrança</span><strong>{{ cf.totals.unchargedCount }} · prévia {{ formatCurrency(cf.totals.unchargedPreview) }}</strong></div>
+    </div>
+    <p class="cfop-band-note">
+      Notas inteiras com algum item nesses CFOPs (o e-Fisco cobra por nota). Os cards acima, o relatório, o CSV e o pedido de revisão
+      continuam do extrato inteiro.
+    </p>
+    @if (withoutXmlMessage(cf.linesWithoutXml); as notice) {
+      <p class="cfop-band-warning" role="status">{{ notice }}</p>
+    }
+  </section>
+</ng-template>
