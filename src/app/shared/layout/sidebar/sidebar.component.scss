@@ -83,12 +83,9 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  overflow: hidden;
-  max-height: 0;
-  transition: max-height 0.5s ease;
 
-  &.open {
-    max-height: 200px;
+  &[hidden] {
+    display: none;
   }
 }
 
@@ -96,18 +93,12 @@
   padding-left: 32px;
 }
 
-// Título de grupo sem ação (ex.: "Reforma Tributária"): os itens abaixo são sublinks.
-.nav-section-label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px 4px;
-  color: rgba(255, 255, 255, 0.72);
-  font-weight: 500;
+// Rótulo longo quebra de linha em vez de cortar; o ícone não encolhe.
+.nav-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
-  fa-icon {
-    width: 18px;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.45);
-  }
+.nav-link fa-icon {
+  flex-shrink: 0;
 }

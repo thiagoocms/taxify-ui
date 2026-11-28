@@ -107,7 +107,7 @@ describe('ChipsInput', () => {
   });
 
   describe('adicionar (CA-01 a 05)', () => {
-    it('CA-01: "1.102" + botão Adicionar vira o chip 1102, limpa o input e atualiza o controle', () => {
+    it('CA-01: "1.102" + ícone Adicionar (dentro do campo) vira o chip 1102, limpa o input e atualiza o controle', () => {
       type('1.102');
       addButton()!.click();
       fixture.detectChanges();

@@ -1,0 +1,59 @@
+<app-page
+  pageTitle="Alíquotas IBS/CBS"
+  pageDescription="Referência de cada ano usada na conferência das notas. A coluna Gera achado diz se a conferência aponta diferença naquele ano."
+  [pageButtons]="pageButtons()"
+>
+  @for (warning of warnings(); track warning.year) {
+    <div class="notice" role="note">
+      <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+      <span>{{ warning.text }}</span>
+    </div>
+  }
+
+  @if (failed()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Alíquotas indisponíveis</h6>
+      <p>{{ errorText }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando as alíquotas..."></app-loader>
+  } @else if (loaded() && !rows().length) {
+    <div class="empty-hero">
+      <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Nenhum ano cadastrado</h6>
+      <p>Ainda não há alíquotas de IBS/CBS cadastradas. Sem elas, a conferência não compara as alíquotas das notas.</p>
+    </div>
+  } @else if (loaded()) {
+    <div class="table-wrapper">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+    </div>
+  }
+</app-page>
+
+<ng-template #statusCell let-row="row">
+  <span
+    [class]="'state-badge ' + statusTones[row.status]"
+    [title]="statusHints[row.status]"
+    [attr.aria-describedby]="'rate-status-hint-' + row.year"
+    >{{ statusLabels[row.status] ?? row.status }}</span
+  >
+  <span class="visually-hidden" [id]="'rate-status-hint-' + row.year">{{ statusHints[row.status] }}</span>
+</ng-template>
+
+<ng-template #findingsCell let-row="row">
+  {{ generatesFindingsLabel(row.generatesFindings) }}
+</ng-template>
+
+<ng-template #basisCell let-row="row">
+  <span class="basis-text">{{ row.legalBasis || '—' }}</span>
+</ng-template>
+
+<ng-template #actCell let-row="row">
+  @if (officialActUrl(row.sourceUrl); as href) {
+    <a [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Abrir o ato oficial de ' + row.year + ' (nova aba)'">Ato oficial</a>
+  } @else {
+    —
+  }
+</ng-template>

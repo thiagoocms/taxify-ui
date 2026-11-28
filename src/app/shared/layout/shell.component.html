@@ -1,9 +1,15 @@
 <header class="w-100 border-bottom bg-light">
-  <app-header (menuToggle)="toggleSidebar()"></app-header>
+  <app-header [menuOpen]="sidebarOpen()" (menuToggle)="toggleSidebar()"></app-header>
 </header>
 
 <main>
-  <aside class="shadow-lg sidebar" [class.sidebar-open]="sidebarOpen()">
+  <!-- Gaveta fechada (abaixo de 768 px) fica `inert`: os links fora da tela não recebem foco nem leitor de tela. -->
+  <aside
+    id="app-sidebar"
+    class="shadow-lg sidebar"
+    [class.sidebar-open]="sidebarOpen()"
+    [attr.inert]="drawerClosed() ? '' : null"
+  >
     <div class="footer-bar">
       <app-sidebar (linkClicked)="closeSidebar()"></app-sidebar>
     </div>

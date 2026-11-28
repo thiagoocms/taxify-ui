@@ -35,7 +35,7 @@ export interface FaqEntry {
 export const HELP_ARTICLES: HelpArticle[] = [
   {
     id: 'notas-fiscais',
-    title: 'Notas fiscais (NF-e)',
+    title: 'NF-e (notas fiscais)',
     group: 'Notas e documentos',
     route: '/notas-fiscais',
     summary: 'Consulte, confira e exporte as NF-e de mercadoria das empresas, de entrada e de saída.',
@@ -45,7 +45,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           'SIEG: entradas e saídas, sincronizadas automaticamente quando o plano tem "Importação de XML fiscal" + "Integração SIEG".',
           'SEFAZ (Distribuição DF-e): entradas e notas em que a empresa é transportadora, com o certificado A1 da empresa, de hora em hora, quando o plano tem "Integração SEFAZ". A SEFAZ não entrega as notas emitidas pela própria empresa.',
-          'Upload manual ("Importar XML"): um XML ou um .zip. NFS-e enviadas por aqui vão para Notas de serviço.',
+          'Upload manual ("Importar XML"): um XML ou um .zip. XML de NFS-e enviado por aqui aparece na tela NFS-e.',
           'A mesma nota vinda de mais de uma fonte é guardada uma vez só. O filtro "Origem" mostra de onde ela veio primeiro.',
         ],
       },
@@ -70,7 +70,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     id: 'notas-servico',
-    title: 'Notas de serviço (NFS-e)',
+    title: 'NFS-e (notas de serviço)',
     group: 'Notas e documentos',
     route: '/notas-servico',
     summary: 'NFS-e prestadas e tomadas pela empresa, com ISS e retenções federais.',
@@ -82,7 +82,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           'Ambiente Nacional (Sistema Nacional NFS-e): de hora em hora, com o certificado A1 da empresa, quando o plano tem "Integração NFS-e Nacional". Traz as prestadas e as tomadas dos municípios no padrão nacional; cancelamentos marcam a nota como cancelada.',
           'A mesma NFS-e vinda das duas fontes é guardada uma vez só; os atalhos "só no SIEG" / "só no Ambiente Nacional" mostram as que estão numa fonte e não na outra há mais de 48h.',
           '"Buscar este mês no SIEG" traz um mês anterior em segundo plano — o SIEG libera 2 consultas por minuto, então pode levar alguns minutos.',
-          'Upload manual pela tela de Notas fiscais (o sistema reconhece a NFS-e e guarda aqui).',
+          'Upload manual pela tela de NF-e (o sistema reconhece a NFS-e e guarda aqui).',
           'Os dois layouts são lidos: o nacional (padrão do Ambiente Nacional) e o ABRASF, usado por muitos municípios.',
         ],
       },
@@ -148,7 +148,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'De onde vêm',
         items: [
-          'NFS-e (Notas de serviço): ISS retido, IRRF, CSLL, INSS e — quando retidos — PIS e COFINS.',
+          'NFS-e: ISS retido, IRRF, CSLL, INSS e — quando retidos — PIS e COFINS.',
           'NF-e com o grupo de retenções (retTrib), que aparece quando a nota também cobra serviço.',
           'ICMS-ST das compras, como informativo (vai para a conferência da fronteira).',
           'Tudo é calculado das notas da competência; canceladas ficam fora.',
@@ -527,7 +527,7 @@ export const FAQ: FaqEntry[] = [
   },
   {
     question: 'As NFS-e de um mês antigo não aparecem.',
-    answer: 'A busca diária no SIEG cobre os últimos 35 dias. Em Notas de serviço, vá até o mês e use "Buscar este mês no SIEG" — roda em segundo plano e pode levar alguns minutos.',
+    answer: 'A busca diária no SIEG cobre os últimos 35 dias. Em NFS-e, vá até o mês e use "Buscar este mês no SIEG" — roda em segundo plano e pode levar alguns minutos.',
     articleId: 'notas-servico',
   },
   {
@@ -597,7 +597,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       },
       {
         title: 'Confira se as notas estão chegando',
-        text: 'No cadastro da empresa, "Capturar agora" roda a captura pela SEFAZ na hora (respeitando a pausa de 1h da SEFAZ). Depois veja as notas em Notas fiscais e a situação das coletas em Pendências → Saúde das integrações.',
+        text: 'No cadastro da empresa, "Capturar agora" roda a captura pela SEFAZ na hora (respeitando a pausa de 1h da SEFAZ). Depois veja as notas em NF-e e a situação das coletas em Pendências → Saúde das integrações.',
         route: '/pendencias',
         routeLabel: 'Abrir Pendências',
       },
@@ -668,13 +668,13 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     steps: [
       {
         title: 'Veja se tudo chegou',
-        text: 'Em Notas fiscais, escolha a empresa e o período. Os cartões de entradas e saídas mostram os totais. O filtro "Origem" com "Só no SIEG" / "Só na SEFAZ" mostra as notas que estão numa fonte e não na outra há mais de 48h.',
+        text: 'Em NF-e, escolha a empresa e o período. Os cartões de entradas e saídas mostram os totais. O filtro "Origem" com "Só no SIEG" / "Só na SEFAZ" mostra as notas que estão numa fonte e não na outra há mais de 48h.',
         route: '/notas-fiscais',
-        routeLabel: 'Abrir Notas fiscais',
+        routeLabel: 'Abrir NF-e',
       },
       {
         title: 'Importe o que faltar',
-        text: '"Importar XML" aceita um XML ou um .zip. A mesma nota vinda de mais de uma fonte é guardada uma vez só; NFS-e enviadas por aqui vão para Notas de serviço.',
+        text: '"Importar XML" aceita um XML ou um .zip. A mesma nota vinda de mais de uma fonte é guardada uma vez só; XML de NFS-e enviado por aqui aparece na tela NFS-e.',
       },
       {
         title: 'Trate as divergências',
@@ -732,9 +732,9 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       },
       {
         title: 'Confira o XML completo',
-        text: 'A nota que só tinha o resumo é liberada pela manifestação e o XML completo chega na captura seguinte — aí ela entra em Notas fiscais com os itens.',
+        text: 'A nota que só tinha o resumo é liberada pela manifestação e o XML completo chega na captura seguinte — aí ela entra em NF-e com os itens.',
         route: '/notas-fiscais',
-        routeLabel: 'Abrir Notas fiscais',
+        routeLabel: 'Abrir NF-e',
       },
     ],
     pitfalls: [

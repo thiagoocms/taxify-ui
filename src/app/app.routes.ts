@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { permissionGuard } from './core/guards/permission.guard';
+import { anyPermissionGuard, permissionGuard } from './core/guards/permission.guard';
 import { platformAdminGuard } from './core/guards/platform-admin.guard';
 import { stockCreditGuard } from './core/guards/reform-feature.guard';
 
@@ -136,6 +136,15 @@ export const routes: Routes = [
       },
       // Reforma Tributária: levantamento do crédito presumido de CBS sobre o estoque (F5a). Só com o recurso ligado.
       { path: 'reforma', pathMatch: 'full', redirectTo: 'reforma/credito-estoque' },
+      // Consulta (só leitura) das alíquotas de IBS/CBS por ano, para quem confere notas ou apura (menu, MENU-RN-10).
+      {
+        path: 'reforma/aliquotas-ibs-cbs',
+        canActivate: [anyPermissionGuard('INVOICES_VIEW', 'TAX_ASSESSMENT_VIEW')],
+        loadComponent: () =>
+          import('./features/reform/ibs-cbs-rates-reference/ibs-cbs-rates-reference.component').then(
+            (m) => m.IbsCbsRatesReferenceComponent,
+          ),
+      },
       {
         path: 'reforma/credito-estoque',
         canActivate: [permissionGuard('TAX_ASSESSMENT_VIEW'), stockCreditGuard],

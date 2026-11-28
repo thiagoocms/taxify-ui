@@ -27,7 +27,7 @@ main {
   position: fixed;
   top: 65px;
   left: 0;
-  width: 220px;
+  width: min(280px, 85vw);
   height: calc(100vh - 65px);
   background: var(--sidebar-bg);
   z-index: 20;
@@ -43,6 +43,7 @@ main {
   .sidebar {
     position: static;
     flex-shrink: 0;
+    width: 240px;
     height: auto;
     transform: none;
     transition: none;

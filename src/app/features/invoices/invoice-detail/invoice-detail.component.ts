@@ -96,7 +96,7 @@ function prettyXml(xml: string): string {
 
 /** Telas que abrem a nota, pelo começo da URL - o mais específico primeiro. */
 const BACK_TARGETS: [string, string][] = [
-  ['/notas-fiscais', 'Notas fiscais'],
+  ['/notas-fiscais', 'NF-e'],
   ['/fronteira', 'Fronteira PE'],
   ['/auditoria', 'Auditoria'],
   ['/pendencias', 'Pendências'],

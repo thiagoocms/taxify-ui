@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, EventEmitter, HostListener, inject, Output, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBars, faBuilding, faChartLine, faUserGear } from '@fortawesome/free-solid-svg-icons';
@@ -23,6 +23,9 @@ export class HeaderComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @Output() menuToggle = new EventEmitter<void>();
+  /** Gaveta do menu aberta (`aria-expanded` do botão; só vale abaixo de 768 px). */
+  @Input() menuOpen = false;
+  @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;
   @ViewChild('avatarButton') private avatarButton?: ElementRef<HTMLButtonElement>;
 
   readonly menuIcon = faBars;
@@ -42,6 +45,11 @@ export class HeaderComponent {
 
   get userInitial(): string {
     return (this.authService.userName() ?? '?').charAt(0).toUpperCase();
+  }
+
+  /** Devolve o foco ao botão do menu (a gaveta fechada pelo Esc). */
+  focusMenuToggle(): void {
+    this.menuButton?.nativeElement.focus();
   }
 
   toggleUserMenu(): void {

@@ -1,0 +1,18 @@
+@use '../../../shared/styles/list-patterns' as *;
+@use '../../../shared/styles/page-patterns' as *;
+
+.basis-text {
+  display: block;
+  min-width: 200px;
+  max-width: 420px;
+  white-space: normal;
+}
+
+a {
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}

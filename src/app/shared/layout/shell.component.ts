@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, HostListener, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -10,6 +10,8 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 
 /** Releitura da situação do escritório ao trocar de tela, no máximo uma vez a cada 5 minutos. */
 const ACCESS_MAX_AGE_MS = 5 * 60 * 1000;
+
+const DRAWER_QUERY = '(max-width: 767.98px)';
 
 @Component({
   selector: 'app-shell',
@@ -24,9 +26,21 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly injector = inject(Injector);
+  private readonly header = viewChild(HeaderComponent);
+  private readonly sidebar = viewChild(SidebarComponent);
+  private readonly drawerQuery = window.matchMedia(DRAWER_QUERY);
+
   readonly sidebarOpen = signal(false);
+  /** Abaixo de 768 px o menu é gaveta; acima, fica fixo na página. */
+  private readonly drawerMode = signal(this.drawerQuery.matches);
+  /** Gaveta recolhida: fora da tela, então fora do foco e do leitor de tela (MENU-RN-12). */
+  readonly drawerClosed = computed(() => this.drawerMode() && !this.sidebarOpen());
 
   ngOnInit(): void {
+    const onQueryChange = (event: MediaQueryListEvent) => this.drawerMode.set(event.matches);
+    this.drawerQuery.addEventListener('change', onQueryChange);
+    this.destroyRef.onDestroy(() => this.drawerQuery.removeEventListener('change', onQueryChange));
     // Situação do escritório (faixas, somente leitura, limite do teste, menu "Plataforma").
     this.firmAccess.reload();
     // Recursos da Reforma ligados no ambiente (menu "Reforma Tributária").
@@ -47,6 +61,23 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   toggleSidebar(): void {
     this.sidebarOpen.update((open) => !open);
+    if (this.sidebarOpen() && this.drawerMode()) {
+      // Com a gaveta aberta (já sem `inert`), o foco vai para o primeiro item do menu.
+      afterNextRender(() => this.sidebar()?.focusFirstItem(), { injector: this.injector });
+    }
+  }
+
+  /** Esc fecha a gaveta e devolve o foco ao botão do menu. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event?: Event): void {
+    // Esc já tratado por outro painel (modal, menu da conta) não fecha a gaveta também.
+    if (event?.defaultPrevented) {
+      return;
+    }
+    if (this.sidebarOpen() && this.drawerMode()) {
+      this.closeSidebar();
+      this.header()?.focusMenuToggle();
+    }
   }
 
   closeSidebar(): void {

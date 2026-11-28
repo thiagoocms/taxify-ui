@@ -1,132 +1,48 @@
-<nav class="sidebar-nav">
-  <a class="nav-link" routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="linkClicked.emit()">
-    <fa-icon [icon]="homeIcon"></fa-icon>
-    <span>Início</span>
-  </a>
-
-  <!-- Menu "Cadastro": cada item aparece conforme as permissões do usuário (Usuários: só administrador). -->
-  <ng-container *ngIf="showRegistry">
-    <button type="button" class="nav-link nav-group-toggle" (click)="toggleCadastro()">
-      <fa-icon [icon]="folderIcon"></fa-icon>
-      <span>Cadastro</span>
-      <fa-icon class="chevron" [class.open]="cadastroOpen()" [icon]="chevronIcon"></fa-icon>
-    </button>
-
-    <div class="nav-group" [class.open]="cadastroOpen()">
-      <a
-        *ngIf="canCompanies"
-        class="nav-link nav-sublink"
-        routerLink="/cadastro/empresas"
-        routerLinkActive="active"
-        (click)="linkClicked.emit()"
+<nav class="sidebar-nav" aria-label="Menu principal">
+  @for (entry of menu(); track entry.id) {
+    @if (entry.kind === 'item') {
+      <ng-container *ngTemplateOutlet="link; context: { item: entry, sub: false }"></ng-container>
+    } @else {
+      <button
+        type="button"
+        class="nav-link nav-group-toggle"
+        [id]="groupId(entry) + '-toggle'"
+        [attr.aria-expanded]="isOpen(entry.id)"
+        [attr.aria-controls]="groupId(entry)"
+        (click)="toggleGroup(entry.id)"
       >
-        <fa-icon [icon]="buildingIcon"></fa-icon>
-        <span>Empresas</span>
-      </a>
-      <a
-        *ngIf="canPlans"
-        class="nav-link nav-sublink"
-        routerLink="/cadastro/planos"
-        routerLinkActive="active"
-        (click)="linkClicked.emit()"
+        <fa-icon [icon]="entry.icon" aria-hidden="true"></fa-icon>
+        <span class="nav-label">{{ entry.label }}</span>
+        <fa-icon class="chevron" [class.open]="isOpen(entry.id)" [icon]="chevronIcon" aria-hidden="true"></fa-icon>
+      </button>
+
+      <!-- Grupo fechado fica `hidden`: os links não recebem foco pelo Tab. -->
+      <div
+        class="nav-group"
+        role="group"
+        [id]="groupId(entry)"
+        [attr.aria-labelledby]="groupId(entry) + '-toggle'"
+        [hidden]="!isOpen(entry.id)"
       >
-        <fa-icon [icon]="tagsIcon"></fa-icon>
-        <span>Planos</span>
-      </a>
-      <a
-        *ngIf="isAdmin"
-        class="nav-link nav-sublink"
-        routerLink="/cadastro/usuarios"
-        routerLinkActive="active"
-        (click)="linkClicked.emit()"
-      >
-        <fa-icon [icon]="usersIcon"></fa-icon>
-        <span>Usuários</span>
-      </a>
-    </div>
-  </ng-container>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/pendencias" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="pendencyIcon"></fa-icon>
-    <span>Pendências</span>
-  </a>
-
-  <a *ngIf="canCapturePanel" class="nav-link" routerLink="/captura" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="captureIcon"></fa-icon>
-    <span>Captura de XML</span>
-  </a>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/notas-fiscais" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="invoiceIcon"></fa-icon>
-    <span>Notas fiscais</span>
-  </a>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/notas-servico" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="serviceInvoiceIcon"></fa-icon>
-    <span>Notas de serviço</span>
-  </a>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/manifestacao" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="manifestIcon"></fa-icon>
-    <span>Manifestação</span>
-  </a>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/retencoes" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="retentionIcon"></fa-icon>
-    <span>Retenções</span>
-  </a>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/fronteira" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="fronteiraIcon"></fa-icon>
-    <span>Fronteira PE</span>
-  </a>
-
-  <a *ngIf="canInvoices" class="nav-link" routerLink="/auditoria" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="auditIcon"></fa-icon>
-    <span>Auditoria</span>
-  </a>
-
-  <a *ngIf="canAssessment" class="nav-link" routerLink="/apuracao" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="assessmentIcon"></fa-icon>
-    <span>Apuração</span>
-  </a>
-
-  <a *ngIf="canAssessment" class="nav-link" routerLink="/relatorios" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="reportIcon"></fa-icon>
-    <span>Relatórios</span>
-  </a>
-
-  <!-- Reforma Tributária: cada item segue o que o backend diz estar ligado (GET /reform/features). -->
-  @if (showStockCredit()) {
-    <span class="nav-section-label" id="nav-reform">
-      <fa-icon [icon]="reformIcon" aria-hidden="true"></fa-icon>
-      <span>Reforma Tributária</span>
-    </span>
-    <a class="nav-link nav-sublink" routerLink="/reforma/credito-estoque" routerLinkActive="active" aria-describedby="nav-reform" (click)="linkClicked.emit()">
-      <fa-icon [icon]="stockIcon"></fa-icon>
-      <span>Crédito de estoque</span>
-    </a>
-  }
-
-  @if (isPlatformAdmin()) {
-    <a class="nav-link" routerLink="/plataforma/escritorios" routerLinkActive="active" (click)="linkClicked.emit()">
-      <fa-icon [icon]="platformIcon"></fa-icon>
-      <span>Plataforma</span>
-    </a>
-    @if (platformCaptureEnabled() === true) {
-      <a class="nav-link nav-sublink" routerLink="/plataforma/captura" routerLinkActive="active" (click)="linkClicked.emit()">
-        <fa-icon [icon]="captureIcon"></fa-icon>
-        <span>Captura (plataforma)</span>
-      </a>
+        @for (child of entry.items; track child.id) {
+          <ng-container *ngTemplateOutlet="link; context: { item: child, sub: true }"></ng-container>
+        }
+      </div>
     }
-    <a class="nav-link nav-sublink" routerLink="/plataforma/aliquotas-ibs-cbs" routerLinkActive="active" (click)="linkClicked.emit()">
-      <fa-icon [icon]="ratesIcon"></fa-icon>
-      <span>Alíquotas IBS/CBS</span>
-    </a>
   }
-
-  <a class="nav-link" routerLink="/ajuda" routerLinkActive="active" (click)="linkClicked.emit()">
-    <fa-icon [icon]="helpIcon"></fa-icon>
-    <span>Ajuda</span>
-  </a>
 </nav>
+
+<ng-template #link let-item="item" let-sub="sub">
+  <a
+    class="nav-link"
+    [class.nav-sublink]="sub"
+    [class.active]="isActive(item)"
+    [routerLink]="item.route"
+    [queryParams]="item.queryParams"
+    [attr.aria-current]="isActive(item) ? 'page' : null"
+    (click)="linkClicked.emit()"
+  >
+    <fa-icon [icon]="item.icon" aria-hidden="true"></fa-icon>
+    <span class="nav-label">{{ item.label }}</span>
+  </a>
+</ng-template>

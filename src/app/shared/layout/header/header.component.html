@@ -1,7 +1,15 @@
 <div class="header-bar">
   <div class="d-flex align-items-center gap-3">
-    <button type="button" class="menu-toggle" (click)="menuToggle.emit()" aria-label="Abrir/fechar menu">
-      <fa-icon [icon]="menuIcon"></fa-icon>
+    <button
+      #menuButton
+      type="button"
+      class="menu-toggle"
+      aria-label="Abrir/fechar menu"
+      aria-controls="app-sidebar"
+      [attr.aria-expanded]="menuOpen"
+      (click)="menuToggle.emit()"
+    >
+      <fa-icon [icon]="menuIcon" aria-hidden="true"></fa-icon>
     </button>
     <span class="brand">
       <span class="brand-mark"><fa-icon [icon]="brandIcon"></fa-icon></span>

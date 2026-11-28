@@ -110,11 +110,14 @@ export class ChipsInput implements ControlValueAccessor {
   readonly error = signal<string | null>(null);
   readonly announcement = signal('');
   readonly open = signal(false);
+  readonly focused = signal(false);
   readonly activeIndex = signal(-1);
   private readonly disabledByForm = signal(false);
   private readonly search = signal<SearchState>({status: 'idle', options: []});
   private readonly term$ = new Subject<string>();
 
+  /** Label flutuante (igual ao app-input): sobe com foco, texto digitado ou chips. */
+  readonly floated = computed(() => this.focused() || this.text() !== '' || this.values().length > 0);
   readonly isDisabled = computed(() => this.disabledInput() || this.disabledByForm());
   readonly canEdit = computed(() => !this.isDisabled() && !this.readonly());
   readonly hasSuggestions = computed(() => this.suggestions() !== null);

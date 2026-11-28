@@ -1,4 +1,4 @@
-<app-page pageTitle="Notas de serviço" helpId="notas-servico" pageDescription="NFS-e prestadas e tomadas, com ISS e retenções" [pageButtons]="pageButtons()">
+<app-page pageTitle="NFS-e" helpId="notas-servico" pageDescription="NFS-e prestadas e tomadas, com ISS e retenções" [pageButtons]="pageButtons()">
   <div class="filters">
     <div class="filters-main">
       <app-month-nav [month]="month()" ariaLabel="Mês de emissão" (stepped)="shift($event)"></app-month-nav>
@@ -83,7 +83,7 @@
         <fa-icon [icon]="['fas', 'file-contract']" class="empty-hero-icon"></fa-icon>
         <h6>Nenhuma NFS-e no mês</h6>
         <p>Elas chegam do SIEG uma vez por dia (os últimos 35 dias). Para um mês anterior use "Buscar este mês no SIEG", ou
-          importe o XML pela tela de Notas fiscais.</p>
+          importe o XML pela tela de NF-e.</p>
       </div>
     } @else if (loaded()) {
       <div class="table-wrapper" [class.is-loading]="loading()">

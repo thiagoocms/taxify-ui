@@ -1,56 +1,57 @@
 <div class="chips-input" role="group" [attr.aria-labelledby]="labelId" [attr.aria-disabled]="isDisabled() ? 'true' : null"
      (document:click)="onDocumentClick($event)">
-  <label class="form-label" [id]="labelId" [for]="inputId">{{ label() }}</label>
-
-  <div class="chips-input__row">
-    <div class="chips-input__field">
-      <input #field class="form-control" [class.is-invalid]="!!error()" type="text" autocomplete="off"
-             [id]="inputId"
-             [value]="text()"
-             [placeholder]="placeholder()"
-             [disabled]="isDisabled()"
-             [readOnly]="readonly()"
-             [attr.aria-invalid]="error() ? 'true' : null"
-             [attr.aria-describedby]="describedBy()"
-             [attr.role]="hasSuggestions() ? 'combobox' : null"
-             [attr.aria-autocomplete]="hasSuggestions() ? 'list' : null"
-             [attr.aria-expanded]="hasSuggestions() ? (panelState() === 'options') : null"
-             [attr.aria-controls]="panelState() === 'options' ? listboxId : null"
-             [attr.aria-activedescendant]="hasSuggestions() ? activeOptionId() : null"
-             (input)="onInput($event)"
-             (keydown)="onKeydown($event)"
-             (paste)="onPaste($event)"
-             (blur)="onBlur()"/>
-
-      @if (panelState() !== 'closed') {
-        <div class="chips-input__panel">
-          @switch (panelState()) {
-            @case ('loading') { <div class="chips-input__status">Buscando...</div> }
-            @case ('empty') { <div class="chips-input__status">Nenhuma sugestão</div> }
-            @case ('error') { <div class="chips-input__status">Não foi possível buscar sugestões</div> }
-            @case ('options') {
-              <ul class="chips-input__options" role="listbox" [id]="listboxId" [attr.aria-label]="label()">
-                @for (option of visibleOptions(); track option.value; let i = $index) {
-                  <li role="option" class="chips-input__option" [id]="optionId(i)"
-                      [class.active]="i === activeIndex()"
-                      [attr.aria-selected]="i === activeIndex()"
-                      (mousedown)="onOptionMouseDown($event)"
-                      (click)="pickOption(option)">
-                    <strong>{{ option.value }}</strong>
-                    @if (option.label) { <span class="chips-input__option-label">{{ option.label }}</span> }
-                  </li>
-                }
-              </ul>
-            }
-          }
-        </div>
-      }
-    </div>
+  <div class="chips-input__field">
+    <label class="chips-input__label" [class.filled]="floated()" [id]="labelId" [for]="inputId">{{ label() }}</label>
+    <input #field class="chips-input__control" [class.is-invalid]="!!error()" [class.with-add]="!readonly()" type="text" autocomplete="off"
+           [id]="inputId"
+           [value]="text()"
+           [placeholder]="floated() ? placeholder() : ''"
+           [disabled]="isDisabled()"
+           [readOnly]="readonly()"
+           [attr.aria-invalid]="error() ? 'true' : null"
+           [attr.aria-describedby]="describedBy()"
+           [attr.role]="hasSuggestions() ? 'combobox' : null"
+           [attr.aria-autocomplete]="hasSuggestions() ? 'list' : null"
+           [attr.aria-expanded]="hasSuggestions() ? (panelState() === 'options') : null"
+           [attr.aria-controls]="panelState() === 'options' ? listboxId : null"
+           [attr.aria-activedescendant]="hasSuggestions() ? activeOptionId() : null"
+           (input)="onInput($event)"
+           (keydown)="onKeydown($event)"
+           (paste)="onPaste($event)"
+           (focus)="focused.set(true)"
+           (blur)="focused.set(false); onBlur()"/>
 
     @if (!readonly()) {
-      <button type="button" class="btn btn-primary chips-input__add" [disabled]="isDisabled()" (click)="submitText()">
-        {{ addLabel() }}
+      <button type="button" class="chips-input__add" [attr.aria-label]="addLabel()" [attr.title]="addLabel()"
+              [disabled]="isDisabled()" (mousedown)="$event.preventDefault()" (click)="submitText()">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
       </button>
+    }
+
+    @if (panelState() !== 'closed') {
+      <div class="chips-input__panel">
+        @switch (panelState()) {
+          @case ('loading') { <div class="chips-input__status">Buscando...</div> }
+          @case ('empty') { <div class="chips-input__status">Nenhuma sugestão</div> }
+          @case ('error') { <div class="chips-input__status">Não foi possível buscar sugestões</div> }
+          @case ('options') {
+            <ul class="chips-input__options" role="listbox" [id]="listboxId" [attr.aria-label]="label()">
+              @for (option of visibleOptions(); track option.value; let i = $index) {
+                <li role="option" class="chips-input__option" [id]="optionId(i)"
+                    [class.active]="i === activeIndex()"
+                    [attr.aria-selected]="i === activeIndex()"
+                    (mousedown)="onOptionMouseDown($event)"
+                    (click)="pickOption(option)">
+                  <strong>{{ option.value }}</strong>
+                  @if (option.label) { <span class="chips-input__option-label">{{ option.label }}</span> }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
     }
   </div>
 

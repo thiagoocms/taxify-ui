@@ -57,9 +57,9 @@ export class HomeComponent {
       shortcuts: [
         { label: 'Pendências', description: 'O que falta em cada empresa da carteira, por prioridade', routerLink: '/pendencias',
           icon: faTriangleExclamation, access: 'INVOICES_VIEW' },
-        { label: 'Notas fiscais', description: 'Consulte, confira e exporte as NF-e de entrada e saída', routerLink: '/notas-fiscais',
+        { label: 'NF-e', description: 'Consulte, confira e exporte as NF-e de entrada e saída', routerLink: '/notas-fiscais',
           icon: faFileInvoice, access: 'INVOICES_VIEW' },
-        { label: 'Notas de serviço', description: 'NFS-e prestadas e tomadas, com ISS e retenções', routerLink: '/notas-servico',
+        { label: 'NFS-e', description: 'NFS-e prestadas e tomadas, com ISS e retenções', routerLink: '/notas-servico',
           icon: faFileContract, access: 'INVOICES_VIEW' },
         { label: 'Manifestação', description: 'Notas de entrada que precisam de manifestação, com o prazo', routerLink: '/manifestacao',
           icon: faFileSignature, access: 'INVOICES_VIEW' },

@@ -2,21 +2,93 @@
   display: block;
 }
 
-.chips-input__row {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
+// Mesmo visual do app-input (caixa com borda, label flutuante que sobe ao focar ou ao ter valor).
 .chips-input__field {
   position: relative;
-  flex: 1 1 auto;
   min-width: 0;
+  margin-top: 8px;
+  font-family: 'Poppins', sans-serif;
+}
+
+.chips-input__control {
+  width: 100%;
+  padding: 12px 10px 10px 10px;
+  font-size: 16px;
+  border: 2px solid #dee2e6;
+  border-radius: var(--radius-control, 8px);
+  outline: none;
+  background: transparent;
+  transition: border-color 0.15s ease;
+
+  &:focus {
+    border-color: var(--color-primary);
+  }
+
+  &.is-invalid {
+    border-color: #dc3545;
+  }
+
+  &.with-add {
+    padding-right: 40px;
+  }
+
+  &:disabled {
+    background: #f1f3f5;
+  }
+}
+
+.chips-input__label {
+  position: absolute;
+  left: 10px;
+  top: 25px;
+  z-index: 10;
+  transform: translateY(-50%);
+  margin: 0;
+  color: #888;
+  transition: 0.2s ease all;
+  pointer-events: none;
+
+  &.filled {
+    top: 0;
+    left: 6px;
+    font-size: 0.95rem;
+    color: var(--color-secondary);
+    background: #fff;
+    padding: 0 4px;
+  }
 }
 
 .chips-input__add {
-  flex: 0 0 auto;
-  white-space: nowrap;
+  position: absolute;
+  right: 6px;
+  top: 25px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #888;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #e9ecef;
+    color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
 }
 
 .chips-input__hint {

@@ -1,0 +1,150 @@
+import { Permission } from '../../../core/models/access.model';
+import { findActive, MENU, MenuContext, MenuEntry, parseMenuLocation, visibleMenu } from './sidebar-menu';
+
+function context(permissions: Permission[], extra: Partial<MenuContext> = {}): MenuContext {
+  const admin = extra.isAdmin ?? false;
+  return {
+    can: (permission) => admin || permissions.includes(permission),
+    isAdmin: admin,
+    platformAdmin: false,
+    capturePanelPlatformEnabled: false,
+    stockCreditEnabled: false,
+    nfceCteMenu: false,
+    ...extra,
+  };
+}
+
+const ADMIN = context([], { isAdmin: true });
+
+/** Rótulos na ordem do menu: itens soltos e, para cada grupo, "Grupo: item, item". */
+function outline(menu: MenuEntry[]): string[] {
+  return menu.map((entry) => (entry.kind === 'item' ? entry.label : `${entry.label}: ${entry.items.map((i) => i.label).join(', ')}`));
+}
+
+function links(menu: MenuEntry[]): number {
+  return menu.reduce((total, entry) => total + (entry.kind === 'item' ? 1 : entry.items.length), 0);
+}
+
+describe('menu lateral: visibilidade', () => {
+  it('CT-MENU-01: ADMIN do escritório vê a estrutura aprovada, sem Plataforma, NFC-e, CT-e e estoque (16 links)', () => {
+    const menu = visibleMenu(ADMIN);
+    expect(outline(menu)).toEqual([
+      'Início',
+      'Pendências',
+      'Documentos fiscais: NF-e, NFS-e, Manifestação, Captura de XML',
+      'Conferência e apuração: Auditoria, Fronteira PE, Retenções, Apuração, Relatórios',
+      'Reforma Tributária: Alíquotas IBS/CBS',
+      'Cadastro: Empresas, Planos, Usuários',
+      'Ajuda',
+    ]);
+    expect(links(menu)).toBe(16);
+  });
+
+  it('CT-MENU-02: FISCAL só com INVOICES_VIEW não vê Cadastro (nem o cabeçalho), Captura, Apuração e Relatórios', () => {
+    const menu = visibleMenu(context(['INVOICES_VIEW']));
+    expect(outline(menu)).toEqual([
+      'Início',
+      'Pendências',
+      'Documentos fiscais: NF-e, NFS-e, Manifestação',
+      'Conferência e apuração: Auditoria, Fronteira PE, Retenções',
+      'Reforma Tributária: Alíquotas IBS/CBS',
+      'Ajuda',
+    ]);
+    expect(links(menu)).toBe(10);
+  });
+
+  it('CT-MENU-03: só TAX_ASSESSMENT_VIEW com estoque ligado', () => {
+    const menu = visibleMenu(context(['TAX_ASSESSMENT_VIEW'], { stockCreditEnabled: true }));
+    expect(outline(menu)).toEqual([
+      'Início',
+      'Conferência e apuração: Apuração, Relatórios',
+      'Reforma Tributária: Alíquotas IBS/CBS, Crédito de estoque',
+      'Ajuda',
+    ]);
+  });
+
+  it('CT-MENU-04: só COMPANIES_VIEW vê Início, Cadastro (Empresas) e Ajuda', () => {
+    expect(outline(visibleMenu(context(['COMPANIES_VIEW'])))).toEqual(['Início', 'Cadastro: Empresas', 'Ajuda']);
+  });
+
+  it('CA-MENU-03: sem permissões de notas e apuração, os três grupos somem', () => {
+    const labels = outline(visibleMenu(context(['PLANS_VIEW'])));
+    expect(labels.some((l) => l.startsWith('Documentos') || l.startsWith('Conferência') || l.startsWith('Reforma'))).toBeFalse();
+  });
+
+  it('Captura de XML depende de INVOICES_SYNC', () => {
+    const menu = visibleMenu(context(['INVOICES_VIEW', 'INVOICES_SYNC']));
+    expect(outline(menu)[2]).toBe('Documentos fiscais: NF-e, NFS-e, Manifestação, Captura de XML');
+  });
+
+  it('CA-MENU-04: admin da plataforma vê Escritórios e edição; Captura só com o painel ligado', () => {
+    const off = visibleMenu(context([], { isAdmin: true, platformAdmin: true }));
+    expect(outline(off)).toContain('Plataforma: Escritórios, Alíquotas IBS/CBS (edição)');
+    const on = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true }));
+    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Alíquotas IBS/CBS (edição)');
+  });
+
+  it('MENU-RN-07: NFC-e e CT-e só aparecem com a flag ligada', () => {
+    const on = visibleMenu(context([], { isAdmin: true, nfceCteMenu: true }));
+    expect(outline(on)[2]).toBe('Documentos fiscais: NF-e, NFC-e, CT-e, NFS-e, Manifestação, Captura de XML');
+  });
+
+  it('o menu não depende da situação do escritório: o contexto não traz bloqueio nem plano', () => {
+    expect(Object.keys(ADMIN)).not.toContain('readOnly');
+  });
+
+  it('ids de grupo estáveis', () => {
+    const ids = MENU.filter((entry) => entry.kind === 'group').map((entry) => entry.id);
+    expect(ids).toEqual(['documents', 'conference', 'reform', 'registry', 'platform']);
+  });
+});
+
+describe('menu lateral: item ativo', () => {
+  const menu = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true, stockCreditEnabled: true }));
+  const activeOf = (url: string, ctx: MenuContext = ADMIN) => findActive(menu, parseMenuLocation(url), ctx)?.itemId ?? null;
+
+  it('Início só na rota exata', () => {
+    expect(activeOf('/home')).toBe('home');
+    expect(activeOf('/home/x')).toBeNull();
+  });
+
+  it('Apuração marca a lista e o detalhe', () => {
+    expect(activeOf('/apuracao')).toBe('assessment');
+    expect(activeOf('/apuracao/42')).toBe('assessment');
+    expect(activeOf('/apuracao-x')).toBeNull();
+  });
+
+  it('Ajuda marca /ajuda e /ajuda/:id; Cadastro e Plataforma pelo prefixo de cada item', () => {
+    expect(activeOf('/ajuda/primeiros-passos')).toBe('help');
+    expect(activeOf('/cadastro/planos?page=2')).toBe('plans');
+    expect(activeOf('/plataforma/aliquotas-ibs-cbs')).toBe('platform-rates');
+    expect(activeOf('/plataforma/escritorios')).toBe('platform-firms');
+    expect(activeOf('/reforma/aliquotas-ibs-cbs')).toBe('ibs-cbs-rates');
+    expect(activeOf('/reforma/credito-estoque')).toBe('stock-credit');
+  });
+
+  it('informa o grupo do item ativo; item solto não tem grupo', () => {
+    expect(findActive(menu, parseMenuLocation('/fronteira'), ADMIN)?.groupId).toBe('conference');
+    expect(findActive(menu, parseMenuLocation('/pendencias'), ADMIN)?.groupId).toBeNull();
+  });
+
+  it('CT-MENU-11: /minha-conta não ativa nada', () => {
+    expect(findActive(menu, parseMenuLocation('/minha-conta'), ADMIN)).toBeNull();
+  });
+
+  it('MENU-RN-11: com a flag ligada, tipo=NFCE ativa só NFC-e e o detalhe da nota ativa NF-e', () => {
+    const on = context([], { isAdmin: true, nfceCteMenu: true });
+    const withFlag = visibleMenu(on);
+    const find = (url: string) => findActive(withFlag, parseMenuLocation(url), on)?.itemId;
+    expect(find('/notas-fiscais')).toBe('nfe');
+    expect(find('/notas-fiscais?tipo=NFCE')).toBe('nfce');
+    expect(find('/notas-fiscais?empresa=7&tipo=NFE_NFCE')).toBe('nfe');
+    expect(find('/notas-fiscais/123')).toBe('nfe');
+    expect(find('/ct-e/9')).toBe('cte');
+  });
+
+  it('parseMenuLocation ignora fragmento e barra final', () => {
+    expect(parseMenuLocation('/captura/?a=1#x')).toEqual({ path: '/captura', query: { a: '1' } });
+    expect(parseMenuLocation('/')).toEqual({ path: '/', query: {} });
+  });
+});

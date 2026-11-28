@@ -1,24 +1,10 @@
 <app-page
-  pageTitle="Notas fiscais" helpId="notas-fiscais"
+  pageTitle="NF-e" helpId="notas-fiscais"
   pageDescription="Consulte, audite e exporte os XMLs de notas fiscais das empresas"
   [pageButtons]="pageButtons()"
 >
   <form [formGroup]="form" (ngSubmit)="buscarXmls()" class="filters">
     <div class="filters-main">
-      <div class="period-chips" role="group" aria-label="Período de emissão">
-        @for (option of periodOptions; track option.key) {
-          <button
-            type="button"
-            class="chip"
-            [class.active]="period() === option.key"
-            [attr.aria-pressed]="period() === option.key"
-            (click)="selectPeriod(option.key)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
-
       <div class="company-field">
         <app-input
           formControlName="company"
@@ -53,6 +39,20 @@
           [limitMessage]="cfopLimitMessage"
         ></app-chips-input>
       </div>
+    </div>
+
+    <div class="period-chips" role="group" aria-label="Período de emissão">
+      @for (option of periodOptions; track option.key) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="period() === option.key"
+          [attr.aria-pressed]="period() === option.key"
+          (click)="selectPeriod(option.key)"
+        >
+          {{ option.label }}
+        </button>
+      }
     </div>
 
     @if (period() === 'custom') {
