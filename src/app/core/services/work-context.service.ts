@@ -1,7 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { catchError, finalize, map, Observable, of, shareReplay, Subject, tap } from 'rxjs';
 import {
   LEGACY_COMPANY_KEY,
   StoredWorkContext,
@@ -74,8 +74,9 @@ export class WorkContextService {
   private readonly companies = inject(CompanyService);
 
   private readonly state = signal<WorkContextState>(this.restore());
-  /** A empresa que o servidor já confirmou nesta carga de página (uma revalidação por carga, CTX-RN-19). */
-  private validatedId: string | null = null;
+  /** Empresas que o servidor já confirmou nesta carga de página (uma revalidação por carga, CTX-RN-19). */
+  private readonly confirmed = new Set<string>();
+  private readonly pending = new Map<string, Observable<CompanyDTO>>();
   private readonly invalidatedSubject = new Subject<string>();
 
   /** A empresa do contexto, no formato do autocomplete (só id, nome, CNPJ e UF). */
@@ -101,10 +102,13 @@ export class WorkContextService {
   /** Escolha explícita da empresa; `null` não faz nada (limpar o campo da tela não esquece, CTX-RN-09). */
   remember(company: CompanyDTO | null): void {
     const next = company ? toWorkCompany(company) : null;
-    if (!next || next.id === this.state().company?.id) {
+    if (!next) {
       return;
     }
-    this.validatedId = next.id;
+    this.confirmed.add(next.id); // veio da API: o servidor acabou de aceitar
+    if (next.id === this.state().company?.id) {
+      return;
+    }
     this.update({ ...this.state(), company: next });
   }
 
@@ -145,7 +149,7 @@ export class WorkContextService {
     if (!companyId) {
       return;
     }
-    this.companies.getById(companyId, true).subscribe({
+    this.lookup(companyId).subscribe({
       next: (company) => {
         this.remember(company);
         this.rememberPeriod(linkedPeriod);
@@ -162,7 +166,8 @@ export class WorkContextService {
 
   /** "Limpar" do cabeçalho: apaga empresa e período; a tela aberta mantém os filtros dela (CTX-RN-20). */
   clear(): void {
-    this.validatedId = null;
+    this.confirmed.clear();
+    this.pending.clear();
     this.state.set(EMPTY);
     this.removeStorage();
   }
@@ -172,7 +177,7 @@ export class WorkContextService {
     if (this.state().company?.id !== id) {
       return;
     }
-    this.validatedId = null;
+    this.confirmed.delete(id);
     this.update({ ...this.state(), company: null });
     this.invalidatedSubject.next(id);
   }
@@ -183,17 +188,52 @@ export class WorkContextService {
    */
   revalidate(): void {
     const company = this.state().company;
-    if (!company || this.validatedId === company.id) {
-      return;
+    if (company) {
+      this.confirm(company.id).subscribe();
     }
-    this.validatedId = company.id;
-    this.companies.getById(company.id, true).subscribe({
-      error: (error: { status?: number }) => {
-        if (error?.status === 404 || error?.status === 403) {
-          this.dropCompany(company.id);
-        }
-      },
-    });
+  }
+
+  isConfirmed(companyId: string): boolean {
+    return this.confirmed.has(companyId);
+  }
+
+  /**
+   * Busca a empresa em silêncio (uma chamada por empresa, compartilhada). 404/403 apagam a empresa do contexto se
+   * for ela (CTX-RN-19); o erro segue para quem chamou, que decide (nunca vira toast).
+   */
+  lookup(companyId: string): Observable<CompanyDTO> {
+    const existing = this.pending.get(companyId);
+    if (existing) {
+      return existing;
+    }
+    const request = this.companies.getById(companyId, true).pipe(
+      tap({
+        next: () => this.confirmed.add(companyId),
+        error: (error: { status?: number }) => {
+          if (error?.status === 404 || error?.status === 403) {
+            this.dropCompany(companyId);
+          }
+        },
+      }),
+      finalize(() => this.pending.delete(companyId)),
+      shareReplay(1),
+    );
+    this.pending.set(companyId, request);
+    return request;
+  }
+
+  /**
+   * A empresa é acessível? Só 404/403 respondem não; erro de rede ou 5xx deixam seguir (a tela mostra o erro dela).
+   * Telas consultam com a empresa do contexto ou do link só depois disto, para não gerar toast (CTX-RN-11 e 19).
+   */
+  confirm(companyId: string): Observable<boolean> {
+    if (this.confirmed.has(companyId)) {
+      return of(true);
+    }
+    return this.lookup(companyId).pipe(
+      map(() => true),
+      catchError((error: { status?: number }) => of(!(error?.status === 404 || error?.status === 403))),
+    );
   }
 
   /** Emite o id da empresa do contexto que o servidor recusou (404/403) e foi apagada. */
@@ -218,7 +258,18 @@ export class WorkContextService {
         this.remember(current);
       }
     } else if (last && accept(last)) {
-      control.setValue(last);
+      // Empresa de um storage ainda não confirmada: o campo só é preenchido (e a busca só sai) depois do servidor aceitar.
+      if (this.isConfirmed(last.id!)) {
+        control.setValue(last);
+      } else {
+        this.confirm(last.id!)
+          .pipe(takeUntilDestroyed(destroyRef))
+          .subscribe((ok) => {
+            if (ok && !control.value) {
+              control.setValue(last);
+            }
+          });
+      }
     }
 
     control.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe((value) => {

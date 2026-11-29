@@ -344,7 +344,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
    * (CTX-RN-11).
    */
   private openLinkedCompany(companyId: string, urlPeriod: WorkPeriod | null): void {
-    this.companyService.getById(companyId, true).subscribe({
+    this.workContext.lookup(companyId).subscribe({
       next: (company) => {
         this.form.controls.company.setValue(company, { emitEvent: false });
         this.workContext.remember(company);

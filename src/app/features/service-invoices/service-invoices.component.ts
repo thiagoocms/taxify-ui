@@ -192,7 +192,7 @@ export class ServiceInvoicesComponent implements OnInit {
       const change = this.contextChange(filter, !params.has('periodo'));
       if (Object.keys(change).length) {
         // Sem empresa/período na URL: usa os do contexto (a URL passa a mandar).
-        this.navigate(change, filter);
+        this.applyContextChange(change, filter, params, (f, p) => this.onUrlFilter(f, p));
         return;
       }
     }
@@ -203,8 +203,40 @@ export class ServiceInvoicesComponent implements OnInit {
     this.filter.set(filter);
     this.syncControls(filter);
     if (filter.companyId || !first) {
-      this.load();
+      this.loadConfirmed();
     }
+  }
+
+
+  /** Só consulta depois que o servidor aceitar a empresa (link ou contexto): sem toast, estado vazio (CTX-RN-11 e 19). */
+  private loadConfirmed(): void {
+    const id = this.filter().companyId;
+    if (!id || this.workContext.isConfirmed(id)) {
+      this.load();
+      return;
+    }
+    this.loading.set(true); // sem piscar o estado vazio enquanto o servidor confirma a empresa
+    this.workContext.confirm(id).subscribe((ok) => {
+      if (this.filter().companyId !== id) {
+        return;
+      }
+      if (ok) {
+        this.load();
+      } else {
+        this.loading.set(false);
+        this.filter.set({ ...this.filter(), companyId: null });
+      }
+    });
+  }
+
+  /** A empresa do contexto ainda não confirmada vai para a URL só depois do servidor aceitar. */
+  private applyContextChange(change: Partial<ServiceInvoiceListFilter>, filter: ServiceInvoiceListFilter, params: ParamMap, retry: (f: ServiceInvoiceListFilter, p: ParamMap) => void): void {
+    const id = change.companyId;
+    if (!id || this.workContext.isConfirmed(id)) {
+      this.navigate(change, filter);
+      return;
+    }
+    this.workContext.confirm(id).subscribe((ok) => (ok ? this.navigate(change, filter) : retry(filter, params)));
   }
 
   /** O que o contexto muda no filtro vazio da URL: a empresa e o período (CTX-RN-16). */
@@ -241,7 +273,7 @@ export class ServiceInvoicesComponent implements OnInit {
         this.workContext.remember(remembered);
         this.workContext.rememberPeriod(this.linkedPeriod);
       } else {
-        this.companyService.getById(filter.companyId, true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        this.workContext.lookup(filter.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
           next: (company) => {
             this.companyControl.setValue(company, options);
             this.workContext.remember(company);

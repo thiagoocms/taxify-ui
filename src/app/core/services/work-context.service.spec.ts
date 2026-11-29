@@ -228,15 +228,27 @@ describe('WorkContextService', () => {
       expect(service.company()?.id).toBe('c');
     });
 
-    it('CT-16: empresa recusada pelo servidor esvazia o campo que a mostrava', () => {
+    it('CT-16: empresa do storage recusada pelo servidor não preenche o campo e sai do contexto, sem consultar nada antes', () => {
       create().remember(BETA);
+      getById.and.returnValue(throwError(() => ({ status: 404 })));
       const service = reload();
       const control = new FormControl<CompanyDTO | null>(null);
       bindControl(service, control);
-      expect(control.value?.id).toBe('b');
-      getById.and.returnValue(throwError(() => ({ status: 404 })));
-      service.revalidate();
       expect(control.value).toBeNull();
+      expect(service.company()).toBeNull();
+    });
+
+    it('empresa do storage aceita preenche o campo só depois da confirmação', () => {
+      create().remember(BETA);
+      const gate = new Subject<CompanyDTO>();
+      getById.and.returnValue(gate);
+      const service = reload();
+      const control = new FormControl<CompanyDTO | null>(null);
+      bindControl(service, control);
+      expect(control.value).toBeNull();
+      gate.next(BETA);
+      gate.complete();
+      expect(control.value?.id).toBe('b');
     });
   });
 

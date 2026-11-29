@@ -336,6 +336,22 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
       expect(ctx.current!.period()).toEqual({ kind: 'month', month: '2026-08' });
     });
 
+    it('CT-15: empresa do storage fora da carteira: confirma antes de buscar; 404 não busca e apaga só a empresa', () => {
+      const jwt = (claims: object) => `x.${btoa(JSON.stringify(claims))}.y`;
+      localStorage.setItem('taxify_token', jwt({ userId: 'u1', tenantId: 't1' }));
+      localStorage.setItem('taxify_user_id', 'u1');
+      const ctx = { current: null as WorkContextService | null };
+      // `create` limpa o storage no começo: o contexto guardado entra pelo `clear` já neutralizado (como um reload).
+      spyOn(Storage.prototype, 'clear').and.callFake(() => undefined);
+      sessionStorage.setItem('taxify_work_context', JSON.stringify({ v: 1, userId: 'u1', tenantId: 't1', company: { id: 'c9', name: 'Fora Da Carteira', documentNumber: '11222333000181', uf: 'PE' }, period: null }));
+      const f2 = create(null, undefined, null, {}, (c) => { ctx.current = c; });
+      controller.expectOne((r) => r.url.endsWith('/companies/c9')).flush({}, { status: 404, statusText: 'Not Found' });
+      f2.detectChanges();
+      expect(controller.match((r) => r.url.endsWith('/integrations/xmls')).length).toBe(0);
+      expect(ctx.current!.company()).toBeNull();
+      localStorage.removeItem('taxify_user_id');
+    });
+
     it('link só com período grava o período normalmente', () => {
       const ctx = { current: null as WorkContextService | null };
       create(null, undefined, null, { mes: '2026-08' }, (c) => { ctx.current = c; });

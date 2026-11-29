@@ -30,8 +30,9 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
   let navigate: jasmine.Spy;
   let queryParams: BehaviorSubject<ParamMap>;
 
-  function setup(params: Record<string, string> = {}, remembered: CompanyDTO | null = null): void {
+  function setup(params: Record<string, string> = {}, remembered: CompanyDTO | null = null, stored: object | null = null): void {
     sessionStorage.clear();
+    if (stored) sessionStorage.setItem('taxify_work_context', JSON.stringify(stored));
     queryParams = new BehaviorSubject(convertToParamMap(params));
     TestBed.configureTestingModule({
       imports: [ServiceInvoicesComponent],
@@ -202,5 +203,36 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
     setup();
     expect(search().length).toBe(0);
     expect(totals().length).toBe(0);
+  });
+
+  describe('empresa inacessível: sem consulta, sem toast, contexto inalterado (CTX-RN-11 e 19)', () => {
+    const notFound = { status: 404, statusText: 'Not Found' };
+
+    it('CT-13: link com empresa de outro escritório consulta só a empresa e fica no estado vazio', () => {
+      setup({ empresa: 'zz' }, { id: 'c9', name: 'Última Empresa' } as CompanyDTO);
+      controller.expectOne(`${environment.apiUrl}/companies/zz`).flush({}, notFound);
+      fixture.detectChanges();
+      expect(search().length).toBe(0);
+      expect(totals().length).toBe(0);
+      expect(text()).toContain('Selecione uma empresa');
+      expect(TestBed.inject(WorkContextService).company()?.id).toBe('c9');
+    });
+
+    it('CT-15: empresa do storage fora da carteira é confirmada antes de consultar; 404 apaga só a empresa', () => {
+      setup({}, null, { v: 1, userId: 'u1', tenantId: 't1', company: { id: 'c9', name: 'Fora Da Carteira', documentNumber: '11222333000181', uf: 'PE' }, period: null });
+      controller.expectOne(`${environment.apiUrl}/companies/c9`).flush({}, notFound);
+      fixture.detectChanges();
+      expect(search().length).toBe(0);
+      expect(totals().length).toBe(0);
+      expect(TestBed.inject(WorkContextService).company()).toBeNull();
+    });
+
+    it('empresa do storage aceita consulta depois da confirmação', () => {
+      setup({}, null, { v: 1, userId: 'u1', tenantId: 't1', company: { id: 'c9', name: 'Fora Da Carteira', documentNumber: '11222333000181', uf: 'PE' }, period: null });
+      expect(search().length).toBe(0);
+      expect(navigate).not.toHaveBeenCalled();
+      controller.expectOne(`${environment.apiUrl}/companies/c9`).flush({ id: 'c9', name: 'Fora Da Carteira' });
+      expect(navigate.calls.mostRecent().args[1].queryParams.empresa).toBe('c9');
+    });
   });
 });
