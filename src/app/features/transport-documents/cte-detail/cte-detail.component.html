@@ -1,4 +1,4 @@
-<app-page [pageTitle]="title()" [pageDescription]="subtitle()" [pageButtons]="pageButtons()">
+<app-page helpId="cte" [pageTitle]="title()" [pageDescription]="subtitle()" [pageButtons]="pageButtons()">
   @if (loading()) {
     <app-loader message="Carregando CT-e..."></app-loader>
   } @else if (error() || !cte()) {

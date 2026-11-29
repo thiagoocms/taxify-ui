@@ -34,3 +34,8 @@ export function documentTypesFor(type: InvoiceTypeParam): FiscalDocumentType[] {
 export function invoiceTypeToParam(type: InvoiceTypeParam): InvoiceTypeParam | null {
   return type === DEFAULT_INVOICE_TYPE ? null : type;
 }
+
+/** Artigo da Ajuda da lista: NFC-e tem o próprio; NF-e e "NF-e e NFC-e" usam o de NF-e. */
+export function helpIdForInvoiceType(type: InvoiceTypeParam): string {
+  return type === 'NFCE' ? 'nfce' : 'notas-fiscais';
+}

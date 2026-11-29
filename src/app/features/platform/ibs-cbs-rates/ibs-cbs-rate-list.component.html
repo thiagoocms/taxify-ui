@@ -1,4 +1,4 @@
-<app-page [pageTitle]="pageTitle()" [pageDescription]="pageDescription()" [pageButtons]="pageButtons()">
+<app-page helpId="plataforma" [pageTitle]="pageTitle()" [pageDescription]="pageDescription()" [pageButtons]="pageButtons()">
   @if (viewMode() === 'list') {
     <!-- Avisos NO_LAW do ano corrente e do seguinte (AL-RN-05), com o texto pronto do backend. -->
     @for (warning of warnings(); track warning.year) {

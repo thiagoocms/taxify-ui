@@ -2,16 +2,17 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FirmAccessService } from '../../core/services/firm-access.service';
 import { InputComponent } from '../../shared/components/input/input';
 import { Page } from '../../shared/components/page/page';
 import { HelpArticleComponent } from '../../shared/help/help-article.component';
 import {
-  FAQ, findArticle, findTutorial, GLOSSARY, HELP_ARTICLES, HELP_TUTORIALS, HelpArticle, HelpTutorial,
+  FAQ, findArticle, findTutorial, GLOSSARY, HELP_ARTICLES, HELP_TUTORIALS, HelpArticle, HelpTutorial, isArticleVisible,
 } from '../../shared/help/help-content';
 
 type View = { kind: 'article'; id: string } | { kind: 'tutorial'; id: string } | { kind: 'glossary' } | { kind: 'faq' };
 
-const GROUPS: HelpArticle['group'][] = ['Notas e documentos', 'Obrigações e controles', 'Configuração'];
+const GROUPS: HelpArticle['group'][] = ['Notas e documentos', 'Obrigações e controles', 'Reforma Tributária', 'Configuração', 'Plataforma'];
 
 /** Remove acentos e caixa: "Ciência" acha "ciencia". */
 function normalize(text: string): string {
@@ -190,6 +191,7 @@ function normalize(text: string): string {
 export class HelpCenterComponent implements OnInit {
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly firmAccess = inject(FirmAccessService);
 
   readonly groups = GROUPS;
   readonly search = new FormControl('', { nonNullable: true });
@@ -217,10 +219,11 @@ export class HelpCenterComponent implements OnInit {
   /** Artigos que batem com a busca (título, resumo ou conteúdo). */
   readonly articles = computed(() => {
     const term = normalize(this.term().trim());
+    const visible = HELP_ARTICLES.filter((article) => isArticleVisible(article, this.firmAccess.platformAdmin()));
     if (!term) {
-      return HELP_ARTICLES;
+      return visible;
     }
-    return HELP_ARTICLES.filter((article) =>
+    return visible.filter((article) =>
       normalize(
         [article.title, article.summary, ...article.sections.flatMap((s) => [s.title, ...(s.paragraphs ?? []), ...(s.items ?? [])])].join(' '),
       ).includes(term),
@@ -252,7 +255,7 @@ export class HelpCenterComponent implements OnInit {
         this.view.set({ kind: 'faq' });
       } else if (findTutorial(id)) {
         this.view.set({ kind: 'tutorial', id: id! });
-      } else if (findArticle(id)) {
+      } else if (isArticleVisible(findArticle(id), this.firmAccess.platformAdmin())) {
         this.view.set({ kind: 'article', id: id! });
       } else {
         // a Central abre pelos tutoriais: os fluxos de ponta a ponta são o caminho mais curto para quem chega

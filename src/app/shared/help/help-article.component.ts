@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { findArticle, HelpArticle } from './help-content';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { findArticle, HelpArticle, isArticleVisible } from './help-content';
+import { FirmAccessService } from '../../core/services/firm-access.service';
 
 /** Um artigo da ajuda: resumo, seções e relacionados. Usado na Central de Ajuda e no painel do "?". */
 @Component({
@@ -54,10 +55,11 @@ import { findArticle, HelpArticle } from './help-content';
   `,
 })
 export class HelpArticleComponent {
+  private readonly firmAccess = inject(FirmAccessService);
   @Input() article: HelpArticle | undefined;
   @Output() openRelated = new EventEmitter<string>();
 
   related(): HelpArticle[] {
-    return (this.article?.related ?? []).map((id) => findArticle(id)).filter((item): item is HelpArticle => !!item);
+    return (this.article?.related ?? []).map((id) => findArticle(id)).filter((item): item is HelpArticle => isArticleVisible(item, this.firmAccess.platformAdmin()));
   }
 }

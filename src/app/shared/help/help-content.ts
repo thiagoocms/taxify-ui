@@ -12,7 +12,7 @@ export interface HelpSection {
 export interface HelpArticle {
   id: string;
   title: string;
-  group: 'Notas e documentos' | 'Obrigações e controles' | 'Configuração';
+  group: 'Notas e documentos' | 'Obrigações e controles' | 'Reforma Tributária' | 'Configuração' | 'Plataforma';
   /** Rota da tela que o artigo explica (o "?" do cabeçalho abre este artigo). */
   route?: string;
   summary: string;
@@ -66,7 +66,156 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
     ],
-    related: ['manifestacao', 'regras-fiscais', 'notas-servico'],
+    related: ['manifestacao', 'regras-fiscais', 'notas-servico', 'nfce', 'cte', 'captura'],
+  },
+  {
+    id: 'nfce',
+    title: 'NFC-e (nota de consumidor)',
+    group: 'Notas e documentos',
+    route: '/notas-fiscais',
+    summary: 'As NFC-e das empresas, na mesma tela da NF-e, com o filtro de tipo NFC-e.',
+    sections: [
+      {
+        title: 'Onde ver',
+        items: [
+          'No menu, "NFC-e" abre a lista de NF-e já filtrada por esse tipo (o endereço leva ?tipo=NFCE). O tipo também pode ser trocado na própria tela: NF-e, NFC-e ou NF-e e NFC-e.',
+          'A lista, os filtros, os cartões de entradas e saídas, o detalhe e a conferência funcionam como em NF-e. O título da tela mostra o tipo escolhido.',
+        ],
+      },
+      {
+        title: 'De onde vêm',
+        items: [
+          'Upload manual ("Importar XML") e, nos escritórios que usam a captura por NSU do SIEG, o que o NSU entrega para as empresas do escritório.',
+          'A mesma NFC-e vinda de mais de uma fonte é guardada uma vez só.',
+        ],
+      },
+      {
+        title: 'Cuidados',
+        items: [
+          'Empresa de varejo pode ter muitas NFC-e: use o período e os filtros para reduzir a lista.',
+          'Notas canceladas aparecem na lista, mas ficam fora dos totais.',
+          'O CT-e tem tela própria; a lista de NF-e e NFC-e não o mostra.',
+        ],
+      },
+    ],
+    related: ['notas-fiscais', 'captura'],
+  },
+  {
+    id: 'cte',
+    title: 'CT-e (conhecimento de transporte)',
+    group: 'Notas e documentos',
+    route: '/ct-e',
+    summary: 'Os CT-e em que a empresa participa, com valores, rota, ICMS, participantes e as NF-e transportadas.',
+    sections: [
+      {
+        title: 'Lista',
+        items: [
+          'Escolha a empresa e o período (até 366 dias). Atalhos: este mês, mês anterior, últimos 90 dias ou personalizado.',
+          'A empresa entra na lista quando participa do CT-e em algum papel: emitente, remetente, expedidor, recebedor, destinatário ou tomador. O filtro "Papel" aceita mais de um.',
+          'Outros filtros: situação (autorizado ou cancelado), chave de uma NF-e transportada e busca por número, nome ou documento de participante. A ordem pode ser por emissão, valor do frete ou número.',
+          'Cada linha mostra o CT-e, a emissão, a transportadora e o tomador, a rota e o valor do frete. "Importar XML" envia um CT-e por upload.',
+        ],
+      },
+      {
+        title: 'Detalhe',
+        items: [
+          'Identificação, valores e rota, ICMS, participantes e eventos.',
+          'NF-e transportadas: cada chave do CT-e aparece com o link para a nota, quando ela já está no Taxify para a mesma empresa.',
+          'Os valores e os textos vêm prontos do servidor; a tela só exibe.',
+        ],
+      },
+      {
+        title: 'Cuidados',
+        items: ['CT-e cancelado fica na lista, marcado como cancelado.'],
+      },
+    ],
+    related: ['notas-fiscais', 'captura'],
+  },
+  {
+    id: 'captura',
+    title: 'Captura de XML',
+    group: 'Notas e documentos',
+    route: '/captura',
+    summary: 'Se a captura de cada empresa está em dia: o que já foi importado, o que falta, de qual fonte e por que falhou.',
+    sections: [
+      {
+        title: 'Situações',
+        items: [
+          'Em dia: verificada no prazo, sem nota faltando e sem falha.',
+          'Pendente: verificada, mas o SIEG informa mais notas do que as que estão no Taxify.',
+          'Atrasada: sem verificação completa no prazo (SIEG 24 h; SEFAZ e ADN 3 h), ou eventos e NFS-e sem varredura.',
+          'Com erro: a última tentativa de alguma etapa falhou; o motivo aparece na linha. Só falha real entra aqui.',
+          'Nunca tentada: tem direito à captura, mas a fila ainda não chegou na empresa.',
+          'Não configurado: falta o certificado A1 da empresa ou da matriz para a SEFAZ e o ADN. Não é erro e não conta como atenção; uma empresa com o SIEG em dia continua "Em dia".',
+          'Fora do plano: o plano vigente não tem a captura do canal. Bloqueada: escritório em somente leitura, com as capturas paradas.',
+          'Toda situação aparece com cor e texto.',
+        ],
+      },
+      {
+        title: 'Sem certificado',
+        items: [
+          'O cartão "Sem certificado" conta as empresas sem certificado A1 (com a contagem da SEFAZ e do ADN) e filtra a lista. Ele se alterna com o filtro por situação.',
+          'O administrador do escritório vê "Enviar certificado", que abre o cadastro da empresa. Quem tem só o perfil Fiscal vê o aviso para pedir ao administrador.',
+          'Uma filial usa o certificado da matriz (mesma raiz de CNPJ). Um certificado vencido é erro, não "Não configurado".',
+        ],
+      },
+      {
+        title: 'Canais e fila SIEG',
+        items: [
+          'SIEG: NF-e e NFS-e; SEFAZ: Distribuição DF-e das entradas; ADN: NFS-e pelo Ambiente Nacional. A situação da empresa é a pior entre os canais configurados.',
+          'O detalhe da empresa mostra as etapas, a última e a próxima tentativa da fila SIEG, as notas recebidas e emitidas do mês (vindas do SIEG × informadas pelo SIEG) e a última falha.',
+          'A faixa da fila diz se ela está rodando, parada ou desligada neste ambiente. A volta teórica é uma estimativa; a volta observada só aparece depois que todas as empresas foram tentadas.',
+        ],
+      },
+      {
+        title: 'Modo da captura SIEG',
+        items: [
+          'Por período: a captura consulta mês a mês, por empresa.',
+          'Por NSU: os documentos chegam em ordem de NSU, para o escritório inteiro. O detalhe mostra o atraso do NSU, a última leitura e, quando houver, a lacuna.',
+          'NSU em paralelo: o NSU e o modo por período rodam juntos por um tempo, para comparar o que cada um entrega (veja "Comparação NSU e pedidos de período").',
+        ],
+      },
+      {
+        title: 'Sincronizar agora',
+        items: [
+          'No detalhe da empresa, "Sincronizar agora" pede a captura do SIEG para ela. Com o NSU ligado, o sistema roda um ciclo do NSU na hora e avisa quantas notas chegaram; se ainda faltar nota no mês, o pedido entra na fila por período e o aviso mostra o motivo e a posição estimada.',
+          'Só administrador e quem tem a permissão de sincronizar notas veem o botão. Com o escritório em somente leitura ele fica desabilitado, com o motivo. O sistema pode recusar pedidos repetidos em seguida; o aviso diz o motivo.',
+          'A SEFAZ tem o "Capturar agora" no cadastro da empresa, na seção do certificado.',
+        ],
+      },
+      {
+        title: 'Quem vê o quê',
+        items: ['O administrador vê o escritório inteiro; o perfil Fiscal vê só as empresas da carteira.'],
+      },
+    ],
+    related: ['captura-nsu', 'empresas', 'pendencias'],
+  },
+  {
+    id: 'captura-nsu',
+    title: 'Comparação NSU e pedidos de período',
+    group: 'Notas e documentos',
+    route: '/captura/comparacao',
+    summary: 'No período em que o NSU roda junto com o modo por período, o que cada um entregou; e a fila dos meses buscados por período.',
+    sections: [
+      {
+        title: 'Comparação NSU × período',
+        items: [
+          'Por empresa e por mês, compara as notas que só o NSU ou só o modo por período entregou. Filtros: empresa, tipo e lado (recebidas ou emitidas).',
+          'Situações: confere (as mesmas notas); NSU não trouxe (o modo por período achou chaves que o NSU não trouxe em 24 horas); NSU trouxe a mais (chaves que o modo por período não entregou); fora do paralelo (o escritório não usa o NSU, não há o que comparar).',
+          '"Ver chaves" lista as chaves de acesso de cada lado, com número, emissão e quando foram vistas pela primeira vez.',
+          'Os números e a situação vêm prontos do servidor.',
+        ],
+      },
+      {
+        title: 'Pedidos de período',
+        items: [
+          'Os meses que entraram na fila do SIEG por período: lacunas do NSU, empresas novas, pedidos manuais (o "Sincronizar agora") e recuperação de meses bloqueados. Do mais novo para o mais antigo.',
+          'Situações: na fila, em andamento, concluído e desistiu. "Desistiu" quer dizer que o sistema tentou várias vezes e não buscará este mês sozinho de novo.',
+          'Filtros: empresa, situação e origem.',
+        ],
+      },
+    ],
+    related: ['captura'],
   },
   {
     id: 'notas-servico',
@@ -405,6 +554,110 @@ export const HELP_ARTICLES: HelpArticle[] = [
     related: ['apuracao', 'retencoes'],
   },
   {
+    id: 'reforma-aliquotas',
+    title: 'Reforma Tributária: Alíquotas IBS/CBS',
+    group: 'Reforma Tributária',
+    route: '/reforma/aliquotas-ibs-cbs',
+    summary: 'As alíquotas de referência de IBS e CBS de cada ano e se a conferência das notas aponta diferença naquele ano.',
+    sections: [
+      {
+        title: 'O que a tela mostra',
+        items: [
+          'Uma linha por ano, com a CBS, o IBS estadual e o IBS municipal (em %), o status, se o ano "Gera achado", o fundamento e o link do ato oficial.',
+          'Os avisos no topo dizem quando o ano corrente ou o seguinte não tem alíquota oficial cadastrada: nesses anos a conferência não compara as alíquotas de IBS/CBS das notas.',
+        ],
+      },
+      {
+        title: 'Status',
+        items: [
+          'Lei: existe ato oficial publicado. A conferência compara as alíquotas das notas do ano e aponta erro na diferença.',
+          'Pendente: aguardando o ato oficial. Aparece só como referência, sem achado.',
+          'Estimativa: número de estudo ou projeção, sem ato. Aparece só como referência, sem achado.',
+        ],
+      },
+      {
+        title: 'Cuidados',
+        items: [
+          'A tela é de consulta para o escritório. Quem cadastra e altera os anos é a plataforma.',
+          'Confira o ato oficial pelo link antes de usar o número em qualquer conclusão.',
+        ],
+      },
+    ],
+    related: ['reforma-calculadora'],
+  },
+  {
+    id: 'reforma-calculadora',
+    title: 'Reforma Tributária: Calculadora IBS/CBS',
+    group: 'Reforma Tributária',
+    route: '/reforma/calculadora',
+    summary: 'Simula o IBS e a CBS de uma operação, com a alíquota do ano e a memória de cálculo. Nada é gravado.',
+    sections: [
+      {
+        title: 'Como usar',
+        items: [
+          'Informe o ano e a base de cálculo (o valor da operação, sem IBS e CBS). Informe também o cClassTrib (6 dígitos), o NCM (8 dígitos) ou os dois. A data da operação é opcional e só é obrigatória quando o cClassTrib muda de regra dentro do ano.',
+          'O resultado traz o total, o valor por tributo (CBS, IBS estadual e IBS municipal), os avisos, as alíquotas do ano com a fonte, a classificação, a situação do NCM e a memória de cálculo, que pode ser copiada.',
+          'O cálculo e a memória vêm prontos do Taxify; a tela só exibe. Nada da simulação é gravado.',
+        ],
+      },
+      {
+        title: 'Selo Oficial × Referência',
+        items: [
+          'Oficial: as alíquotas do ano têm ato oficial publicado (status Lei).',
+          'Referência: as alíquotas do ano ainda não têm lei (pendente ou estimativa). O número é de referência, não oficial.',
+          'Sem alíquota cadastrada para o ano, a simulação não é calculada e a tela diz o motivo.',
+        ],
+      },
+      {
+        title: 'Avisos de simulação',
+        items: [
+          'É uma simulação: não considera Imposto Seletivo, diferimento, crédito, split payment nem regimes específicos.',
+          'Sem cClassTrib, a simulação usa tributação integral; o NCM sozinho não muda o cálculo. Com o cClassTrib, a redução vem da tabela oficial carregada; sem a tabela, a tela avisa que não foi possível aplicá-la.',
+          'Em 2026 aparece também o aviso do ano de teste, cujo texto ainda deve ser validado pelo Fiscal: trate como referência.',
+        ],
+      },
+    ],
+    related: ['reforma-aliquotas', 'notas-fiscais'],
+  },
+  {
+    id: 'reforma-credito-estoque',
+    title: 'Reforma Tributária: Crédito de estoque',
+    group: 'Reforma Tributária',
+    route: '/reforma/credito-estoque',
+    summary: 'Levantamento de quais empresas podem ter direito ao crédito presumido de CBS sobre o estoque de 31/12/2026, pelo regime cadastrado.',
+    sections: [
+      {
+        title: 'O que é (e o que não é)',
+        paragraphs: [
+          'É um levantamento para o time fiscal avisar os clientes. Não é cálculo de crédito: a elegibilidade de cada bem e o valor dependem do inventário e da análise do responsável técnico. A tela traz o texto fixo com a base legal (LC 214/2025, art. 381); a classificação é referência, a validar pelo Fiscal.',
+        ],
+      },
+      {
+        title: 'Como ler',
+        items: [
+          'Classificação pelo regime cadastrado: Hipótese I, Hipóteses II e III, Sem regime (cadastre o regime da empresa) e Fora. O motivo de cada uma aparece no detalhe.',
+          'Compras do ano: a soma das compras de 2026 das notas de entrada. A cobertura diz se os meses avaliados têm nota de entrada (completa, parcial ou sem entradas); com cobertura parcial as compras podem estar subestimadas.',
+          'Os cartões de classificação e de situação do contato filtram a lista. Há busca por razão social ou CNPJ, filtro de cobertura e ordem. "Exportar CSV" gera a planilha da lista.',
+        ],
+      },
+      {
+        title: 'Detalhe e situação do contato',
+        items: [
+          'O detalhe mostra a classificação com a memória (o regime usado e o critério), as compras por mês, por CST de PIS e os 10 NCM de maior valor. São fatos das notas, sem dizer o que entra no crédito.',
+          'Situação do contato: Não avaliada, Avisada, Inventário recebido ou Descartada, com observação opcional e histórico de quem mudou e quando. "Atualizar agora" recalcula a empresa; há um intervalo mínimo entre atualizações.',
+        ],
+      },
+      {
+        title: 'Disponibilidade',
+        items: [
+          'A tela só aparece quando o levantamento está ligado no ambiente. Depois do encerramento do levantamento, a lista e o CSV continuam como histórico, mas não dá mais para atualizar nem mudar a situação.',
+          'Alterar a situação e atualizar exigem a permissão de fechar a apuração, e o escritório fora do somente leitura.',
+        ],
+      },
+    ],
+    related: ['reforma-aliquotas', 'apuracao', 'empresas'],
+  },
+  {
     id: 'empresas',
     title: 'Empresas, certificado A1 e captura SEFAZ',
     group: 'Configuração',
@@ -435,6 +688,65 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     related: ['manifestacao', 'planos'],
+  },
+  {
+    id: 'usuarios',
+    title: 'Usuários',
+    group: 'Configuração',
+    route: '/cadastro/usuarios',
+    summary: 'As pessoas do escritório, o perfil de acesso de cada uma e as empresas que ela atende.',
+    sections: [
+      {
+        title: 'Cadastro',
+        items: [
+          'Informe nome, CPF ou CNPJ, login, e-mail e senha (com o mínimo de caracteres mostrado na tela e no máximo 72 bytes). Ao trocar a senha de uma pessoa, as sessões abertas dela são encerradas e ela recebe um aviso por e-mail.',
+          'A sua própria senha se troca em Minha conta, que pede a senha atual.',
+          'A lista tem busca por nome.',
+        ],
+      },
+      {
+        title: 'Tipo e perfis de acesso',
+        items: [
+          'O administrador do escritório vê e altera tudo do escritório. Os demais usam perfis de acesso, que definem quais módulos a pessoa vê: Fiscal, Contábil, Financeiro, Departamento pessoal e Gestão (vê tudo, sem alterar). Pode marcar mais de um; sem nenhum, a pessoa só entra no sistema.',
+          'O menu esconde o que o perfil não pode usar.',
+        ],
+      },
+      {
+        title: 'Carteira',
+        items: [
+          'Em "Vincular empresa", escolha as empresas que a pessoa atende. Os perfis dizem o que ela faz; a carteira diz em quais empresas. Apuração, Pendências e Retenções mostram só as empresas da carteira.',
+        ],
+      },
+      {
+        title: 'Cuidados',
+        items: ['Com o escritório em somente leitura, criar e editar usuários fica desabilitado, com o motivo.'],
+      },
+    ],
+    related: ['empresas', 'minha-conta'],
+  },
+  {
+    id: 'minha-conta',
+    title: 'Minha conta',
+    group: 'Configuração',
+    route: '/minha-conta',
+    summary: 'A sua senha e os avisos que chegam no seu e-mail.',
+    sections: [
+      {
+        title: 'Senha',
+        items: [
+          'Informe a senha atual, a nova e a confirmação. A nova precisa ter o mínimo de caracteres mostrado na tela e no máximo 72 bytes.',
+          'Ao trocar, você recebe um aviso por e-mail.',
+        ],
+      },
+      {
+        title: 'Avisos por e-mail',
+        items: [
+          'Resumo diário de pendências altas: um e-mail por dia útil, por volta das 7h50 (horário de Recife), com as pendências de severidade alta que surgiram nas empresas da sua carteira. Cada pendência é avisada uma vez; sem novidade, não chega e-mail.',
+          'O aviso fica indisponível para quem não tem acesso ao painel de pendências; peça ao administrador um perfil com acesso às notas fiscais.',
+        ],
+      },
+    ],
+    related: ['usuarios', 'pendencias'],
   },
   {
     id: 'regras-fiscais',
@@ -482,6 +794,50 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     related: ['empresas'],
+  },
+  {
+    id: 'plataforma',
+    title: 'Plataforma (administração da CS Hub)',
+    group: 'Plataforma',
+    route: '/plataforma/escritorios',
+    summary: 'O console dos escritórios assinantes, o modo de captura do SIEG, a captura de todos os escritórios e a edição das alíquotas IBS/CBS.',
+    sections: [
+      {
+        title: 'Quem vê',
+        paragraphs: ['Só o administrador da plataforma: para os demais perfis o menu não mostra o grupo e as rotas não abrem. Não há dado fiscal dos clientes nestas telas.'],
+      },
+      {
+        title: 'Escritórios',
+        items: [
+          'Lista com busca por nome ou CNPJ do escritório, filtro de situação e o filtro "Só liberados na migração e não revisados".',
+          '"Gerenciar" abre o escritório: situação de acesso, teste, dados de contato e o histórico de eventos.',
+          'Ações: marcar como revisado, estender o teste, converter em teste, liberar (com prazo opcional), suspender (motivo obrigatório), reativar e cancelar a conta. Suspender e cancelar deixam o escritório em somente leitura e as capturas paradas; os dados não são apagados. Cada ação é registrada com quem fez e quando.',
+        ],
+      },
+      {
+        title: 'Modo de captura do SIEG',
+        items: [
+          'No escritório, a seção "Modo de captura do SIEG" mostra o modo em vigor: por período, NSU em paralelo (com a data) ou NSU.',
+          'Ao ligar o NSU, o modo por período continua em paralelo até a data escolhida, para comparar os dois; depois só o NSU captura.',
+          'Se o NSU estiver desligado no ambiente, a troca é gravada, mas nada roda por NSU até ele ser ligado; a tela avisa e mostra o que ficou gravado.',
+        ],
+      },
+      {
+        title: 'Captura da plataforma',
+        items: [
+          'Aparece no menu só quando a visão da plataforma está ligada no ambiente. Mostra a fila do SIEG e a captura de todos os escritórios, com o nome e o estabelecimento das empresas, sem CNPJ. As situações são as da tela Captura de XML.',
+        ],
+      },
+      {
+        title: 'Alíquotas IBS/CBS (edição)',
+        items: [
+          'Cadastro dos anos: ano, status (Lei, Pendente ou Estimativa), as três alíquotas, o fundamento e o link do ato oficial. Com status Lei o fundamento e o link são obrigatórios; com Pendente as alíquotas são opcionais.',
+          'Só o status Lei faz a conferência das notas apontar diferença. Não há exclusão: para tirar um ano da conferência, mude o status para Pendente.',
+          'Se outra pessoa alterar o ano antes de você salvar, a tela avisa o conflito e é preciso recarregar. O histórico de cada ano guarda quem alterou e quando.',
+        ],
+      },
+    ],
+    related: ['captura', 'reforma-aliquotas', 'planos'],
   },
 ];
 
@@ -826,6 +1182,11 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
 
 export function findTutorial(id: string | null | undefined): HelpTutorial | undefined {
   return HELP_TUTORIALS.find((tutorial) => tutorial.id === id);
+}
+
+/** Artigos do grupo Plataforma são internos da CS Hub: só o admin da plataforma os vê (lista, busca, URL e relacionados). */
+export function isArticleVisible(article: HelpArticle | undefined, platformAdmin: boolean): boolean {
+  return !!article && (platformAdmin || article.group !== 'Plataforma');
 }
 
 export function findArticle(id: string | null | undefined): HelpArticle | undefined {
