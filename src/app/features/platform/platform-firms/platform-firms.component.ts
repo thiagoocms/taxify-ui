@@ -28,6 +28,7 @@ import { FirmAccessService } from '../../../core/services/firm-access.service';
 import { formatDocument, onlyDigits } from '../../../shared/utils/document-mask';
 import { formatLocalDate, formatLocalDateTime, formatPhone } from '../../../shared/utils/format';
 import { cnpjValidator, phoneValidator } from '../../../shared/utils/validators';
+import { FirmCaptureModeComponent } from './capture-mode/firm-capture-mode.component';
 import {
   availableActions,
   eventChanges,
@@ -65,7 +66,7 @@ const STATUS_FILTERS: FirmAccessStatus[] = ['TRIAL', 'ACTIVE', 'BLOCKED', 'SUSPE
 @Component({
   selector: 'app-platform-firms',
   standalone: true,
-  imports: [ReactiveFormsModule, FaIconComponent, Button, InputComponent, LoaderComponent, Modal, Page, Pagination, Table, Toggle],
+  imports: [ReactiveFormsModule, FaIconComponent, FirmCaptureModeComponent, Button, InputComponent, LoaderComponent, Modal, Page, Pagination, Table, Toggle],
   templateUrl: './platform-firms.component.html',
   styleUrl: './platform-firms.component.scss',
 })

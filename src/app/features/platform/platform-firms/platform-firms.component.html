@@ -1,4 +1,5 @@
 <app-page
+  helpId="plataforma"
   pageTitle="Plataforma: escritórios"
   pageDescription="Situação de acesso, teste grátis e revisão dos escritórios. Sem dado fiscal dos clientes."
 >
@@ -184,6 +185,8 @@
         <p class="cell-sub mt-2">Escritório isento (CS Hub): nunca é bloqueado nem limitado; só aceita a revisão.</p>
       }
     }
+
+    <app-firm-capture-mode [firmId]="firm.id" [firmName]="firm.name"></app-firm-capture-mode>
 
     <h6 class="section-title">Histórico</h6>
     @if (events() === null) {

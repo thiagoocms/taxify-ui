@@ -26,7 +26,7 @@ const INLINE_ERROR_URLS = [
   // Calculadora IBS/CBS: a tela mostra os 400 no campo (invalidField / periods) e trata o 404 de desligada.
   /\/reform\/ibs-cbs-simulations$/,
   /\/signup(\/|$)/,
-  /\/platform\/firms\/[^/]+\/(access\/|contact$)/,
+  /\/platform\/firms\/[^/]+\/(access\/|contact$|capture-providers$)/,
   // "Esqueci a senha", redefinição pelo link e Minha conta (troca de senha e avisos por e-mail).
   /\/auth\/password\//,
   /\/users\/me\/(password|notification-settings)$/,

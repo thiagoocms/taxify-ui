@@ -63,6 +63,9 @@ describe('PlatformFirmsComponent (dados do escritório)', () => {
     controller.expectOne(`${base}/f1/events`).flush([]);
     component.openContact();
     fixture.detectChanges();
+    controller.expectOne(`${base}/f1/capture-providers`).flush({
+      firmId: 'f1', providerKey: 'SIEG', mode: 'PERIOD', enabled: false, validFrom: null, parallelUntil: null, effectiveMode: 'PERIOD', nsuEnabledInEnvironment: true, parallelDays: 30,
+    });
   });
 
   afterEach(() => controller.verify());

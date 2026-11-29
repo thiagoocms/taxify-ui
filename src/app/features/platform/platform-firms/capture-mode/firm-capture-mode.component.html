@@ -1,0 +1,72 @@
+<section aria-labelledby="capture-mode-title">
+  <h6 id="capture-mode-title" class="section-title">Modo de captura do SIEG</h6>
+
+  @if (loadError()) {
+    <p class="text-danger small" role="alert">{{ loadError() }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+  } @else if (!provider()) {
+    <app-loader variant="inline" message="Carregando o modo de captura..."></app-loader>
+  } @else {
+    <div class="mode-line">
+      <span class="cell-sub">Em vigor hoje:</span>
+      <span class="state-badge mode-badge" [attr.data-mode]="provider()!.effectiveMode">{{ modeText() }}</span>
+      @if (storedText(); as stored) {
+        <span class="cell-sub">{{ stored }}</span>
+      }
+    </div>
+
+    @if (environmentOff()) {
+      <p class="mode-warning" role="status">
+        <strong>NSU desligado no ambiente.</strong> O que for gravado aqui só passa a valer quando o NSU for ligado no
+        ambiente; até lá todo escritório captura por período.
+      </p>
+    }
+
+    @if (choice(); as current) {
+      <form
+        class="action-form"
+        tabindex="-1"
+        [attr.aria-label]="labels[current]"
+        (ngSubmit)="save()"
+        novalidate
+        [attr.aria-busy]="saving()"
+      >
+        <p class="fw-semibold form-title">{{ labels[current] }}</p>
+        @if (current === 'PARALLEL') {
+          <div class="date-field">
+            <app-input
+              type="date"
+              label="Paralelo até (inclusive)"
+              inputId="capture-parallel-until"
+              [min]="minDate()"
+              [formControl]="dateControl"
+            ></app-input>
+            <p class="cell-sub">Sugestão: hoje + {{ provider()!.parallelDays }} dias (padrão do ambiente).</p>
+          </div>
+        } @else if (current === 'NSU') {
+          <p class="cell-sub">Sem paralelo: só o NSU captura.</p>
+        } @else {
+          <p class="cell-sub">O escritório deixa de usar o NSU.</p>
+        }
+        @if (environmentOff()) {
+          <p class="cell-sub">{{ environmentNotice }}</p>
+        }
+        <div aria-live="assertive">
+          @if (formError()) {
+            <p class="text-danger small mt-2 mb-0" role="alert">{{ formError() }}</p>
+          }
+        </div>
+        <div class="action-buttons">
+          <app-button label="Voltar" variant="text" severity="secondary" (onClick)="cancel()"></app-button>
+          <app-button type="submit" [label]="saving() ? 'Salvando...' : 'Continuar'" [disabled]="saving()"></app-button>
+        </div>
+      </form>
+    } @else {
+      <div class="action-list">
+        @for (item of choices(); track item) {
+          <app-button [label]="labels[item]" variant="outlined" (onClick)="pick(item)"></app-button>
+        }
+      </div>
+    }
+  }
+</section>
