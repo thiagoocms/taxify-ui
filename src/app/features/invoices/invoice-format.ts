@@ -113,11 +113,7 @@ export function formatTime(value?: string): string {
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
 }
 
-/** yyyy-MM-dd in local time, as the API's LocalDate filters expect. */
-export function toIsoDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
+export { toIsoDate } from '../../shared/utils/period-filter';
 
 export function formatAddress(endereco?: FiscalXmlEnderecoDTO): string[] {
   if (!endereco) {

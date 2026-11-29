@@ -1,22 +1,27 @@
 <app-page pageTitle="NFS-e" helpId="notas-servico" pageDescription="NFS-e prestadas e tomadas, com ISS e retenções" [pageButtons]="pageButtons()">
   <div class="filters">
     <div class="filters-main">
-      <app-month-nav [month]="month()" ariaLabel="Mês de emissão" (stepped)="shift($event)"></app-month-nav>
-      <form class="company-field" [formGroup]="form">
-        <app-input formControlName="company" label="Empresa (nome ou CNPJ)" type="autocomplete" [searchFn]="searchCompanies"
+      <div class="company-field">
+        <app-input [formControl]="companyControl" label="Empresa (nome ou CNPJ)" type="autocomplete" [searchFn]="searchCompanies"
           [displayFn]="companyLabel" displayField="name" displayFieldTooltip="documentNumber"></app-input>
-      </form>
-      <form class="search-field" [formGroup]="form">
-        <app-input formControlName="participant" label="Prestador / tomador (nome ou CNPJ)"></app-input>
-      </form>
+      </div>
+      <div class="numero-field">
+        <app-input [formControl]="numeroControl" label="Nº da nota"></app-input>
+      </div>
+      <div class="participant-field">
+        <app-input [formControl]="participantControl" label="Prestador / tomador (nome ou CNPJ)"></app-input>
+      </div>
     </div>
+
+    <app-period-chips [period]="filter().period" [from]="range().inicio" [to]="range().fim" [loading]="loading()"
+      [error]="rangeError()" (periodChange)="selectPeriod($event)" (rangeApply)="applyCustomPeriod($event)"></app-period-chips>
   </div>
 
-  @if (!companyId()) {
+  @if (!filter().companyId) {
     <div class="empty-hero">
       <fa-icon [icon]="['fas', 'file-contract']" class="empty-hero-icon"></fa-icon>
       <h6>Selecione uma empresa</h6>
-      <p>Escolha a empresa acima para ver as notas de serviço prestadas e tomadas no mês.</p>
+      <p>Escolha a empresa acima para ver as notas de serviço prestadas e tomadas no período.</p>
     </div>
   } @else {
     @if (totals(); as t) {
@@ -46,44 +51,60 @@
       </div>
 
       <div class="quick-filters" role="group" aria-label="Atalhos">
-        <button type="button" class="quick-card" [class.active]="direction() === ''" (click)="setDirection('')">
+        <button type="button" class="quick-card" [class.active]="filter().direction === ''" (click)="setDirection('')">
           <span class="quick-value">{{ t.prestadas.count + t.tomadas.count }}</span>
           <span class="quick-label">todas</span>
         </button>
-        <button type="button" class="quick-card" [class.active]="direction() === 'PRESTADA'" (click)="setDirection('PRESTADA')">
+        <button type="button" class="quick-card" [class.active]="filter().direction === 'PRESTADA'" (click)="setDirection('PRESTADA')">
           <span class="quick-value">{{ t.prestadas.count }}</span>
           <span class="quick-label">prestadas</span>
         </button>
-        <button type="button" class="quick-card" [class.active]="direction() === 'TOMADA'" (click)="setDirection('TOMADA')">
+        <button type="button" class="quick-card" [class.active]="filter().direction === 'TOMADA'" (click)="setDirection('TOMADA')">
           <span class="quick-value">{{ t.tomadas.count }}</span>
           <span class="quick-label">tomadas</span>
         </button>
-        <button type="button" class="quick-card warn" [class.active]="onlyRetained()" (click)="toggleRetained()">
+        <button type="button" class="quick-card warn" [class.active]="filter().onlyRetained" (click)="toggleRetained()">
           <span class="quick-label">só com retenção</span>
         </button>
-        @if (t.soSieg || t.soAdn || source()) {
-          <button type="button" class="quick-card" [class.active]="source() === 'SO_SIEG'" (click)="toggleSource('SO_SIEG')">
+        @if (t.soSieg || t.soAdn || filter().source) {
+          <button type="button" class="quick-card" [class.active]="filter().source === 'SO_SIEG'" (click)="toggleSource('SO_SIEG')">
             <span class="quick-value">{{ t.soSieg }}</span>
             <span class="quick-label">só no SIEG</span>
           </button>
-          <button type="button" class="quick-card" [class.active]="source() === 'SO_ADN'" (click)="toggleSource('SO_ADN')">
+          <button type="button" class="quick-card" [class.active]="filter().source === 'SO_ADN'" (click)="toggleSource('SO_ADN')">
             <span class="quick-value">{{ t.soAdn }}</span>
             <span class="quick-label">só no Ambiente Nacional</span>
             <app-help-tip text="Confronto entre as duas fontes: a NFS-e está numa e não na outra há mais de 48h." align="left"></app-help-tip>
           </button>
         }
-        <span class="quick-note">{{ totalElements() }} {{ totalElements() === 1 ? 'nota' : 'notas' }} na lista</span>
+        @if (hasRefinement()) {
+          <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearRefinement()"></app-button>
+        }
+        <span class="quick-note" aria-live="polite">{{ totalElements() }} {{ totalElements() === 1 ? 'nota' : 'notas' }} · {{ scopeText() }}</span>
       </div>
     }
 
-    @if (loading() && !loaded()) {
+    @if (rangeError()) {
+      <div class="empty-hero">
+        <h6>Ajuste o período</h6>
+        <p>{{ rangeError() }}</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="empty-hero error-state" role="alert">
+        <h6>Não foi possível carregar as NFS-e</h6>
+        <p>Tente de novo; se continuar, avise o suporte.</p>
+        <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+      </div>
+    } @else if (loading() && !loaded()) {
       <app-loader message="Carregando as notas..."></app-loader>
-    } @else if (loaded() && !rows().length) {
+    } @else if (loaded() && !rows().length && !loading()) {
       <div class="empty-hero">
         <fa-icon [icon]="['fas', 'file-contract']" class="empty-hero-icon"></fa-icon>
-        <h6>Nenhuma NFS-e no mês</h6>
-        <p>Elas chegam do SIEG uma vez por dia (os últimos 35 dias). Para um mês anterior use "Buscar este mês no SIEG", ou
-          importe o XML pela tela de NF-e.</p>
+        <h6>Nenhuma NFS-e encontrada</h6>
+        <p>{{ emptyText() }}</p>
+        @if (hasRefinement()) {
+          <app-button label="Limpar filtros" variant="outlined" (onClick)="clearRefinement()"></app-button>
+        }
       </div>
     } @else if (loaded()) {
       <div class="table-wrapper" [class.is-loading]="loading()">
@@ -93,7 +114,7 @@
         }
       </div>
       @if (totalPages() > 1) {
-        <app-pagination [pageIndex]="page()" [totalPages]="totalPages()" (pageIndexChange)="goTo($event)"></app-pagination>
+        <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="goTo($event)"></app-pagination>
       }
     }
 

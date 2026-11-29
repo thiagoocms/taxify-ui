@@ -46,6 +46,7 @@ import {
   counterpartRole,
 } from '../invoice-format';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { PERIOD_OPTIONS, PeriodKey, periodRange } from '../../../shared/utils/period-filter';
 import { replaceCfopsInUrl } from '../../../shared/utils/cfop-url';
 import {
   CFOP_MAX_ITEMS,
@@ -58,26 +59,12 @@ import {
 import { cfopItemsLine, describeActiveFilters, showTotalsFilterBadge } from '../invoice-filter-summary';
 import {
   documentTypesFor,
+  helpIdForInvoiceType,
   INVOICE_TYPE_LABELS,
   InvoiceTypeParam,
   invoiceTypeToParam,
   parseInvoiceType,
 } from '../invoice-type-filter';
-
-type PeriodKey = 'current-month' | 'last-month' | 'last-90' | 'all' | 'custom';
-
-interface PeriodOption {
-  key: PeriodKey;
-  label: string;
-}
-
-const PERIOD_OPTIONS: PeriodOption[] = [
-  { key: 'current-month', label: 'Este mês' },
-  { key: 'last-month', label: 'Mês anterior' },
-  { key: 'last-90', label: 'Últimos 90 dias' },
-  { key: 'all', label: 'Todo o período' },
-  { key: 'custom', label: 'Personalizado' },
-];
 
 // The search endpoint ignores the document type (it only looks at what's already
 // stored), but the ZIP export still validates it as required — any value works.
@@ -86,28 +73,6 @@ const EXPORT_XML_TYPE = 1;
 function companySelected(control: AbstractControl): ValidationErrors | null {
   const value = control.value as CompanyDTO | string | null;
   return value && typeof value === 'object' && value.id ? null : { required: true };
-}
-
-function periodRange(key: PeriodKey): { inicio: string; fim: string } | null {
-  const today = new Date();
-  switch (key) {
-    case 'current-month':
-      return { inicio: toIsoDate(new Date(today.getFullYear(), today.getMonth(), 1)), fim: toIsoDate(today) };
-    case 'last-month':
-      return {
-        inicio: toIsoDate(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
-        fim: toIsoDate(new Date(today.getFullYear(), today.getMonth(), 0)),
-      };
-    case 'last-90': {
-      const start = new Date(today);
-      start.setDate(start.getDate() - 89);
-      return { inicio: toIsoDate(start), fim: toIsoDate(today) };
-    }
-    case 'all':
-      return { inicio: '', fim: '' };
-    default:
-      return null;
-  }
 }
 
 @Component({
@@ -140,6 +105,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   }));
   /** Título da tela: "NF-e" (padrão), "NFC-e" ou "NF-e e NFC-e". */
   readonly pageTitle = computed(() => INVOICE_TYPE_LABELS[this.invoiceType()]);
+  readonly helpId = computed(() => helpIdForInvoiceType(this.invoiceType()));
 
   readonly periodOptions = PERIOD_OPTIONS;
   readonly period = signal<PeriodKey>('current-month');

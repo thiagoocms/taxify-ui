@@ -1,6 +1,44 @@
 @use '../../shared/styles/list-patterns' as *;
 @use '../../shared/styles/page-patterns' as *;
 
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.filters-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.company-field {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+
+.numero-field {
+  width: 160px;
+}
+
+.participant-field {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+@media (max-width: 575.98px) {
+  .company-field,
+  .numero-field,
+  .participant-field {
+    flex-basis: 100%;
+    max-width: none;
+    width: 100%;
+  }
+}
+
 .service-text {
   display: -webkit-box;
   -webkit-line-clamp: 2;

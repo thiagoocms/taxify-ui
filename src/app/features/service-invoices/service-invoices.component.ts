@@ -1,11 +1,12 @@
 import { HelpTipComponent } from '../../shared/help/help-tip.component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
-import { map, Observable } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, map, Observable, Subscription } from 'rxjs';
 import { CompanyDTO } from '../../core/models/company.model';
 import {
   ServiceInvoiceDetailDTO,
@@ -19,37 +20,56 @@ import { CurrentCompanyService } from '../../core/services/current-company.servi
 import { ServiceInvoiceService } from '../../core/services/service-invoice.service';
 import { Button } from '../../shared/components/button/button';
 import { InputComponent } from '../../shared/components/input/input';
+import { LoaderComponent } from '../../shared/components/loader/loader';
 import { Modal } from '../../shared/components/modal/modal';
 import { Page, PageButton } from '../../shared/components/page/page';
 import { Pagination } from '../../shared/components/pagination/pagination';
+import { PeriodChipsComponent } from '../../shared/components/period-chips/period-chips.component';
 import { Table, TableColumn, TableConfig } from '../../shared/components/table/table';
 import { formatDocument } from '../../shared/utils/document-mask';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { formatCurrency } from '../../shared/utils/format';
-import { monthLabel, shiftMonth, toMonth } from '../assessment/assessment-format';
+import { DateRange, PeriodKey } from '../../shared/utils/period-filter';
+import {
+  EMPTY_SERVICE_INVOICE_FILTER,
+  hasServiceRefinement,
+  SERVICE_INVOICE_PAGE_SIZE,
+  sameServiceFilter,
+  serviceApiFilter,
+  serviceDateRange,
+  serviceEmptyText,
+  serviceFilterFromParams,
+  serviceParamsFromFilter,
+  serviceRangeError,
+  serviceScopeText,
+  ServiceDirection,
+  ServiceInvoiceListFilter,
+  ServiceSource,
+  siegFetchLabel,
+  siegFetchRange,
+} from './service-invoice-filter';
 
 /**
  * Notas fiscais de serviço (NFS-e) prestadas e tomadas, com ISS e retenções. Vêm do SIEG
- * (uma vez por dia, os últimos 35 dias) ou de upload; "Buscar este mês no SIEG" traz um mês anterior.
- * Mesmo desenho da Apuração: navegação de mês, resumo, atalhos e tabela.
+ * (uma vez por dia, os últimos 35 dias) ou de upload; "Buscar no SIEG" traz um período anterior.
+ * Mesmo desenho da lista de NF-e: período por data de emissão, campos na mesma linha e filtros na URL.
  */
-import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
-import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-service-invoices',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, Table, HelpTipComponent],
+  imports: [LoaderComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, PeriodChipsComponent, Table, HelpTipComponent],
   templateUrl: './service-invoices.component.html',
   styleUrl: './service-invoices.component.scss',
 })
 export class ServiceInvoicesComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
   private readonly currentCompany = inject(CurrentCompanyService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly service = inject(ServiceInvoiceService);
   private readonly toastr = inject(ToastrService);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   private readonly noteCell = viewChild.required<TemplateRef<unknown>>('noteCell');
   private readonly dateCell = viewChild.required<TemplateRef<unknown>>('dateCell');
@@ -60,29 +80,37 @@ export class ServiceInvoicesComponent implements OnInit {
   private readonly retainedCell = viewChild.required<TemplateRef<unknown>>('retainedCell');
 
   readonly canSync = this.auth.can('INVOICES_SYNC');
-  readonly form = this.fb.group({
-    company: this.fb.control<CompanyDTO | null>(null),
-    participant: this.fb.nonNullable.control(''),
-  });
-  readonly month = signal(toMonth(new Date()));
-  readonly companyId = signal<string | null>(null);
-  readonly direction = signal('');
-  readonly onlyRetained = signal(false);
-  /** Confronto SIEG × Ambiente Nacional ('' = desligado). */
-  readonly source = signal<'' | 'SO_SIEG' | 'SO_ADN'>('');
+
+  readonly companyControl = new FormControl<CompanyDTO | null>(null);
+  readonly numeroControl = new FormControl('', { nonNullable: true });
+  readonly participantControl = new FormControl('', { nonNullable: true });
+
+  /** O filtro em vigor: a URL manda, a tela só reflete. */
+  readonly filter = signal<ServiceInvoiceListFilter>(EMPTY_SERVICE_INVOICE_FILTER);
   readonly rows = signal<ServiceInvoiceSummaryDTO[]>([]);
   readonly totals = signal<ServiceInvoiceTotalsDTO | null>(null);
-  readonly page = signal(0);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
   readonly loading = signal(false);
   readonly loaded = signal(false);
+  readonly loadError = signal(false);
   readonly fetching = signal(false);
   readonly detail = signal<ServiceInvoiceDetailDTO | null>(null);
+  private listSub: Subscription | null = null;
+  private urlApplied = false;
+  private totalsSub: Subscription | null = null;
+  private totalsKey = '';
+
+  readonly range = computed<DateRange>(() => serviceDateRange(this.filter()));
+  readonly rangeError = computed(() => serviceRangeError(this.filter()));
+  readonly hasRefinement = computed(() => hasServiceRefinement(this.filter()));
+  readonly canQuery = computed(() => !!this.filter().companyId && !this.rangeError());
+  readonly emptyText = computed(() => serviceEmptyText(this.hasRefinement(), this.range()));
+  readonly scopeText = computed(() => serviceScopeText(this.range()));
+  readonly siegRange = computed(() => siegFetchRange(this.filter()));
 
   protected readonly formatCurrency = formatCurrency;
   protected readonly formatDocument = formatDocument;
-  protected readonly monthLabel = monthLabel;
   readonly tableConfig: TableConfig = { headerVisible: true, actions: [] };
 
   readonly columns = computed<TableColumn[]>(() => [
@@ -98,11 +126,12 @@ export class ServiceInvoicesComponent implements OnInit {
   readonly pageButtons = computed<PageButton[]>(() => [
     {
       id: 'service-invoices-fetch',
-      label: this.fetching() ? 'Pedindo ao SIEG...' : 'Buscar este mês no SIEG',
+      label: this.fetching() ? 'Pedindo ao SIEG...' : siegFetchLabel(this.filter().period),
       icon: 'cloud-arrow-down',
       variant: 'outlined',
-      isShow: this.canSync && !!this.companyId(),
-      isDisabled: this.fetching(),
+      isShow: this.canSync && !!this.filter().companyId,
+      isDisabled: this.fetching() || !this.siegRange(),
+      tooltip: this.siegRange() ? undefined : 'Escolha um período com data inicial e final (ou um atalho) para buscar no SIEG.',
       write: true, handler: () => this.fetchFromSieg(),
     },
   ]);
@@ -114,104 +143,161 @@ export class ServiceInvoicesComponent implements OnInit {
     company.documentNumber ? `${company.name} - ${formatDocument(company.documentNumber)}` : company.name;
 
   ngOnInit(): void {
-    this.form.controls.company.valueChanges.subscribe((company) => {
-      const id = company && typeof company === 'object' && company.id ? company.id : null;
-      if (id && id !== this.companyId()) {
-        this.companyId.set(id);
-        this.loaded.set(false);
-        this.reload(true);
+    // A URL manda: cada mudança dela (filtro, página, voltar do navegador, link colado) busca de novo.
+    this.route.queryParamMap
+      .pipe(map(serviceFilterFromParams), takeUntilDestroyed(this.destroyRef))
+      .subscribe((filter) => this.onUrlFilter(filter));
+
+    this.companyControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((company) => {
+      if (company && typeof company === 'object' && company.id && company.id !== this.filter().companyId) {
+        this.currentCompany.remember(company);
+        this.navigate({ companyId: company.id });
       }
     });
-    this.currentCompany.bind(this.form.controls.company, this.destroyRef);
-    this.form.controls.participant.valueChanges.pipe(debounceTime(300)).subscribe(() => this.reload(false));
+    this.numeroControl.valueChanges
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((numero) => this.navigate({ numero }));
+    this.participantControl.valueChanges
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((participant) => this.navigate({ participant }));
   }
 
-  shift(delta: number): void {
-    this.month.set(shiftMonth(this.month(), delta));
-    this.reload(true);
-  }
-
-  private period(): { inicio: string; fim: string } {
-    const [year, m] = this.month().split('-').map(Number);
-    const last = new Date(year, m, 0).getDate();
-    return { inicio: `${this.month()}-01`, fim: `${this.month()}-${String(last).padStart(2, '0')}` };
-  }
-
-  private reload(withTotals: boolean): void {
-    const companyId = this.companyId();
-    if (!companyId) {
+  private onUrlFilter(filter: ServiceInvoiceListFilter): void {
+    const first = !this.urlApplied;
+    if (!filter.companyId && this.currentCompany.company()) {
+      // Sem empresa na URL: usa a última escolhida (a URL passa a mandar).
+      this.navigate({ companyId: this.currentCompany.company()!.id ?? null }, filter);
       return;
     }
-    this.page.set(0);
-    const { inicio, fim } = this.period();
-    if (withTotals) {
-      this.service.totals({ companyId, dataEmissaoInicio: inicio, dataEmissaoFim: fim }).subscribe({
-        next: (totals) => this.totals.set(totals),
-        error: () => this.totals.set(null),
-      });
-    }
-    this.load();
-  }
-
-  private load(): void {
-    const companyId = this.companyId();
-    if (!companyId) {
+    if (!first && sameServiceFilter(filter, this.filter())) {
       return;
     }
-    const { inicio, fim } = this.period();
-    this.loading.set(true);
-    this.service
-      .search({
-        companyId,
-        dataEmissaoInicio: inicio,
-        dataEmissaoFim: fim,
-        direction: this.direction() || undefined,
-        participant: this.form.controls.participant.value.trim() || undefined,
-        somenteComRetencao: this.onlyRetained(),
-        fonte: this.source() || undefined,
-        page: this.page(),
-        size: 50,
-      })
-      .subscribe({
-        next: (page) => {
-          this.rows.set(page.content);
-          this.totalPages.set(page.totalPages);
-          this.totalElements.set(page.totalElements);
-          this.loading.set(false);
-          this.loaded.set(true);
-        },
-        error: () => {
-          this.loading.set(false);
-          this.loaded.set(true);
-        },
-      });
+    this.urlApplied = true;
+    this.filter.set(filter);
+    this.syncControls(filter);
+    if (filter.companyId || !first) {
+      this.load();
+    }
   }
 
-  setDirection(direction: string): void {
-    this.direction.set(direction);
-    this.page.set(0);
-    this.load();
+  private syncControls(filter: ServiceInvoiceListFilter): void {
+    const options = { emitEvent: false };
+    // Não regrava o texto que o usuário está digitando ("Acme " vira "Acme" no filtro, mas o campo fica como está).
+    if (this.numeroControl.value.trim() !== filter.numero.trim()) this.numeroControl.setValue(filter.numero, options);
+    if (this.participantControl.value.trim() !== filter.participant.trim()) this.participantControl.setValue(filter.participant, options);
+    const current = this.companyControl.value;
+    if (!filter.companyId) {
+      this.companyControl.setValue(null, options);
+    } else if (current?.id !== filter.companyId) {
+      const remembered = this.currentCompany.company();
+      if (remembered?.id === filter.companyId) {
+        this.companyControl.setValue(remembered, options);
+      } else {
+        this.companyService.getById(filter.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: (company) => this.companyControl.setValue(company, options),
+          error: () => undefined,
+        });
+      }
+    }
+  }
+
+  /** Muda o filtro pela URL (sem histórico novo). Mudar filtro volta para a página 1. */
+  navigate(change: Partial<ServiceInvoiceListFilter>, base: ServiceInvoiceListFilter = this.filter()): void {
+    const next: ServiceInvoiceListFilter = { ...base, page: 0, ...change };
+    this.router
+      .navigate([], { relativeTo: this.route, queryParams: serviceParamsFromFilter(next), queryParamsHandling: 'merge', replaceUrl: true })
+      .catch(() => undefined);
+  }
+
+  selectPeriod(key: PeriodKey): void {
+    if (key === 'custom') {
+      const range = this.range();
+      this.navigate({ period: 'custom', from: range.inicio, to: range.fim });
+    } else {
+      this.navigate({ period: key, from: '', to: '' });
+    }
+  }
+
+  applyCustomPeriod(range: DateRange): void {
+    this.navigate({ period: 'custom', from: range.inicio, to: range.fim });
+  }
+
+  setDirection(direction: ServiceDirection): void {
+    this.navigate({ direction });
   }
 
   toggleRetained(): void {
-    this.onlyRetained.set(!this.onlyRetained());
-    this.page.set(0);
-    this.load();
+    this.navigate({ onlyRetained: !this.filter().onlyRetained });
   }
 
-  toggleSource(source: 'SO_SIEG' | 'SO_ADN'): void {
-    this.source.set(this.source() === source ? '' : source);
-    this.page.set(0);
-    this.load();
+  toggleSource(source: Exclude<ServiceSource, ''>): void {
+    this.navigate({ source: this.filter().source === source ? '' : source });
+  }
+
+  clearRefinement(): void {
+    this.navigate({ numero: '', participant: '', direction: '', onlyRetained: false, source: '' });
+  }
+
+  goTo(page: number): void {
+    this.navigate({ page });
+  }
+
+  /** Lista e totais; uma resposta atrasada de uma busca anterior é descartada. Os totais seguem só empresa e período. */
+  load(): void {
+    this.listSub?.unsubscribe();
+    this.loadError.set(false);
+    const filter = this.filter();
+    if (!this.canQuery()) {
+      this.rows.set([]);
+      this.totals.set(null);
+      this.totalPages.set(0);
+      this.totalElements.set(0);
+      this.loading.set(false);
+      return;
+    }
+    const base = serviceApiFilter(filter);
+    this.loadTotals(base.companyId, base.dataEmissaoInicio, base.dataEmissaoFim);
+    this.loading.set(true);
+    this.listSub = this.service.search({ ...base, page: filter.page, size: SERVICE_INVOICE_PAGE_SIZE }).subscribe({
+      next: (page) => {
+        // Página da URL além do total (link velho, filtro que encolheu a lista): volta para a última válida.
+        const lastPage = Math.max(page.totalPages - 1, 0);
+        if (filter.page > lastPage) {
+          this.navigate({ page: lastPage });
+          return;
+        }
+        this.rows.set(page.content);
+        this.totalPages.set(page.totalPages);
+        this.totalElements.set(page.totalElements);
+        this.loading.set(false);
+        this.loaded.set(true);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.loaded.set(true);
+        this.loadError.set(true);
+      },
+    });
+  }
+
+  private loadTotals(companyId: string, inicio?: string, fim?: string): void {
+    const key = `${companyId}|${inicio ?? ''}|${fim ?? ''}`;
+    if (key === this.totalsKey && this.totals()) {
+      return;
+    }
+    this.totalsKey = key;
+    this.totalsSub?.unsubscribe();
+    this.totalsSub = this.service.totals({ companyId, dataEmissaoInicio: inicio, dataEmissaoFim: fim }).subscribe({
+      next: (totals) => this.totals.set(totals),
+      error: () => {
+        this.totalsKey = '';
+        this.totals.set(null);
+      },
+    });
   }
 
   originLabel(origin: string): string {
     return SERVICE_INVOICE_ORIGINS[origin] ?? origin;
-  }
-
-  goTo(page: number): void {
-    this.page.set(page);
-    this.load();
   }
 
   openDetail(row: ServiceInvoiceSummaryDTO): void {
@@ -223,18 +309,18 @@ export class ServiceInvoicesComponent implements OnInit {
   }
 
   fetchFromSieg(): void {
-    const companyId = this.companyId();
-    if (!companyId) {
+    const companyId = this.filter().companyId;
+    const range = this.siegRange();
+    if (!companyId || !range) {
       return;
     }
-    const { inicio, fim } = this.period();
     this.fetching.set(true);
-    this.service.fetchFromSieg(companyId, inicio, fim).subscribe({
+    this.service.fetchFromSieg(companyId, range.inicio, range.fim).subscribe({
       next: (result) => {
         this.fetching.set(false);
         this.toastr.info(
           result.iniciado
-            ? 'Buscando as NFS-e do mês no SIEG em segundo plano (o SIEG libera 2 consultas por minuto) — atualize em alguns minutos.'
+            ? 'Buscando as NFS-e do período no SIEG em segundo plano (o SIEG libera 2 consultas por minuto) — atualize em alguns minutos.'
             : 'Já existe uma busca no SIEG rodando para esta empresa.',
         );
       },
