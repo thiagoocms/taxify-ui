@@ -1,0 +1,45 @@
+@use '../../../../shared/styles/page-patterns' as *;
+
+.section-title {
+  margin: 16px 0 8px;
+}
+
+.approval {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.exit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.override-form {
+  margin-top: 10px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  background: var(--app-bg);
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.reason-field {
+  max-width: 360px;
+}
+
+.override-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+:host {
+  display: block;
+  flex-shrink: 0;
+}

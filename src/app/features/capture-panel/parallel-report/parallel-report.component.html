@@ -1,0 +1,107 @@
+<section class="parallel-report" aria-label="Relatório do paralelo">
+  <div class="report-head">
+    <div class="report-streak">
+      <span class="streak-label">Sequência de dias aprovados</span>
+      <strong class="streak-value">{{ streak() }}</strong>
+      <div
+        class="streak-bar"
+        role="progressbar"
+        aria-label="Sequência de dias aprovados"
+        [attr.aria-valuenow]="report().streakDays"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="report().requiredDays"
+      >
+        <div class="streak-fill" [style.width.%]="progress()"></div>
+      </div>
+    </div>
+    <div class="report-badges">
+      @if (report().ready) {
+        <span class="state-badge ok">
+          <fa-icon [icon]="['fas', 'circle-check']" aria-hidden="true"></fa-icon>
+          Critério cumprido
+        </span>
+      } @else {
+        <span class="state-badge info">
+          <fa-icon [icon]="['fas', 'hourglass-half']" aria-hidden="true"></fa-icon>
+          Critério ainda não cumprido
+        </span>
+      }
+      @if (report().overdue) {
+        <span class="state-badge danger">
+          <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+          Atrasado
+        </span>
+      }
+    </div>
+  </div>
+
+  <dl class="report-facts">
+    <div>
+      <dt>Data-alvo</dt>
+      <dd>{{ report().parallelUntil ? formatDate(report().parallelUntil) : 'sem data' }}</dd>
+    </div>
+    <div>
+      <dt>Virada de mês na sequência</dt>
+      <dd>{{ report().crossesMonthTurn ? 'Sim' : 'Ainda não' }}</dd>
+    </div>
+  </dl>
+  @if (report().overdue) {
+    <p class="report-note warn" role="status">{{ overdueText }}</p>
+  }
+  @if (blocker(); as reason) {
+    <p class="report-note">{{ reason }}</p>
+  }
+
+  @if (latest(); as day) {
+    <h6 class="report-title">Verificações do dia {{ formatDate(day.checkDate) }}</h6>
+    <ul class="check-list">
+      @for (id of checkIds; track id) {
+        @let item = cell(day, id);
+        <li [class.failed]="!item.ok">
+          <span class="check-mark" aria-hidden="true">{{ day.result === 'SKIPPED' ? '—' : item.ok ? '✓' : '✗' }}</span>
+          <span>
+            <strong [title]="checkHints[id]">{{ id }} · {{ checkLabels[id] }}</strong>:
+            {{ day.result === 'SKIPPED' ? 'sem rodada neste dia' : item.ok ? 'passou' : 'reprovou' }}
+            @if (day.result !== 'SKIPPED') {
+              ({{ value(day, id) }})
+            }
+            @if (detail(day, id); as extra) {
+              <span class="cell-sub d-block">{{ extra }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="report-note">{{ noDaysText }}</p>
+  }
+
+  @if (report().days.length) {
+    <h6 class="report-title">Dias do relatório</h6>
+    <div class="report-table">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+    </div>
+    @if (hiddenDays() > 0) {
+      <app-button
+        [label]="showAll() ? 'Mostrar só os últimos ' + collapsedDays + ' dias' : 'Mostrar todos os ' + report().days.length + ' dias'"
+        variant="text"
+        (onClick)="toggleAll()"
+      ></app-button>
+    }
+    <p class="cell-sub legend">
+      ✓ passou, ✗ reprovou. C1: notas só no período; C2: falta pela contagem do SIEG; C3: eventos achados só no período; C4: saúde do
+      fluxo; C5: parte das consultas do dia em que o fluxo estava em dia. Contagens apenas, sem nota nem empresa.
+    </p>
+  }
+
+  @if (compareLink()) {
+    <a class="link" routerLink="/captura/comparacao">Ver a comparação NSU × período por empresa (NF-e, NFC-e e NFS-e)</a>
+  }
+</section>
+
+<ng-template #resultCell let-row="row">
+  <span [class]="'state-badge ' + resultTones[row.result]">
+    <fa-icon [icon]="['fas', resultIcons[row.result]]" aria-hidden="true"></fa-icon>
+    {{ resultLabels[row.result] }}
+  </span>
+</ng-template>

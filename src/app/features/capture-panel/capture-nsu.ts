@@ -10,6 +10,16 @@ import {
   PeriodRequestOrigin,
   PeriodRequestStatus,
 } from '../../core/models/capture-panel.model';
+import {
+  NSU_HEALTH_HINTS,
+  NSU_HEALTH_ICONS,
+  NSU_HEALTH_LABELS,
+  NSU_HEALTH_TONES,
+  NSU_REASON_LABELS,
+  NsuHealth,
+  NsuHealthReason,
+} from '../../core/models/nsu-health.model';
+import { formatInstant } from '../../shared/utils/format';
 import { shortDateTime } from './capture-format';
 
 /** Regras de exibição do NSU, da comparação do paralelo e da fila de período (funções puras). */
@@ -95,7 +105,7 @@ export const NSU_STATUS_ICONS: Record<NsuComparisonStatus, string> = {
 export const NSU_SIDE_LABELS: Record<NsuSide, string> = { RECEIVED: 'Recebidas', ISSUED: 'Emitidas' };
 
 export function nsuDocTypeLabel(type: string): string {
-  return type === 'NFCE' ? 'NFC-e' : type === 'NFE' ? 'NF-e' : type;
+  return type === 'NFCE' ? 'NFC-e' : type === 'NFE' ? 'NF-e' : type === 'NFSE' ? 'NFS-e' : type;
 }
 
 // ----------------------------------------------------------------- Pedidos --
@@ -189,4 +199,52 @@ export function syncOutcomeView(response: CaptureSyncNowResponseDTO): SyncOutcom
   const queue = position != null ? `Na fila do SIEG: posição ${position}` : 'Na fila do SIEG';
   parts.push(response.estimatedAt ? `${queue}; estimativa ${shortDateTime(response.estimatedAt)}.` : `${queue}.`);
   return { kind: 'queued', title: 'Na fila', message: parts.join(' ') };
+}
+
+// ------------------------------------------------------- Saúde do NSU no canal SIEG (N2-RN-38) --
+
+export interface NsuHealthView {
+  health: NsuHealth;
+  label: string;
+  tone: string;
+  icon: string;
+  hint: string;
+  /** Texto pronto do backend para chave ausente, recusada ou trocada (pt). */
+  message: string | null;
+  /** Motivos em texto; os de chave saem quando a mensagem do backend já os explica. */
+  reasons: string[];
+  firstLoad: string | null;
+  readFailures: string | null;
+}
+
+const KEY_REASONS: NsuHealthReason[] = ['CREDENTIAL_MISSING', 'PROVIDER_AUTH_FAILED', 'CREDENTIAL_CHANGED'];
+
+/** Saúde do fluxo do escritório para a tela; `null` quando o backend não mandou (sem NSU, ou versão sem a fase 2). */
+export function nsuHealthView(nsu: CaptureNsuDTO | null | undefined): NsuHealthView | null {
+  const health = nsu?.health;
+  if (!nsu || !health) return null;
+  const message = nsu.healthMessage?.trim() || null;
+  const reasons = (nsu.reasons ?? [])
+    .filter((reason) => reason !== 'FIRST_LOAD' && reason !== 'FIRST_LOAD_WAITING')
+    .filter((reason) => !(message && KEY_REASONS.includes(reason)))
+    .map((reason) => NSU_REASON_LABELS[reason] ?? reason);
+  const pending = nsu.readFailuresPending ?? 0;
+  return {
+    health,
+    label: NSU_HEALTH_LABELS[health] ?? health,
+    tone: NSU_HEALTH_TONES[health] ?? '',
+    icon: NSU_HEALTH_ICONS[health] ?? 'circle-question',
+    hint: NSU_HEALTH_HINTS[health] ?? '',
+    message,
+    reasons,
+    firstLoad: firstLoadLine(nsu.firstLoad),
+    readFailures: pending > 0 ? `${count(pending)} ${pending === 1 ? 'documento que o NSU não conseguiu ler' : 'documentos que o NSU não conseguiu ler'}.` : null,
+  };
+}
+
+/** "Primeira carga: faltam 12.500 NSU; fim previsto 30/11/2026 14:30" (ou "sem previsão ainda"). */
+export function firstLoadLine(firstLoad: CaptureNsuDTO['firstLoad'] | undefined): string | null {
+  if (!firstLoad) return null;
+  const left = `Primeira carga em andamento: faltam ${count(firstLoad.remainingNsu)} NSU`;
+  return firstLoad.estimatedEndAt ? `${left}; fim previsto ${formatInstant(firstLoad.estimatedEndAt)}.` : `${left}; ainda sem previsão.`;
 }

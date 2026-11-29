@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faKey, faLink } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck, faCircleXmark, faKey, faLink, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
 import { Button } from '../../../shared/components/button/button';
 import { InputComponent, SelectOption } from '../../../shared/components/input/input';
@@ -16,6 +16,8 @@ import {
 } from '../../../core/models/billing.model';
 import { ContaAzulConnectionStatusDTO } from '../../../core/models/conta-azul.model';
 import { INTEGRATION_LABELS, IntegrationType } from '../../../core/models/integration.model';
+import { CapturePanelService } from '../../../core/services/capture-panel.service';
+import { keyErrorText, providerDocumentsText, REPLACE_KEY_WITH_NSU_TEXT, validatedAtText, validationView } from './sieg-key';
 import { isRunning, progressLabel, SyncJobStatusDTO } from '../../../core/models/sync-job.model';
 import { BillingService } from '../../../core/services/billing.service';
 import { CONTA_AZUL_CHANNEL, ContaAzulPopupMessage, openContaAzulPopup } from '../../../core/services/conta-azul-popup';
@@ -41,12 +43,16 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
 export class FirmIntegrationsComponent implements OnInit, OnDestroy {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly integrationService = inject(IntegrationService);
+  private readonly capturePanel = inject(CapturePanelService);
   private readonly contaAzulService = inject(ContaAzulService);
   private readonly billingService = inject(BillingService);
   private readonly toastr = inject(ToastrService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly icons = { key: faKey, link: faLink };
+  readonly icons = { key: faKey, link: faLink, ok: faCircleCheck, danger: faCircleXmark, warn: faTriangleExclamation };
+  readonly validationView = validationView;
+  readonly validatedAtText = validatedAtText;
+  readonly providerDocumentsText = providerDocumentsText;
   readonly labels = INTEGRATION_LABELS;
   readonly providerLabels = BILLING_PROVIDER_LABELS;
   readonly keyIntegrations: IntegrationType[] = ['SIEG', 'ACESSORIAS'];
@@ -55,6 +61,8 @@ export class FirmIntegrationsComponent implements OnInit, OnDestroy {
   readonly editingKey = signal<IntegrationType | null>(null);
   keyDraft = '';
   readonly savingKey = signal(false);
+  /** Erro do último PUT da chave (recusa do SIEG, chave em uso...), mostrado no cartão. */
+  readonly keyError = signal<string | null>(null);
 
   // ---- Conta Azul
   readonly contaAzul = signal<ContaAzulConnectionStatusDTO | null>(null);
@@ -99,10 +107,12 @@ export class FirmIntegrationsComponent implements OnInit, OnDestroy {
 
   startEditKey(type: IntegrationType): void {
     this.keyDraft = '';
+    this.keyError.set(null);
     this.editingKey.set(type);
   }
 
   cancelEditKey(): void {
+    this.keyError.set(null);
     this.editingKey.set(null);
   }
 
@@ -110,14 +120,46 @@ export class FirmIntegrationsComponent implements OnInit, OnDestroy {
     if (remove && !(await this.confirmDialog.ask(`Remover a chave da ${this.labels[type]}? A integração para de funcionar até informar outra.`, { title: 'Remover chave', confirmLabel: 'Remover', danger: true }))) {
       return;
     }
+    this.keyError.set(null);
     this.savingKey.set(true);
+    if (type === 'SIEG' && !remove && this.status(type)?.configured && (await this.nsuMayBeOn())) {
+      const confirmed = await this.confirmDialog.ask(REPLACE_KEY_WITH_NSU_TEXT, { title: 'Trocar a chave do SIEG', confirmLabel: 'Trocar a chave', danger: true });
+      if (!confirmed) {
+        this.savingKey.set(false);
+        return;
+      }
+    }
     this.integrationService.saveApiKey(type, remove ? '' : this.keyDraft).subscribe({
-      next: () => {
+      next: (status) => {
         this.savingKey.set(false);
         this.editingKey.set(null);
-        this.toastr.success(remove ? 'Chave removida.' : 'Chave salva.');
+        if (remove) {
+          this.toastr.success('Chave removida.');
+        } else if (status.validation === 'UNVERIFIED') {
+          this.toastr.warning('Chave salva, mas o SIEG não respondeu e ela não foi conferida.');
+        } else {
+          this.toastr.success('Chave salva.');
+        }
       },
-      error: () => this.savingKey.set(false),
+      error: (error: unknown) => {
+        this.savingKey.set(false);
+        this.keyError.set(keyErrorText(error));
+      },
+    });
+  }
+
+  /**
+   * O NSU está ligado (por NSU ou em paralelo)? O modo vem de `GET /capture-panel/nsu-parallel?days=1` (só ADMIN, independe de
+   * empresa). Se a consulta falhar, a confirmação aparece (melhor perguntar do que trocar sem avisar).
+   */
+  private nsuMayBeOn(): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.capturePanel.nsuParallel(1).subscribe({
+        next: (response) => {
+          resolve(response.effectiveMode === 'NSU' || response.effectiveMode === 'PARALLEL');
+        },
+        error: () => resolve(true),
+      });
     });
   }
 

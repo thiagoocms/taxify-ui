@@ -6,6 +6,7 @@ import {
   CAPTURE_FIELD_LABELS,
   CaptureChoice,
   CaptureProviderDTO,
+  NSU_ERROR_FALLBACKS,
 } from '../../../../core/models/capture-provider.model';
 import { apiErrorBody, apiErrorCode, apiErrorMessage, httpStatusOf } from '../../../../core/models/api-error.model';
 import { CaptureProviderService } from '../../../../core/services/capture-provider.service';
@@ -13,6 +14,7 @@ import { Button } from '../../../../shared/components/button/button';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { InputComponent } from '../../../../shared/components/input/input';
 import { LoaderComponent } from '../../../../shared/components/loader/loader';
+import { FirmParallelExitComponent } from './firm-parallel-exit.component';
 import { todayIso } from '../platform-actions';
 import {
   addDaysIso,
@@ -20,6 +22,11 @@ import {
   buildRequest,
   CHOICE_LABELS,
   confirmationText,
+  CREDENTIAL_UNVERIFIED_WARNING,
+  credentialText,
+  pendingPreconditionsText,
+  preconditionRows,
+  showPreconditions,
   effectiveModeText,
   ENVIRONMENT_OFF_NOTICE,
   nsuOffInEnvironment,
@@ -34,7 +41,7 @@ import {
 @Component({
   selector: 'app-firm-capture-mode',
   standalone: true,
-  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent],
+  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, FirmParallelExitComponent],
   templateUrl: './firm-capture-mode.component.html',
   styleUrl: './firm-capture-mode.component.scss',
 })
@@ -62,6 +69,10 @@ export class FirmCaptureModeComponent {
   readonly minDate = signal(todayIso());
   readonly environmentNotice = ENVIRONMENT_OFF_NOTICE;
   readonly storedText = computed(() => (this.provider() ? storedModeText(this.provider()!, todayIso()) : null));
+  readonly preconditions = computed(() => (this.provider() ? preconditionRows(this.provider()!) : []));
+  readonly preconditionsVisible = computed(() => !!this.provider() && showPreconditions(this.provider()!));
+  readonly pendingText = computed(() => (this.provider() ? pendingPreconditionsText(this.provider()!) : null));
+  readonly credentialLine = computed(() => (this.provider() ? credentialText(this.provider()!.credential) : ''));
 
   constructor() {
     effect(() => {
@@ -86,6 +97,11 @@ export class FirmCaptureModeComponent {
         );
       },
     });
+  }
+
+  /** A saída do paralelo devolve o escritório já em NSU: a ficha passa a mostrar o novo estado. */
+  onExit(provider: CaptureProviderDTO): void {
+    this.provider.set(provider);
   }
 
   pick(choice: CaptureChoice): void {
@@ -139,6 +155,7 @@ export class FirmCaptureModeComponent {
         this.choice.set(null);
         this.focusLater('.action-list app-button button');
         this.toastr.success(`Modo de captura: ${effectiveModeText(provider)}.`, this.firmName());
+        if (provider.credentialWarning === 'UNVERIFIED') this.toastr.warning(CREDENTIAL_UNVERIFIED_WARNING, this.firmName());
       },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -156,6 +173,7 @@ export class FirmCaptureModeComponent {
     }
     if (status === 404) return 'Escritório não encontrado. Atualize a lista.';
     if (status === 0) return 'Não foi possível falar com o Taxify. Verifique sua internet.';
-    return apiErrorMessage(error) ?? 'Não foi possível salvar o modo de captura. Tente de novo.';
+    const code = apiErrorCode(error);
+    return apiErrorMessage(error) ?? (code && NSU_ERROR_FALLBACKS[code]) ?? 'Não foi possível salvar o modo de captura. Tente de novo.';
   }
 }

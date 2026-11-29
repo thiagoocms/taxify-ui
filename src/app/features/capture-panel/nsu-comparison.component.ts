@@ -86,9 +86,10 @@ export class NsuComparisonComponent implements OnInit {
   readonly sideControl = new FormControl('', { nonNullable: true });
 
   readonly typeOptions: SelectOption[] = [
-    { value: '', label: 'NF-e e NFC-e' },
+    { value: '', label: 'Todos os tipos' },
     { value: 'NFE', label: 'NF-e' },
     { value: 'NFCE', label: 'NFC-e' },
+    { value: 'NFSE', label: 'NFS-e' },
   ];
   readonly sideOptions: SelectOption[] = [
     { value: '', label: 'Recebidas e emitidas' },

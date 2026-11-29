@@ -19,6 +19,7 @@ import {
   faLayerGroup,
   faMagnifyingGlassChart,
   faReceipt,
+  faHeartPulse,
   faSatelliteDish,
   faScaleBalanced,
   faPercent,
@@ -209,6 +210,7 @@ export const MENU: readonly MenuEntry[] = [
         '/plataforma/captura',
         (ctx) => ctx.platformAdmin && ctx.capturePanelPlatformEnabled,
       ),
+      item('platform-nsu', 'Captura NSU', faHeartPulse, '/plataforma/captura-nsu', (ctx) => ctx.platformAdmin),
       item('platform-plans', 'Planos do Taxify', faTags, '/plataforma/planos', (ctx) => ctx.platformAdmin),
       item(
         'platform-contact-requests',

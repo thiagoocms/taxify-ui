@@ -1,0 +1,70 @@
+<section class="parallel-exit" aria-labelledby="parallel-exit-title">
+  <h6 id="parallel-exit-title" class="section-title">Saída do paralelo</h6>
+
+  @if (approval(); as text) {
+    <p class="approval" role="status">{{ text }}</p>
+  }
+
+  @if (inParallel()) {
+    @if (loadError()) {
+      <p class="text-danger small" role="alert">{{ loadError() }}</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="loadReport()"></app-button>
+    } @else if (!report()) {
+      <app-loader variant="inline" message="Carregando o relatório do paralelo..."></app-loader>
+    } @else {
+      <app-parallel-report [report]="report()!"></app-parallel-report>
+    }
+
+    <div class="exit-actions">
+      <app-button
+        label="Encerrar paralelo"
+        [disabled]="!ready() || saving()"
+        [tooltip]="ready() ? '' : (blocker() ?? 'O critério de saída ainda não foi cumprido.')"
+        (onClick)="exit()"
+      ></app-button>
+      <app-button
+        label="Encerrar mesmo assim"
+        variant="outlined"
+        severity="danger"
+        [disabled]="saving() || overrideOpen()"
+        (onClick)="openOverride()"
+      ></app-button>
+      <app-button
+        [label]="running() ? 'Pedindo...' : 'Rodar verificação agora'"
+        variant="text"
+        [disabled]="running()"
+        tooltip="Pede uma rodada do critério, que sai no próximo minuto"
+        (onClick)="runCheck()"
+      ></app-button>
+      <app-button label="Atualizar relatório" variant="text" [disabled]="loading()" (onClick)="loadReport()"></app-button>
+    </div>
+    @if (!ready() && blocker(); as why) {
+      <p class="cell-sub">{{ why }}</p>
+    }
+
+    @if (overrideOpen()) {
+      <form class="override-form" tabindex="-1" aria-label="Encerrar mesmo assim" (ngSubmit)="exitAnyway()" novalidate>
+        <p class="fw-semibold">Encerrar mesmo sem o critério cumprido</p>
+        <p class="cell-sub">
+          Escolha o motivo da lista. Ele fica registrado com a aprovação. Não digite nome de cliente nem dado fiscal: só o motivo
+          da lista é aceito.
+        </p>
+        <div class="reason-field">
+          <app-input type="select" label="Motivo da exceção" inputId="parallel-override-reason" [options]="reasonOptions" [formControl]="reasonControl"></app-input>
+        </div>
+        <div class="override-buttons">
+          <app-button label="Voltar" variant="text" severity="secondary" (onClick)="cancelOverride()"></app-button>
+          <app-button type="submit" severity="danger" [label]="saving() ? 'Encerrando...' : 'Encerrar mesmo assim'" [disabled]="saving()"></app-button>
+        </div>
+      </form>
+    }
+
+    <div aria-live="assertive">
+      @if (actionError()) {
+        <p class="text-danger small mt-2 mb-0" role="alert">{{ actionError() }}</p>
+      }
+    </div>
+  } @else if (!approval()) {
+    <p class="cell-sub">O relatório e a aprovação aparecem quando o escritório está em paralelo.</p>
+  }
+</section>

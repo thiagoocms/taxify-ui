@@ -91,9 +91,9 @@ describe('menu lateral: visibilidade', () => {
 
   it('CA-MENU-04: admin da plataforma vê Escritórios e edição; Captura só com o painel ligado', () => {
     const off = visibleMenu(context([], { isAdmin: true, platformAdmin: true }));
-    expect(outline(off)).toContain('Plataforma: Escritórios, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
+    expect(outline(off)).toContain('Plataforma: Escritórios, Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
     const on = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true }));
-    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
+    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
   });
 
   it('MENU-RN-07: NFC-e e CT-e só aparecem com a flag ligada', () => {

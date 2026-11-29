@@ -63,3 +63,26 @@ const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
 export function formatPercent(value?: number | null): string {
   return value == null ? '—' : `${percent.format(value)}%`;
 }
+
+const recifeDateTime = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Recife',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * Instante com fuso (ISO com `Z` ou offset, como o `OffsetDateTime` da API) → "dd/mm/aaaa HH:mm" no horário de Recife.
+ * Sem fuso na string, cai no `formatLocalDateTime` (já é horário de Recife).
+ */
+export function formatInstant(value?: string | null): string {
+  if (!value) return '—';
+  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(value)) return formatLocalDateTime(value);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const parts = Object.fromEntries(recifeDateTime.formatToParts(date).map((part) => [part.type, part.value]));
+  return `${parts['day']}/${parts['month']}/${parts['year']} ${parts['hour']}:${parts['minute']}`;
+}

@@ -74,6 +74,11 @@
       </nav>
     }
 
+    <!-- Saúde do NSU do escritório e, para o ADMIN em paralelo, o relatório do critério de saída -->
+    @if (!isPlatform && nsuChannel(); as siegChannel) {
+      <app-nsu-health-strip [nsu]="siegChannel.nsu ?? null" [mode]="nsuMode()" [admin]="canSync"></app-nsu-health-strip>
+    }
+
     <!-- Saúde da fila SIEG -->
     @if (queueView(); as q) {
       <div class="queue-strip" aria-label="Fila SIEG">

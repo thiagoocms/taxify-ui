@@ -14,7 +14,8 @@ import { FirmCaptureModeComponent } from './firm-capture-mode.component';
 const URL = `${environment.apiUrl}/platform/firms/f1/capture-providers`;
 const PERIOD: CaptureProviderDTO = {
   firmId: 'f1', providerKey: 'SIEG', mode: 'PERIOD', enabled: false, validFrom: null, parallelUntil: null, effectiveMode: 'PERIOD',
-  nsuEnabledInEnvironment: true, parallelDays: 45,
+  nsuEnabledInEnvironment: true, parallelDays: 45, parallelExit: null, overdue: false, ready: false, streakDays: 0, requiredDays: 30,
+  credential: null, preconditions: [],
 };
 
 describe('FirmCaptureModeComponent', () => {
@@ -45,6 +46,13 @@ describe('FirmCaptureModeComponent', () => {
 
   function loadWith(provider: CaptureProviderDTO): void {
     controller.expectOne(URL).flush(provider);
+    fixture.detectChanges();
+    if (provider.effectiveMode === 'PARALLEL') {
+      controller.expectOne(`${URL}/parallel-report`).flush({
+        firmId: 'f1', effectiveMode: 'PARALLEL', parallelUntil: provider.parallelUntil, overdue: false, ready: false, streakDays: 0,
+        requiredDays: 30, crossesMonthTurn: false, days: [],
+      });
+    }
     fixture.detectChanges();
   }
 

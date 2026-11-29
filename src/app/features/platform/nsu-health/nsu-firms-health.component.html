@@ -1,0 +1,94 @@
+<div class="nsu-filters" role="search">
+  <div class="nsu-select"><app-input type="select" label="Saúde" inputId="nsu-health" [options]="healthOptions" [formControl]="healthControl"></app-input></div>
+  <div class="nsu-select"><app-input type="select" label="Modo" inputId="nsu-mode" [options]="modeOptions" [formControl]="modeControl"></app-input></div>
+  <div class="nsu-select wide"><app-input type="select" label="Ordem" inputId="nsu-sort" [options]="sortOptions" [formControl]="sortControl"></app-input></div>
+  @if (hasRefinement()) {
+    <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearFilters()"></app-button>
+  }
+</div>
+
+@if (loadError(); as message) {
+  <div class="state-box error" role="alert">
+    <h6>Não foi possível carregar a saúde do NSU</h6>
+    <p>{{ message }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+  </div>
+} @else if (loading() && !loaded()) {
+  <app-loader message="Carregando a saúde do NSU..."></app-loader>
+} @else if (!rows().length && !loading()) {
+  <div class="state-box">
+    <h6>Nenhum escritório encontrado</h6>
+    <p>{{ emptyText() }}</p>
+  </div>
+} @else {
+  <div class="table-wrapper" [class.is-loading]="loading()">
+    <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+    @if (loading()) {
+      <app-loader variant="overlay" message="Carregando..."></app-loader>
+    }
+  </div>
+  <p class="count-line" aria-live="polite">{{ totalElements() }} {{ totalElements() === 1 ? 'escritório' : 'escritórios' }}</p>
+  <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+}
+
+<ng-template #firmCell let-row="row">
+  <div class="firm-name" [title]="row.firmName">{{ row.firmName }}</div>
+  <div class="cell-sub">{{ modeLabels[row.effectiveMode] }}</div>
+</ng-template>
+
+<ng-template #healthCell let-row="row">
+  <span [class]="'state-badge ' + healthTones[row.health]" [title]="healthHints[row.health]">
+    <fa-icon [icon]="['fas', healthIcons[row.health]]" aria-hidden="true"></fa-icon>
+    {{ healthLabels[row.health] }}
+  </span>
+  @if (row.reasons.length) {
+    <ul class="reason-list">
+      @for (reason of row.reasons; track reason) {
+        <li>{{ reasonLabels[reason] ?? reason }}</li>
+      }
+    </ul>
+  }
+  @if (row.consecutiveFailures > 0) {
+    <div class="cell-sub">{{ row.consecutiveFailures }} {{ row.consecutiveFailures === 1 ? 'falha seguida' : 'falhas seguidas' }}</div>
+  }
+</ng-template>
+
+<ng-template #lagCell let-row="row">
+  <div>{{ lagLabel(row.lagNsu) }}</div>
+  @if (firstLoadText(row.firstLoad); as text) {
+    <div class="cell-sub">{{ text }}</div>
+  }
+  <div class="cell-sub">Última leitura: {{ row.lastSuccessAt ? formatInstant(row.lastSuccessAt) : 'nunca' }}</div>
+</ng-template>
+
+<ng-template #todayCell let-row="row">
+  @if (todayView(row.today); as today) {
+    <div>{{ today.main }}</div>
+    @for (extra of today.extras; track extra) {
+      <div class="cell-sub">{{ extra }}</div>
+    }
+  } @else {
+    <span class="cell-sub">—</span>
+  }
+</ng-template>
+
+<ng-template #readCell let-row="row">
+  @if (row.readFailuresPending > 0) {
+    <a class="link" routerLink="/plataforma/captura-nsu" [queryParams]="{ aba: 'leitura', escritorio: row.firmId }">
+      {{ row.readFailuresPending }} {{ row.readFailuresPending === 1 ? 'aberto' : 'abertos' }}
+    </a>
+  } @else {
+    <span class="cell-sub">Nenhum aberto</span>
+  }
+</ng-template>
+
+<ng-template #parallelCell let-row="row">
+  @if (parallelLabel(row.parallel); as parallel) {
+    <div>{{ parallel.text }}</div>
+    @if (parallel.state) {
+      <div class="cell-sub">{{ parallel.state }}</div>
+    }
+  } @else {
+    <span class="cell-sub">—</span>
+  }
+</ng-template>

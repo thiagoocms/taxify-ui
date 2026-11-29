@@ -140,6 +140,7 @@
           <span class="cell-sub">{{ modeHint() }}</span>
         </p>
         @if (nsu(); as n) {
+          <app-nsu-health-strip [nsu]="n" [mode]="mode()"></app-nsu-health-strip>
           <dl class="facts">
             <div><dt>Atraso do NSU (escritório)</dt><dd>{{ lagLine() }}</dd></div>
             <div><dt>Última leitura do NSU</dt><dd>{{ orNever(n.lastSuccessAt) }}</dd></div>

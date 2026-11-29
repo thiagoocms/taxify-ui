@@ -71,7 +71,8 @@ import {
   theoreticalLapText,
 } from './capture-format';
 import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleStatus } from './capture-url';
-import { syncOutcomeView } from './capture-nsu';
+import { captureMode, syncOutcomeView } from './capture-nsu';
+import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
 
 /**
@@ -88,7 +89,7 @@ import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syn
 @Component({
   selector: 'app-capture-panel',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent],
+  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent, NsuHealthStripComponent],
   templateUrl: './capture-panel.component.html',
   styleUrl: './capture-panel.component.scss',
 })
@@ -152,6 +153,9 @@ export class CapturePanelComponent implements OnInit {
   // ------------------------------------------------------------- Estado --
   readonly filter = signal<CapturePanelFilter>(EMPTY_FILTER);
   readonly rows = signal<CapturePanelRowDTO[]>([]);
+  /** Canal SIEG com o NSU do escritório (o mesmo em todas as linhas); `null` em modo por período ou sem linhas. */
+  readonly nsuChannel = computed(() => this.rows().find((row) => row.channels.SIEG.nsu)?.channels.SIEG ?? null);
+  readonly nsuMode = computed(() => captureMode(this.nsuChannel()?.mode));
   readonly summary = signal<CapturePanelSummaryDTO | null>(null);
   readonly queue = signal<CapturePanelQueueDTO | null>(null);
   readonly totalPages = signal(0);

@@ -18,6 +18,7 @@ import {
   PeriodRequestDTO,
   PeriodRequestFilter,
 } from '../models/capture-panel.model';
+import { ParallelReportDTO } from '../models/capture-provider.model';
 
 export const CAPTURE_PANEL_PAGE_SIZE = 50;
 
@@ -82,6 +83,13 @@ export class CapturePanelService {
     if (query.documentType) params = params.set('documentType', query.documentType);
     if (query.side) params = params.set('side', query.side);
     return this.http.get<Page<NsuComparisonKeyDTO>>(`${this.firmUrl}/nsu-comparison/keys`, { params });
+  }
+
+  /** Critério de saída do paralelo do próprio escritório (só ADMIN; FISCAL recebe 403). `days` 1..120, padrão 60 da API. */
+  nsuParallel(days?: number): Observable<ParallelReportDTO> {
+    let params = new HttpParams();
+    if (days) params = params.set('days', days);
+    return this.http.get<ParallelReportDTO>(`${this.firmUrl}/nsu-parallel`, { params });
   }
 
   /** Fila de pedidos de período, do mais novo para o mais antigo. */

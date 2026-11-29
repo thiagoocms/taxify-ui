@@ -62,3 +62,38 @@
 .action-form .form-title {
   margin-bottom: 18px;
 }
+
+.credential-line {
+  margin: 0 0 8px;
+}
+
+.preconditions {
+  margin-bottom: 10px;
+}
+
+.precondition-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    gap: 8px;
+  }
+
+  li.failed {
+    color: #842029;
+  }
+
+  .mark {
+    flex: 0 0 16px;
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+:host {
+  display: block;
+  flex-shrink: 0;
+}

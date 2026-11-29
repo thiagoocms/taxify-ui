@@ -208,6 +208,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/capture-panel/capture-panel.component').then((m) => m.CapturePanelComponent),
       },
+      // Saúde do NSU por escritório e erros de leitura (o e-mail de alerta aponta para esta rota).
+      {
+        path: 'plataforma/captura-nsu',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/nsu-health/nsu-console.component').then((m) => m.NsuConsoleComponent),
+      },
       // Alíquotas de referência de IBS/CBS por ano, com status (F1a-0): dado global, mantido pela CS Hub.
       {
         path: 'plataforma/aliquotas-ibs-cbs',

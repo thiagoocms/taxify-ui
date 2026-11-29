@@ -20,6 +20,13 @@ const base: CaptureProviderDTO = {
   effectiveMode: 'PERIOD',
   nsuEnabledInEnvironment: true,
   parallelDays: 30,
+  parallelExit: null,
+  overdue: false,
+  ready: false,
+  streakDays: 0,
+  requiredDays: 30,
+  credential: null,
+  preconditions: [],
 };
 const parallel: CaptureProviderDTO = { ...base, mode: 'NSU', enabled: true, validFrom: '2026-11-28', parallelUntil: '2026-12-28', effectiveMode: 'PARALLEL' };
 const nsu: CaptureProviderDTO = { ...parallel, parallelUntil: '2026-11-27', effectiveMode: 'NSU' };

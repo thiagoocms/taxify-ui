@@ -37,6 +37,7 @@ export const HOME_DESCRIPTIONS: Readonly<Record<string, string>> = {
   users: 'Usuários, perfis de acesso e carteira de empresas',
   'platform-firms': 'Escritórios assinantes, situação e limites',
   'platform-capture': 'Painel da captura de XML de todos os escritórios',
+  'platform-nsu': 'Saúde da captura por NSU de cada escritório e os erros de leitura',
   'platform-plans': 'Planos da vitrine: versões, preços, publicação e pré-visualização',
   'platform-contact-requests': 'Escritórios que pediram para contratar o Taxify',
   'platform-rates': 'Edição das alíquotas do IBS e da CBS da plataforma',

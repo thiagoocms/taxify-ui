@@ -1,0 +1,101 @@
+<section aria-labelledby="nsu-summary-title" class="summary-block">
+  <h6 id="nsu-summary-title" class="block-title">Resumo por motivo</h6>
+  @if (summaryError(); as message) {
+    <p class="text-danger small" role="alert">{{ message }}</p>
+  } @else if (summary()) {
+    @let items = summary()!;
+    @if (items.length) {
+      <div class="summary-table">
+        <app-table [columns]="summaryColumns" [data]="items" [config]="tableConfig"></app-table>
+      </div>
+    } @else {
+      <p class="cell-sub">Nenhum erro de leitura registrado{{ filter().firmId ? ' para este escritório' : '' }}.</p>
+    }
+  } @else {
+    <app-loader variant="inline" message="Carregando o resumo..."></app-loader>
+  }
+</section>
+
+<div class="nsu-filters" role="search">
+  <div class="nsu-select wide"><app-input type="select" label="Escritório" inputId="failure-firm" [options]="firmOptions()" [formControl]="firmControl"></app-input></div>
+  <div class="nsu-select"><app-input type="select" label="Situação" inputId="failure-status" [options]="statusOptions" [formControl]="statusControl"></app-input></div>
+  <div class="nsu-select wide"><app-input type="select" label="Motivo" inputId="failure-reason" [options]="reasonOptions" [formControl]="reasonControl"></app-input></div>
+  @if (hasRefinement()) {
+    <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearFilters()"></app-button>
+  }
+</div>
+
+<div class="reprocess-bar">
+  <app-button
+    label="Reprocessar abertos do escritório"
+    variant="outlined"
+    [disabled]="!filter().firmId || reprocessing() || openTotal() === 0"
+    [tooltip]="filter().firmId ? '' : 'Escolha um escritório para pedir o reprocessamento de todos os erros abertos dele'"
+    (onClick)="reprocessAll()"
+  ></app-button>
+  <span class="cell-sub">
+    {{ filter().firmId ? (openTotal() === 0 ? 'Nenhum erro aberto neste escritório.' : openTotal() + ' abertos (pendentes ou que continuam falhando).') : 'Escolha um escritório para reprocessar todos os abertos dele.' }}
+  </span>
+</div>
+
+@if (loadError(); as message) {
+  <div class="state-box error" role="alert">
+    <h6>Não foi possível carregar os erros de leitura</h6>
+    <p>{{ message }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="reload()"></app-button>
+  </div>
+} @else if (loading() && !loaded()) {
+  <app-loader message="Carregando os erros de leitura..."></app-loader>
+} @else if (!rows().length && !loading()) {
+  <div class="state-box">
+    <h6>Nenhum erro de leitura encontrado</h6>
+    <p>{{ emptyText() }}</p>
+  </div>
+} @else {
+  <div class="table-wrapper" [class.is-loading]="loading()">
+    <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+    @if (loading()) {
+      <app-loader variant="overlay" message="Carregando..."></app-loader>
+    }
+  </div>
+  <p class="count-line" aria-live="polite">{{ totalElements() }} {{ totalElements() === 1 ? 'erro de leitura' : 'erros de leitura' }}</p>
+  <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+}
+
+<ng-template #whereCell let-row="row">
+  <div>{{ position(row) }}</div>
+  @if (row.rootElement) {
+    <div class="cell-sub">Tipo do XML: {{ row.rootElement }}</div>
+  }
+</ng-template>
+
+<ng-template #reasonCell let-row="row">
+  <div>{{ reasonLabels[row.reason] ?? row.reason }}</div>
+  <div class="cell-sub">{{ row.attempts }} {{ row.attempts === 1 ? 'tentativa' : 'tentativas' }} · leitor v{{ row.readerVersion }}</div>
+</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <span [class]="'state-badge ' + statusTones[row.status]">
+    <fa-icon [icon]="['fas', statusIcons[row.status]]" aria-hidden="true"></fa-icon>
+    {{ statusLabels[row.status] ?? row.status }}
+  </span>
+</ng-template>
+
+<ng-template #timeCell let-row="row">
+  <div>{{ formatInstant(row.detectedAt) }}</div>
+  <div class="cell-sub">{{ row.lastAttemptAt ? 'Última tentativa ' + formatInstant(row.lastAttemptAt) : 'Sem nova tentativa' }}</div>
+</ng-template>
+
+<ng-template #actionCell let-row="row">
+  @if (isOpen(row)) {
+    <app-button
+      label="Reprocessar"
+      variant="outlined"
+      [disabled]="reprocessing()"
+      [tooltip]="'Pedir o reprocessamento deste erro de leitura de ' + row.firmName"
+      (onClick)="reprocessOne(row)"
+    ></app-button>
+  } @else {
+    <span class="cell-sub">—</span>
+  }
+</ng-template>

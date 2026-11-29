@@ -1,0 +1,48 @@
+@if (view(); as v) {
+  <section class="nsu-health" aria-label="Saúde do NSU">
+    <div class="health-line">
+      <span [class]="'state-badge ' + v.tone" role="status" [title]="v.hint">
+        <fa-icon [icon]="['fas', v.icon]" aria-hidden="true"></fa-icon>
+        NSU: {{ v.label }}
+      </span>
+      @if (v.firstLoad) {
+        <span class="cell-sub">{{ v.firstLoad }}</span>
+      }
+    </div>
+    @if (v.message) {
+      <p class="health-message">{{ v.message }}</p>
+    }
+    @if (v.reasons.length) {
+      <ul class="health-reasons">
+        @for (reason of v.reasons; track reason) {
+          <li>{{ reason }}</li>
+        }
+      </ul>
+    }
+    @if (v.readFailures) {
+      <p class="cell-sub mb-0">{{ v.readFailures }}</p>
+    }
+  </section>
+}
+
+@if (showReportToggle()) {
+  <div class="parallel-box">
+    <app-button
+      [label]="reportOpen() ? 'Esconder o relatório do paralelo' : 'Ver o relatório do paralelo'"
+      variant="outlined"
+      (onClick)="toggleReport()"
+    ></app-button>
+    @if (reportOpen()) {
+      <div class="parallel-body" aria-live="polite">
+        @if (reportError(); as message) {
+          <p class="text-danger small" role="alert">{{ message }}</p>
+          <app-button label="Tentar de novo" variant="outlined" (onClick)="loadReport()"></app-button>
+        } @else if (report()) {
+          <app-parallel-report [report]="report()!" [compareLink]="true"></app-parallel-report>
+        } @else if (reportLoading()) {
+          <app-loader variant="inline" message="Carregando o relatório do paralelo..."></app-loader>
+        }
+      </div>
+    }
+  </div>
+}

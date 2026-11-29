@@ -1,3 +1,4 @@
+import { NsuFirstLoadDTO, NsuHealth, NsuHealthReason } from './nsu-health.model';
 /**
  * Painel de controle da captura de XML (spec 2026-11-27-painel-captura-xml, seção 8).
  * Contrato de `GET /capture-panel` (escritório) e `GET /platform/capture-panel` (plataforma), do detalhe por empresa e
@@ -140,6 +141,14 @@ export interface CaptureNsuDTO {
   gap: { from: number | null; to: number | null } | null;
   /** Só no detalhe da empresa, no mês corrente. */
   parallel: CaptureNsuParallelDTO | null;
+  /** Saúde do fluxo do escritório (N2-RN-37/38); ausente em backend sem a fase 2. */
+  health?: NsuHealth | null;
+  reasons?: NsuHealthReason[];
+  readFailuresPending?: number;
+  /** Texto pronto para chave ausente, recusada ou trocada; nulo nos demais casos. */
+  healthMessage?: string | null;
+  /** Primeira carga em andamento; nulo depois que o fluxo ficou em dia. */
+  firstLoad?: NsuFirstLoadDTO | null;
 }
 
 export interface CaptureNsuParallelDTO {
@@ -359,7 +368,7 @@ export interface CaptureSyncNowResponseDTO {
 // ------------------------------------------------- Comparação e pedidos --
 
 export type NsuComparisonStatus = 'MATCHING' | 'NSU_MISSING' | 'NSU_EXTRA' | 'NOT_IN_PARALLEL';
-export type NsuDocType = 'NFE' | 'NFCE';
+export type NsuDocType = 'NFE' | 'NFCE' | 'NFSE';
 export type NsuSide = 'RECEIVED' | 'ISSUED';
 export type NsuKeyKind = 'ONLY_PERIOD' | 'ONLY_NSU';
 

@@ -24,7 +24,7 @@ export function comparisonFilterFromParams(params: ParamMap, today: Date = new D
   return {
     period: isMonth(mes) ? mes : currentMonth(today),
     companyId: params.get('empresa')?.trim() || null,
-    documentType: tipo === 'NFE' || tipo === 'NFCE' ? (tipo as NsuDocType) : null,
+    documentType: tipo === 'NFE' || tipo === 'NFCE' || tipo === 'NFSE' ? (tipo as NsuDocType) : null,
     side: lado === 'RECEIVED' || lado === 'ISSUED' ? (lado as NsuSide) : null,
     sort: null,
     page: Number.isInteger(page) && page > 0 && page <= NSU_COMPARISON_MAX_PAGE ? page : 0,

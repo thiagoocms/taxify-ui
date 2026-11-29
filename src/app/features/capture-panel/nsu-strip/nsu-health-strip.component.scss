@@ -1,0 +1,48 @@
+@use '../../../shared/styles/page-patterns' as *;
+
+:host {
+  display: block;
+}
+
+.nsu-health {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #eef1f6;
+  border-radius: 8px;
+  background: #fafbfd;
+  font-size: 13px;
+}
+
+.health-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.health-message {
+  margin: 6px 0 0;
+  font-weight: 500;
+}
+
+.health-reasons {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: #495057;
+}
+
+.parallel-box {
+  margin-bottom: 12px;
+}
+
+.parallel-body {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #eef1f6;
+  border-radius: 8px;
+}
+
+.cell-sub {
+  font-size: 12px;
+  color: #6c757d;
+}

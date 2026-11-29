@@ -1,0 +1,28 @@
+<app-page
+  helpId="plataforma"
+  pageTitle="Plataforma: captura por NSU"
+  pageDescription="Saúde do NSU de cada escritório e os documentos que o leitor não conseguiu ler. Só nome de escritório e contagens: nada de empresa, CNPJ ou chave."
+>
+  <nav class="nsu-tabs" aria-label="Seções da captura por NSU">
+    <a
+      class="nsu-tab"
+      routerLink="/plataforma/captura-nsu"
+      [queryParams]="{ aba: null }"
+      [class.active]="isHealth()"
+      [attr.aria-current]="isHealth() ? 'page' : null"
+    >Saúde por escritório</a>
+    <a
+      class="nsu-tab"
+      routerLink="/plataforma/captura-nsu"
+      [queryParams]="{ aba: 'leitura' }"
+      [class.active]="!isHealth()"
+      [attr.aria-current]="!isHealth() ? 'page' : null"
+    >Erros de leitura</a>
+  </nav>
+
+  @if (isHealth()) {
+    <app-nsu-firms-health></app-nsu-firms-health>
+  } @else {
+    <app-nsu-read-failures></app-nsu-read-failures>
+  }
+</app-page>

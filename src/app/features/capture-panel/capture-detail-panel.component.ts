@@ -19,6 +19,7 @@ import { Button } from '../../shared/components/button/button';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 import { formatLocalDate, formatLocalDateTime } from '../../shared/utils/format';
 import { dateTimeOrNever, failureText, shortDateTime, shortMonth, sideMemoText, timeOf } from './capture-format';
+import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_MODE_HINTS, CAPTURE_MODE_LABELS, captureMode, gapText, lagText, parallelLines } from './capture-nsu';
 import { CAPTURE_STATUS_ICONS, CertificateActionView, isMissingCertificateStage, priorityRequestText, SyncButtonView } from './capture-view';
 
@@ -35,7 +36,7 @@ interface DocLine {
 @Component({
   selector: 'app-capture-detail-panel',
   standalone: true,
-  imports: [FaIconComponent, RouterLink, Button, LoaderComponent],
+  imports: [FaIconComponent, RouterLink, Button, LoaderComponent, NsuHealthStripComponent],
   templateUrl: './capture-detail-panel.component.html',
   styleUrl: './capture-detail-panel.component.scss',
 })

@@ -1,0 +1,80 @@
+@use '../../../shared/styles/list-patterns' as *;
+@use '../../../shared/styles/page-patterns' as *;
+
+.nsu-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.nsu-select {
+  width: 190px;
+
+  &.wide {
+    width: 240px;
+  }
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  border: 1px dashed #dde1ea;
+  border-radius: var(--border-radius);
+  text-align: center;
+
+  h6 {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 6px;
+    max-width: 480px;
+    font-size: 14px;
+    color: #6c757d;
+  }
+
+  &.error {
+    border-color: #f1c0c5;
+    background: #fdf3f4;
+  }
+}
+
+.firm-name {
+  max-width: 220px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reason-list {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #495057;
+}
+
+.cell-sub {
+  font-size: 12px;
+  color: #6c757d;
+}
+
+.count-line {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6c757d;
+}
+
+@media (max-width: 575.98px) {
+  .nsu-select,
+  .nsu-select.wide {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}

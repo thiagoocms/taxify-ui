@@ -1,6 +1,17 @@
-import { CaptureChoice, CaptureProviderDTO, CaptureProviderRequestDTO } from '../../../../core/models/capture-provider.model';
+import {
+  CaptureChoice,
+  CaptureCredentialDTO,
+  CaptureProviderDTO,
+  CaptureProviderRequestDTO,
+  CredentialValidation,
+  OVERRIDE_REASON_LABELS,
+  ParallelExitDTO,
+  ParallelOverrideReason,
+  PRECONDITION_LABELS,
+  PreconditionCode,
+} from '../../../../core/models/capture-provider.model';
 import { todayIso } from '../platform-actions';
-import { formatLocalDate } from '../../../../shared/utils/format';
+import { formatInstant, formatLocalDate } from '../../../../shared/utils/format';
 
 export const ENVIRONMENT_OFF_NOTICE =
   'A captura por NSU está desligada no ambiente: a troca é gravada, mas nada roda por NSU até ela ser ligada.';
@@ -94,4 +105,76 @@ export function confirmationText(choice: CaptureChoice, firmName: string, parall
         `o modo por período só atende os pedidos da fila. Não há comparação no painel.${notice}`
       );
   }
+}
+
+// ------------------------------------------------------------------ Fase 2: aprovação da saída, pré-condições, chave
+
+/** Linha do checklist para ligar o NSU: texto e ✓/✗ (o texto do estado vai junto, nunca só a cor). */
+export interface PreconditionRow {
+  code: PreconditionCode;
+  label: string;
+  ok: boolean;
+}
+
+export function preconditionRows(provider: Pick<CaptureProviderDTO, 'preconditions'>): PreconditionRow[] {
+  return (provider.preconditions ?? []).map((item) => ({
+    code: item.code,
+    label: PRECONDITION_LABELS[item.code] ?? item.code,
+    ok: item.ok,
+  }));
+}
+
+/** O checklist só importa enquanto o NSU não está em vigor; depois ele é só histórico. */
+export function showPreconditions(provider: Pick<CaptureProviderDTO, 'effectiveMode' | 'preconditions'>): boolean {
+  return provider.effectiveMode !== 'NSU' && (provider.preconditions?.length ?? 0) > 0;
+}
+
+/** O que está pendente no checklist ("Pendente: chave do SIEG..."), ou `null` com tudo marcado. */
+export function pendingPreconditionsText(provider: Pick<CaptureProviderDTO, 'preconditions'>): string | null {
+  const pending = preconditionRows(provider).filter((row) => !row.ok);
+  return pending.length ? `Pendente: ${pending.map((row) => row.label.toLowerCase()).join('; ')}.` : null;
+}
+
+const CREDENTIAL_VALIDATION_TEXT: Record<CredentialValidation, string> = {
+  VALID: 'Chave aceita pelo SIEG',
+  INVALID: 'Chave recusada pelo SIEG',
+  UNVERIFIED: 'Chave não confirmada pelo SIEG (o SIEG não respondeu na hora)',
+};
+
+/** Linha da chave do SIEG na ficha: situação e estimativa de documentos, nunca a chave. */
+export function credentialText(credential: CaptureCredentialDTO | null | undefined): string {
+  if (!credential?.configured) return 'Sem chave do SIEG cadastrada';
+  const parts = [credential.validation ? CREDENTIAL_VALIDATION_TEXT[credential.validation] : 'Chave cadastrada, ainda não validada'];
+  if (credential.validatedAt) parts.push(`validada em ${formatInstant(credential.validatedAt)}`);
+  if (credential.providerDocuments != null) {
+    parts.push(`conta com cerca de ${new Intl.NumberFormat('pt-BR').format(credential.providerDocuments)} documentos`);
+  }
+  return parts.join(' · ');
+}
+
+/** Aviso da resposta do PUT que ligou o NSU com chave não confirmada. */
+export const CREDENTIAL_UNVERIFIED_WARNING =
+  'O NSU foi ligado, mas o SIEG não confirmou a chave do escritório na hora. Confira a situação da chave.';
+
+/** "Saída aprovada em 28/12/2026 por fulano: critério cumprido." / "... com exceção (motivo)." / "... NSU direto." */
+export function approvalText(exit: ParallelExitDTO | null | undefined): string | null {
+  if (!exit) return null;
+  const by = exit.approvedBy ? ` por ${exit.approvedBy}` : '';
+  const when = `Saída do paralelo aprovada em ${formatInstant(exit.approvedAt)}${by}`;
+  if (exit.kind === 'CRITERIA_MET') return `${when}: critério cumprido.`;
+  if (exit.kind === 'DIRECT') return `${when}: NSU ligado direto, sem paralelo.`;
+  const reason = exit.reason ? OVERRIDE_REASON_LABELS[exit.reason as ParallelOverrideReason] ?? exit.reason : null;
+  return `${when}: com exceção${reason ? ` (${reason.toLowerCase()})` : ''}.`;
+}
+
+/** Texto da confirmação da saída do paralelo: o efeito, sem prometer além do que o backend garante. */
+export function exitConfirmationText(kind: 'CRITERIA_MET' | 'OVERRIDE', firmName: string, reason: ParallelOverrideReason | null): string {
+  const effect =
+    'O escritório passa a só NSU: a captura automática por período (diária, eventos e NFS-e) deixa de rodar e o painel de captura ' +
+    'não compara mais. A aprovação fica registrada com o seu usuário e a data.';
+  if (kind === 'CRITERIA_MET') return `Encerrar o paralelo de ${firmName}?\n\nO critério de saída está cumprido. ${effect}`;
+  return (
+    `Encerrar o paralelo de ${firmName} mesmo sem o critério cumprido?\n\n` +
+    `Motivo: ${reason ? OVERRIDE_REASON_LABELS[reason] : 'não informado'}. ${effect}`
+  );
 }

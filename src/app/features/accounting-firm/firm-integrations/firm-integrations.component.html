@@ -26,6 +26,16 @@
                 Chave {{ current?.apiKeyHint }}@if (current?.lastSyncAt) { · sincronizada em {{ current?.lastSyncAt | date: 'dd/MM/yyyy HH:mm' }}}
               </small>
             }
+            @if (validationView(current); as validation) {
+              <small [class]="'validation d-block ' + validation.tone" [title]="validation.hint">
+                <fa-icon [icon]="icons[validation.tone]" aria-hidden="true"></fa-icon>
+                {{ validation.label }}@if (validatedAtText(current); as when) { · {{ when }}}
+              </small>
+              <small class="text-muted d-block">{{ validation.hint }}</small>
+            }
+            @if (providerDocumentsText(current); as documents) {
+              <small class="text-muted d-block">{{ documents }}</small>
+            }
           </div>
         </div>
         @if (editingKey() === type) {
@@ -33,7 +43,12 @@
             <app-input size="sm" type="password" autocomplete="off" [(ngModel)]="keyDraft"
               [label]="type === 'SIEG' ? 'X-API-Key da SIEG' : 'Token de API do Acessórias'"></app-input>
             <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="cancelEditKey()"></app-button>
-            <app-button [label]="savingKey() ? 'Salvando...' : 'Salvar'" [disabled]="savingKey() || !keyDraft.trim()" [write]="true" (onClick)="saveKey(type)"></app-button>
+            <app-button [label]="savingKey() ? (type === 'SIEG' ? 'Validando...' : 'Salvando...') : 'Salvar'" [disabled]="savingKey() || !keyDraft.trim()" [write]="true" (onClick)="saveKey(type)"></app-button>
+          </div>
+          <div aria-live="assertive">
+            @if (keyError(); as message) {
+              <p class="text-danger small mt-2 mb-0" role="alert">{{ message }}</p>
+            }
           </div>
         } @else {
           <div class="integration-actions">

@@ -15,11 +15,29 @@
       }
     </div>
 
+    <p class="cell-sub credential-line">
+      <span class="fw-semibold">Chave do SIEG:</span> {{ credentialLine() }}
+    </p>
+
     @if (environmentOff()) {
       <p class="mode-warning" role="status">
         <strong>NSU desligado no ambiente.</strong> O que for gravado aqui só passa a valer quando o NSU for ligado no
         ambiente; até lá todo escritório captura por período.
       </p>
+    }
+
+    @if (preconditionsVisible()) {
+      <div class="preconditions">
+        <p class="cell-sub mb-1">Para ligar o NSU:</p>
+        <ul class="precondition-list">
+          @for (item of preconditions(); track item.code) {
+            <li [class.failed]="!item.ok">
+              <span class="mark" aria-hidden="true">{{ item.ok ? '✓' : '✗' }}</span>
+              {{ item.label }}<span class="visually-hidden">: {{ item.ok ? 'ok' : 'pendente' }}</span>
+            </li>
+          }
+        </ul>
+      </div>
     }
 
     @if (choice(); as current) {
@@ -68,5 +86,7 @@
         }
       </div>
     }
+
+    <app-firm-parallel-exit [firmId]="firmId()" [firmName]="firmName()" [provider]="provider()!" (providerChange)="onExit($event)"></app-firm-parallel-exit>
   }
 </section>

@@ -176,6 +176,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        title: 'Saúde do NSU',
+        items: [
+          'Com o NSU ligado, o painel mostra a saúde do fluxo do escritório: Em ordem, Atenção, Crítico, Primeira carga ou Primeira carga na fila, sempre com o texto e os motivos.',
+          'Chave do SIEG ausente, recusada ou trocada aparece com a mensagem pronta. Na primeira carga, o painel mostra quantos NSU faltam e, quando já dá para estimar, o fim previsto.',
+          'O administrador do escritório, no modo em paralelo, abre o "relatório do paralelo": a sequência de dias aprovados, as verificações do dia e a tabela dos dias, só com contagens. De lá, o link leva à comparação por empresa (NF-e, NFC-e e NFS-e). Quem encerra o paralelo é a CS Hub.',
+          'A chave do SIEG fica em Editar dados do escritório > Integrações. Ao salvar, o SIEG confere a chave: aceita, recusada ou não confirmada (quando o SIEG não respondeu), com a estimativa de documentos da conta. Se a chave já estiver em uso em outro escritório, a tela avisa. Trocar a chave com o NSU ligado pede confirmação: a captura recomeça a primeira carga com a conta nova.',
+        ],
+      },
+      {
         title: 'Sincronizar agora',
         items: [
           'No detalhe da empresa, "Sincronizar agora" pede a captura do SIEG para ela. Com o NSU ligado, o sistema roda um ciclo do NSU na hora e avisa quantas notas chegaram; se ainda faltar nota no mês, o pedido entra na fila por período e o aviso mostra o motivo e a posição estimada.',
@@ -204,6 +213,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           'Situações: confere (as mesmas notas); NSU não trouxe (o modo por período achou chaves que o NSU não trouxe em 24 horas); NSU trouxe a mais (chaves que o modo por período não entregou); fora do paralelo (o escritório não usa o NSU, não há o que comparar).',
           '"Ver chaves" lista as chaves de acesso de cada lado, com número, emissão e quando foram vistas pela primeira vez.',
           'Os números e a situação vêm prontos do servidor.',
+          'O tipo "NFS-e" também pode ser filtrado: a comparação do paralelo cobre NF-e, NFC-e e NFS-e.',
         ],
       },
       {
@@ -853,6 +863,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
           'No escritório, a seção "Modo de captura do SIEG" mostra o modo em vigor: por período, NSU em paralelo (com a data) ou NSU.',
           'Ao ligar o NSU, o modo por período continua em paralelo até a data escolhida, para comparar os dois; depois só o NSU captura.',
           'Se o NSU estiver desligado no ambiente, a troca é gravada, mas nada roda por NSU até ele ser ligado; a tela avisa e mostra o que ficou gravado.',
+          'A ficha mostra a situação da chave do SIEG do escritório (nunca a chave) e a lista do que falta para ligar o NSU: ✓ pronto, ✗ pendente.',
+          'Saída do paralelo: com o escritório em paralelo, a ficha mostra a data-alvo (e "Atrasado" quando ela passou), a sequência de dias aprovados, as verificações do dia e a tabela dos dias. "Encerrar paralelo" só habilita com o critério cumprido; "Encerrar mesmo assim" pede um motivo da lista e uma confirmação. "Rodar verificação agora" pede uma rodada, que sai no próximo minuto.',
+        ],
+      },
+      {
+        title: 'Captura por NSU (saúde)',
+        items: [
+          'Item "Captura NSU (saúde)" do grupo Plataforma, na rota /plataforma/captura-nsu: o e-mail de alerta aponta para ela.',
+          'Saúde por escritório: modo, saúde com os motivos, atraso do NSU, primeira carga, o que o fluxo fez hoje, erros de leitura abertos e o critério do paralelo. Filtros por saúde e modo, ordem e página ficam na URL.',
+          'Erros de leitura: os documentos que o leitor não entendeu, com o resumo por motivo e o tipo do XML. "Reprocessar" pede a nova tentativa ao ciclo do NSU do escritório; o resultado aparece na lista depois e um documento pode continuar falhando.',
+          'Só nome de escritório, lote, NSU e contagens: nada de empresa, CNPJ, chave de acesso nem a chave do SIEG.',
         ],
       },
       {
