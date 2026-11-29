@@ -75,7 +75,7 @@
 </ng-template>
 
 <ng-template #statusCell let-row="row">
-  <app-feature-status [summary]="row.effectiveSummary"></app-feature-status>
+  <app-feature-status [summary]="row.effectiveSummary" [feature]="row"></app-feature-status>
   @if (row.ceiling; as ceiling) {
     <div class="cell-sub mono">{{ ceiling.variable }}: {{ ceiling.enabled ? 'ligada' : 'desligada' }}</div>
   }

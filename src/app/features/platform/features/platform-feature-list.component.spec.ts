@@ -91,7 +91,18 @@ describe('PlatformFeatureListComponent', () => {
     controller.expectOne((r) => r.url === BASE).flush(page([{ ...ITEM, effectiveSummary: 'OFF_BY_MODULE' }], { moduleEnabled: false }));
     fixture.detectChanges();
     expect(text()).toContain('Módulo desligado no servidor: as mudanças não têm efeito até ligar');
-    expect(text()).toContain('Desligada: controle desligado no servidor');
+    expect(text()).toContain('Controle desligado: vale a configuração do servidor');
+  });
+
+  it('módulo desligado: diz se o teto deixa a funcionalidade visível', () => {
+    create();
+    controller.expectOne((r) => r.url === BASE).flush(page([
+      { ...ITEM, effectiveSummary: 'OFF_BY_MODULE', ceiling: { variable: 'X_ON', enabled: true } },
+      { ...ITEM, key: 'taxify.menu.b', effectiveSummary: 'OFF_BY_MODULE', ceiling: { variable: 'X_OFF', enabled: false } },
+    ], { moduleEnabled: false }));
+    fixture.detectChanges();
+    expect(text()).toContain('teto ligado: visível');
+    expect(text()).toContain('teto desligado: oculta');
   });
 
   it('mudar o estágio no filtro escreve na URL e volta à primeira página', () => {

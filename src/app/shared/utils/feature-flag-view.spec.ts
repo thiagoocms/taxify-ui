@@ -13,6 +13,7 @@ import {
   stageChangeRestriction,
   stageLabel,
   summaryBadge,
+  moduleOffBadge,
 } from './feature-flag-view';
 
 describe('feature-flag-view', () => {
@@ -99,5 +100,14 @@ describe('feature-flag-view', () => {
       expect(isConcurrentUpdate(http(409, { code: 'error.feature.module.disabled' }))).toBeFalse();
       expect(featureErrorView(http(400, { code: 'error.feature.flag.firms.invalid', invalidFirmIds: ['x', 3, 'y'] })).invalidFirmIds).toEqual(['x', 'y']);
     });
+  });
+});
+
+describe('moduleOffBadge', () => {
+  it('usa o teto quando existe, senão o valor de falha', () => {
+    expect(moduleOffBadge({ ceiling: { variable: 'V', enabled: true }, failValue: false }).label).toContain('teto ligado: visível');
+    expect(moduleOffBadge({ ceiling: { variable: 'V', enabled: false }, failValue: true }).label).toContain('teto desligado: oculta');
+    expect(moduleOffBadge({ ceiling: null, failValue: true }).label).toContain('visível');
+    expect(summaryBadge('OFF_BY_MODULE').label).toContain('Controle desligado');
   });
 });

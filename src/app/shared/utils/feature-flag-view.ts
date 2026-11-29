@@ -41,7 +41,7 @@ export const FEATURE_STAGE_HINTS: Record<FeatureStage, string> = {
 };
 
 export const FEATURE_SUMMARY_BADGES: Record<FeatureEffectiveSummary, FeatureBadge> = {
-  OFF_BY_MODULE: { label: 'Desligada: controle desligado no servidor', tone: 'warn', icon: 'circle-xmark' },
+  OFF_BY_MODULE: { label: 'Controle desligado: vale a configuração do servidor', tone: 'warn', icon: 'circle-xmark' },
   OFF_BY_CEILING: { label: 'Desligada: variável de ambiente', tone: 'danger', icon: 'circle-xmark' },
   OFF_BY_KILL_SWITCH: { label: 'Desligada: kill switch', tone: 'danger', icon: 'ban' },
   OFF_DEPRECATED: { label: 'Desligada: descontinuada', tone: '', icon: 'circle-xmark' },
@@ -54,7 +54,18 @@ export function stageLabel(stage: FeatureStage | null | undefined): string {
   return stage ? FEATURE_STAGE_LABELS[stage] : 'Estágio desconhecido';
 }
 
-export function summaryBadge(summary: FeatureEffectiveSummary): FeatureBadge {
+/** Com o módulo desligado vale o teto do servidor (ou o valor de falha, sem teto): diz se fica visível. */
+export function moduleOffBadge(feature: Pick<PlatformFeatureDTO, 'ceiling' | 'failValue'>): FeatureBadge {
+  const visible = feature.ceiling ? feature.ceiling.enabled : feature.failValue;
+  return {
+    label: `Controle desligado: vale a configuração do servidor (teto ${visible ? 'ligado: visível' : 'desligado: oculta'})`,
+    tone: visible ? 'info' : 'warn',
+    icon: visible ? 'circle-check' : 'circle-xmark',
+  };
+}
+
+export function summaryBadge(summary: FeatureEffectiveSummary, feature?: Pick<PlatformFeatureDTO, 'ceiling' | 'failValue'>): FeatureBadge {
+  if (summary === 'OFF_BY_MODULE' && feature) return moduleOffBadge(feature);
   return FEATURE_SUMMARY_BADGES[summary] ?? { label: String(summary), tone: '', icon: 'circle-xmark' };
 }
 

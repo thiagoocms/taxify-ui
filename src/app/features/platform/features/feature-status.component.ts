@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBan, faCircleCheck, faCircleXmark, faFlask, faUsers } from '@fortawesome/free-solid-svg-icons';
-import { FeatureEffectiveSummary } from '../../../core/models/feature-flag.model';
+import { FeatureEffectiveSummary, PlatformFeatureDTO } from '../../../core/models/feature-flag.model';
 import { summaryBadge } from '../../../shared/utils/feature-flag-view';
 
 const ICONS = { 'circle-check': faCircleCheck, 'circle-xmark': faCircleXmark, flask: faFlask, users: faUsers, ban: faBan };
@@ -22,6 +22,7 @@ const ICONS = { 'circle-check': faCircleCheck, 'circle-xmark': faCircleXmark, fl
 })
 export class FeatureStatusComponent {
   readonly summary = input.required<FeatureEffectiveSummary>();
-  readonly badge = computed(() => summaryBadge(this.summary()));
+  readonly feature = input<Pick<PlatformFeatureDTO, 'ceiling' | 'failValue'> | null>(null);
+  readonly badge = computed(() => summaryBadge(this.summary(), this.feature() ?? undefined));
   readonly icon = computed(() => ICONS[this.badge().icon]);
 }

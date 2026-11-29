@@ -175,10 +175,22 @@ describe('SubscriptionComponent', () => {
     expect(out).not.toContain('(R$');
   });
 
-  it('liberado sem plano: "Liberado pela CS Hub", sem bloco de plano', () => {
+  it('liberado sem plano: nota neutra de escritório liberado, sem bloco de plano', () => {
     const { el } = render(billing({ firmStatus: 'ACTIVE', currentPlan: null }), [card({})]);
-    expect(text(el)).toContain('Liberado pela CS Hub');
+    expect(text(el)).toContain('liberado pela CS Hub, sem limite');
     expect(el.querySelector('.current-plan')).toBeNull();
+  });
+
+  it('liberado sem plano: não mostra "passa do limite" nos cards', () => {
+    const { el } = render(billing({ firmStatus: 'ACTIVE', currentPlan: null }), [card({ fitsUsage: false })]);
+    expect(text(el)).not.toContain('passa do limite');
+    expect(text(el)).not.toContain('Cabe no seu uso');
+    expect(text(el)).toContain('sem limite');
+  });
+
+  it('com plano: mantém "passa do limite" quando o uso não cabe', () => {
+    const { el } = render(billing({ firmStatus: 'ACTIVE', currentPlan: currentPlan() }), [card({ fitsUsage: false })]);
+    expect(text(el)).toContain('passa do limite');
   });
 
   it('simulação: pede os planos com o número de empresas digitado', () => {

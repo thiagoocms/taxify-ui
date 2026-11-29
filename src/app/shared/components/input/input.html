@@ -5,6 +5,7 @@
     @switch (type) {
       @case ('autocomplete') {
         <input
+          [id]="inputId"
           [attr.aria-required]="ariaRequired ? true : null"
           [ngClass]="{ 'input-boxed': border, 'invalid': hasErrors, 'with-clear': !!value && !disabled }"
           [disabled]="disabled"

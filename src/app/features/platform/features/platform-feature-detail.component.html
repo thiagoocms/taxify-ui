@@ -34,7 +34,7 @@
     <section class="block" aria-labelledby="sec-summary">
       <h2 id="sec-summary">Situação</h2>
       <div class="summary-line">
-        <app-feature-status [summary]="f.effectiveSummary"></app-feature-status>
+        <app-feature-status [summary]="f.effectiveSummary" [feature]="f"></app-feature-status>
         <span class="state-badge">{{ stageLabel(f.stage) }}</span>
         @if (f.killSwitch) {
           <span class="state-badge danger">Kill switch ligado</span>

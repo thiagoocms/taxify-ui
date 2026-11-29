@@ -109,10 +109,14 @@ describe('NsuConsoleComponent', () => {
     controller.expectOne((r) => r.url === `${NSU}/read-failures`).flush(page([FAILURE]));
     controller
       .expectOne((r) => r.url === `${NSU}/read-failures/summary`)
-      .flush([{ reason: 'UNKNOWN_ROOT', rootElement: 'mdfeProc', status: 'STILL_FAILING', count: 5 }]);
+      .flush([
+        { reason: 'UNKNOWN_ROOT', rootElement: 'mdfeProc', status: 'STILL_FAILING', count: 5 },
+        { reason: 'NOT_DELIVERED', rootElement: 'nfeProc', status: 'RESOLVED', count: 2 },
+      ]);
     fixture.detectChanges();
     expect(text()).toContain('Tipo de XML que o leitor não conhece');
     expect(text()).toContain('mdfeProc');
+    expect(text()).toContain('Não entregue pelo SIEG (em reconsulta)');
     expect(text()).toContain('Continua falhando');
     expect(text()).toContain('NSU 1.230 (lote 1.201 a 1.250)');
     expect(text()).toContain('5 abertos');

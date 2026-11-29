@@ -29,7 +29,7 @@
     } @else if (releasedWithoutPlan()) {
       <div class="notice info" role="note">
         <fa-icon [icon]="chatIcon" aria-hidden="true"></fa-icon>
-        <span><strong>Liberado pela CS Hub.</strong> Seu escritório ainda não tem um plano registrado e não tem limite de empresas e usuários.</span>
+        <span><strong>Escritório liberado pela CS Hub, sem limite.</strong> Ainda não há um plano registrado, então os planos abaixo não restringem o uso.</span>
       </div>
     }
 
@@ -91,7 +91,7 @@
 
       <div class="cards" [class.is-loading]="refreshing()" aria-live="polite">
         @for (plan of plans(); track plan.id) {
-          <app-plan-card [card]="plan" [cycle]="cycle()" [selected]="selectedId() === plan.id"
+          <app-plan-card [card]="plan" [cycle]="cycle()" [selected]="selectedId() === plan.id" [hideUsage]="releasedWithoutPlan()"
             [selectable]="!!view()?.canRequest" (chosen)="choose($event)"></app-plan-card>
         }
       </div>

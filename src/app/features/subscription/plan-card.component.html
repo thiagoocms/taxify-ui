@@ -33,7 +33,7 @@
     }
   </div>
 
-  @if (card().priceStatus !== 'TO_DEFINE' && card().fitsUsage) {
+  @if (card().priceStatus !== 'TO_DEFINE' && card().fitsUsage && !hideUsage()) {
     <p class="fits"><fa-icon [icon]="okIcon" aria-hidden="true"></fa-icon> Cabe no seu uso</p>
   }
 

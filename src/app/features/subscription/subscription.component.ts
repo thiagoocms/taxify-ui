@@ -94,7 +94,11 @@ export class SubscriptionComponent implements OnInit {
   });
   readonly requestLabel = computed(() => (this.billing()?.currentPlan ? 'Solicitar troca de plano' : 'Quero contratar'));
 
-  readonly plans = computed(() => this.showcase()?.plans ?? []);
+  /** Liberado sem plano não tem limite: o "uso passa do limite" do backend não se aplica (VP-RN-13). */
+  readonly plans = computed(() => {
+    const plans = this.showcase()?.plans ?? [];
+    return this.releasedWithoutPlan() ? plans.map((plan) => ({ ...plan, fitsUsage: true })) : plans;
+  });
   readonly anyAnnual = computed(() => this.plans().some((plan) => plan.annualEnabled));
 
   readonly statusText = computed(() => {

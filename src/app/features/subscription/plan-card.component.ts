@@ -28,6 +28,8 @@ export class PlanCardComponent {
   readonly card = input.required<PlanCardDTO>();
   readonly cycle = input<PlanCycle>('MONTHLY');
   readonly selected = input(false);
+  /** Escritório liberado sem plano: sem limite, então a linha "cabe no seu uso" não se aplica. */
+  readonly hideUsage = input(false);
   /** Mostra o botão "Escolher este plano". */
   readonly selectable = input(false);
   readonly chosen = output<PlanCardDTO>();

@@ -116,7 +116,7 @@ export class NsuReadFailuresComponent implements OnInit {
     { name: 'Ação', cellTemplate: this.actionCell() },
   ]);
   readonly summaryColumns: TableColumn[] = [
-    { name: 'Motivo', property: 'reason', format: (value: ReadFailureReason) => READ_FAILURE_REASON_LABELS[value] ?? value },
+    { name: 'Motivo', property: 'reason', cellTextLength: 200, format: (value: ReadFailureReason) => READ_FAILURE_REASON_LABELS[value] ?? value },
     { name: 'Tipo do XML', property: 'rootElement', format: (value: string | null) => value ?? '—' },
     { name: 'Situação', property: 'status', format: (value: ReadFailureStatus) => READ_FAILURE_STATUS_LABELS[value] ?? value },
     { name: 'Quantidade', property: 'count', format: (value: number) => new Intl.NumberFormat('pt-BR').format(value) },

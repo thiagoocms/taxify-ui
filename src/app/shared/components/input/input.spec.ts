@@ -64,4 +64,13 @@ describe('InputComponent', () => {
     host.detectChanges();
     expect(fields().every((field) => !field.disabled)).toBeTrue();
   });
+
+  it('autocomplete: o input recebe o inputId e o rótulo aponta para ele', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('type', 'autocomplete');
+    fixture.componentRef.setInput('inputId', 'feature-firm-search');
+    fixture.detectChanges();
+    expect(host.querySelector('input')!.id).toBe('feature-firm-search');
+    expect(host.querySelector('label')!.getAttribute('for')).toBe('feature-firm-search');
+  });
 });
