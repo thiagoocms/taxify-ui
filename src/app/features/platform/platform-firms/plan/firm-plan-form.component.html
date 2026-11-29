@@ -1,0 +1,91 @@
+<ng-template #fields>
+  @if (loading()) {
+    <app-loader variant="inline" message="Carregando os planos..."></app-loader>
+  } @else if (loadError()) {
+    <p class="text-danger small" role="alert">{{ loadError() }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="loadChoices()"></app-button>
+  } @else if (!choices().length) {
+    <p class="cell-sub" role="status">Nenhum plano com preço definido está disponível para este escritório.</p>
+  } @else {
+    <div [formGroup]="form" class="plan-fields">
+      <app-input type="select" label="Plano" inputId="plan-form-plan" formControlName="planId" [options]="planOptions()" [ariaRequired]="true"></app-input>
+      <app-input type="select" label="Ciclo" inputId="plan-form-cycle" formControlName="cycle" [options]="cycleOptions()"></app-input>
+      @if (tierOptions().length) {
+        <app-input type="select" label="Faixa de empresas" inputId="plan-form-tier" formControlName="tier" [options]="tierOptions()"></app-input>
+      }
+      <app-input type="date" label="Início do contrato" inputId="plan-form-starts" formControlName="startsOn" [min]="range().min"></app-input>
+      <div class="wide">
+        <app-input
+          type="textarea"
+          label="Observação interna (opcional)"
+          inputId="plan-form-note"
+          formControlName="note"
+          [maxLength]="500"
+        ></app-input>
+        <p class="cell-sub">Não aparece para o escritório. Não coloque CNPJ nem dado de empresa cliente.</p>
+      </div>
+      @if (isChange()) {
+        <div class="wide">
+          <app-input
+            type="textarea"
+            label="Motivo da troca (obrigatório)"
+            inputId="plan-form-reason"
+            formControlName="reason"
+            [ariaRequired]="true"
+            [maxLength]="500"
+          ></app-input>
+        </div>
+      }
+    </div>
+
+    @if (prefillNotice()) {
+      <p class="plan-alert warn" role="status">{{ prefillNotice() }}</p>
+    }
+    @if (versionNotice()) {
+      <p class="plan-alert warn" role="status">{{ versionNotice() }}</p>
+    }
+
+    <div class="quote-box" aria-live="polite" [attr.aria-busy]="quoting()">
+      @if (quoting()) {
+        <p class="cell-sub">Calculando o valor...</p>
+      }
+      @if (quoteError()) {
+        <p class="text-danger small mb-2" role="alert">{{ quoteError() }}</p>
+      }
+      @if (summary(); as view) {
+        <app-plan-summary [view]="view">
+          <p class="quote-kind"><strong>{{ kindText() }}</strong> · vale na hora da gravação, seja qual for o início do contrato.</p>
+        </app-plan-summary>
+      } @else if (!quoting() && !quoteError()) {
+        <p class="cell-sub">Escolha o plano para ver o valor calculado.</p>
+      }
+    </div>
+
+    @if (overLimitText(); as text) {
+      <div class="plan-alert warn" role="alert">
+        <p class="mb-1"><strong>Acima do limite.</strong> {{ text }}</p>
+        <app-toggle idInput="plan-form-ack" label="Entendi: vincular mesmo assim" [formControl]="acknowledgeControl"></app-toggle>
+      </div>
+    }
+
+    <div aria-live="assertive">
+      @if (submitError()) {
+        <p class="text-danger small mt-2 mb-0" role="alert">{{ submitError() }}</p>
+      }
+    </div>
+  }
+</ng-template>
+
+@if (mode() === 'standalone') {
+  <form class="plan-form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="saving()">
+    <ng-container *ngTemplateOutlet="fields"></ng-container>
+    <div class="plan-buttons">
+      <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="cancelled.emit()"></app-button>
+      <app-button type="submit" [label]="submitLabel()" [write]="true" [disabled]="saving() || loading() || !choices().length"></app-button>
+    </div>
+  </form>
+} @else {
+  <div class="plan-form">
+    <ng-container *ngTemplateOutlet="fields"></ng-container>
+  </div>
+}

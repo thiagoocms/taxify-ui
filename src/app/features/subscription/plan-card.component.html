@@ -5,6 +5,9 @@
       @if (card().visibility) {
         <span class="state-badge" [class.info]="card().visibility === 'PRIVATE'">{{ visibilityLabels[card().visibility!] }}</span>
       }
+      @if (card().current) {
+        <span class="state-badge ok"><fa-icon [icon]="okIcon" aria-hidden="true"></fa-icon> Seu plano</span>
+      }
       @if (card().versionStatus; as vs) {
         <span class="state-badge" [class.warn]="vs === 'DRAFT'">{{ versionLabels[vs] }} v{{ card().versionNumber }}</span>
       }
@@ -71,10 +74,10 @@
   @if (selectable()) {
     <footer>
       <app-button
-        [label]="selected() ? 'Plano escolhido' : 'Escolher este plano'"
+        [label]="card().current ? 'Seu plano atual' : selected() ? 'Plano escolhido' : 'Escolher este plano'"
         [variant]="selected() ? undefined : 'outlined'"
-        [disabled]="!card().fitsUsage"
-        [tooltip]="card().fitsUsage ? '' : 'O uso do escritório passa do limite deste plano.'"
+        [disabled]="!card().fitsUsage || !!card().current"
+        [tooltip]="card().current ? 'Este já é o plano do escritório.' : card().fitsUsage ? '' : 'O uso do escritório passa do limite deste plano.'"
         (onClick)="choose()"
       ></app-button>
     </footer>

@@ -6,10 +6,11 @@
       </div>
     </div>
 
-    @if (companyLimitMessage()) {
+    @if (companyLimitNotice(); as notice) {
       <div class="notice" role="status">
         <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
-        <span><strong>Limite do teste atingido.</strong> {{ companyLimitMessage() }}</span>
+        <span><strong>{{ notice.title }}</strong> {{ notice.text }}
+          <a routerLink="/assinatura">Ver planos</a></span>
       </div>
     }
 
@@ -42,9 +43,9 @@
       <li><strong>{{ result.linksCreated }}</strong> vínculo(s) de responsável criado(s)</li>
       @if (result.skippedByLimit) {
         <li class="import-limit">
-          <strong>{{ result.skippedByLimit }}</strong> empresa(s) ficaram de fora pelo limite do teste grátis
+          <strong>{{ result.skippedByLimit }}</strong> empresa(s) ficaram de fora pelo limite de empresas
           (novas não criadas ou inativas que não foram reativadas). Elas aparecem em "Não importadas".
-          Fale com a CS Hub para contratar.
+          Veja os planos em Assinatura ou fale com a CS Hub.
         </li>
       }
     </ul>

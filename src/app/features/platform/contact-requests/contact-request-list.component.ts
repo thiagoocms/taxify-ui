@@ -22,6 +22,7 @@ import { Pagination } from '../../../shared/components/pagination/pagination';
 import { Table, TableColumn, TableConfig } from '../../../shared/components/table/table';
 import { formatLocalDateTime } from '../../../shared/utils/format';
 import { planErrorView } from '../../../shared/utils/plan-view';
+import { releaseWithPlanQuery } from '../../../shared/utils/firm-plan-view';
 import {
   ContactRequestFilter,
   contactRequestEmptyText,
@@ -129,6 +130,11 @@ export class ContactRequestListComponent implements OnInit {
         this.loadError.set(planErrorView(error, 'Não foi possível abrir os pedidos.').message);
       },
     });
+  }
+
+  /** Abre o Gerenciar do escritório com o plano e o ciclo do pedido já preenchidos (VP-RN-17). */
+  releaseWithPlan(row: PlatformContactRequestDTO): void {
+    this.router.navigate(['/plataforma/escritorios'], { queryParams: releaseWithPlanQuery(row) });
   }
 
   openHandle(row: PlatformContactRequestDTO): void {

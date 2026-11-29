@@ -135,6 +135,10 @@ export interface PlanCardDTO {
   /** Só na pré-visualização da plataforma. */
   visibility?: PlanVisibility;
   versionStatus?: PlanVersionStatus;
+  /** Plano que o escritório tem hoje (vínculo atual): o card ganha o selo "Seu plano". */
+  current?: boolean;
+  /** Versão publicada que o card mostra (a que um vínculo tomaria). */
+  versionId?: string;
 }
 
 export interface PlanShowcaseDTO {
@@ -160,6 +164,29 @@ export interface TaxifyBillingDTO {
     missing: string[];
   } | null;
   canSubscribe: boolean;
+  /** Vínculo atual do escritório (VP-RN-15); nulo sem plano ("Liberado pela CS Hub"). */
+  currentPlan?: CurrentPlanDTO | null;
+}
+
+export interface CurrentPlanDTO {
+  planName: string;
+  versionNumber: number;
+  priceStatus: PlanPriceStatus;
+  cycle: PlanCycle;
+  startsOn: string;
+  tier: { from: number; to: number | null } | null;
+  limits: PlanLimitsDTO;
+  usage: { companiesInUse: number; usersInUse: number };
+  overLimit: { companies: boolean; users: boolean };
+  /** `monthlyAmount` nulo para quem não é ADMIN. */
+  tierMismatch: { from: number; to: number | null; monthlyAmount: number | null } | null;
+  modules: { code: string; label: string }[];
+  /** Nulos para quem não é ADMIN (o valor é assunto do contrato do escritório com a CS Hub). */
+  cycleAmount: number | null;
+  monthlyAmount: number | null;
+  monthlyEquivalent: number | null;
+  memory: string[] | null;
+  limitsEnforced: boolean;
 }
 
 export interface ContactRequestBody {
@@ -177,6 +204,11 @@ export interface PlatformContactRequestDTO {
   id: string;
   firmId: string;
   firmName: string;
+  planId: string | null;
+  planVersionId: string | null;
+  planVersionNumber: number | null;
+  /** Valor do ciclo cotado na hora do pedido. */
+  quotedAmount: number | null;
   planName: string | null;
   cycle: PlanCycle | null;
   firmStatus: FirmAccessStatus;

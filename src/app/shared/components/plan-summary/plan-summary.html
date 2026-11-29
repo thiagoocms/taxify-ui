@@ -1,0 +1,66 @@
+<section class="plan-summary" [attr.aria-label]="'Plano ' + view().planName">
+  <div class="plan-head">
+    <strong class="plan-name">{{ view().planName }}</strong>
+    <span class="cell-sub">versão {{ view().versionNumber }}</span>
+    <span class="state-badge info">{{ view().cycleLabel }}</span>
+    @if (view().provisional) {
+      <span class="state-badge warn" title="O valor ainda pode mudar até a versão final.">Preço provisório</span>
+    }
+  </div>
+
+  <dl class="plan-facts">
+    <div><dt>Início</dt><dd>{{ formatDate(view().startsOn) }}</dd></div>
+    @if (view().tierText; as tier) {
+      <div><dt>Faixa contratada</dt><dd>{{ tier }}</dd></div>
+    }
+    @if (view().cycleAmountText; as amount) {
+      <div>
+        <dt>Valor do ciclo</dt>
+        <dd>{{ amount }} <span class="cell-sub">{{ view().cycleAmountUnit }}</span></dd>
+        @if (view().monthlyEquivalentText; as equivalent) {
+          <div class="cell-sub">equivale a {{ equivalent }} por mês</div>
+        }
+      </div>
+    }
+    @for (limit of view().limits; track limit.label) {
+      <div><dt>{{ limit.label }} (uso e limite)</dt><dd>{{ limit.text }}</dd></div>
+    }
+  </dl>
+
+  @if (view().overLimitText; as text) {
+    <div class="plan-note warn" role="status">
+      <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+      <span><strong>Acima do limite.</strong> {{ text }}</span>
+    </div>
+  }
+  @if (view().tierMismatchText; as text) {
+    <div class="plan-note info" role="status">
+      <fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon>
+      <span><strong>Faixa divergente.</strong> {{ text }}</span>
+    </div>
+  }
+
+  @if (view().modules.length) {
+    <div class="plan-modules">
+      <span class="cell-sub">Incluído no plano</span>
+      <ul>
+        @for (module of view().modules; track module) {
+          <li>{{ module }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (view().memory.length) {
+    <details class="plan-memory">
+      <summary>Como chegamos neste valor</summary>
+      <ol>
+        @for (line of view().memory; track $index) {
+          <li>{{ line }}</li>
+        }
+      </ol>
+    </details>
+  }
+
+  <ng-content></ng-content>
+</section>

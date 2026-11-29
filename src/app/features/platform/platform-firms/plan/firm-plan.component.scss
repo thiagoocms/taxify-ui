@@ -1,0 +1,63 @@
+@use '../../../../shared/styles/page-patterns' as *;
+
+.end-form {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  background: var(--app-bg);
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.no-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.plan-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+
+  &.start {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+.history-title {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  max-height: 300px;
+  overflow-y: auto;
+
+  li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.history-value {
+  font-weight: 600;
+}

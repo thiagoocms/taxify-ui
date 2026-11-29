@@ -10,6 +10,9 @@
     <div class="status-field">
       <app-input label="Situação" inputId="platform-status" type="select" [options]="statusOptions" [formControl]="statusControl"></app-input>
     </div>
+    <div class="status-field">
+      <app-input label="Plano" inputId="platform-plan" type="select" [options]="planFilterOptions()" [formControl]="planControl"></app-input>
+    </div>
     <app-toggle
       class="toolbar-toggle"
       idInput="platform-unreviewed"
@@ -63,6 +66,24 @@
     }
     <!-- Revisão como texto secundário; a pendente da migração em destaque (texto, não só cor). -->
     <div class="cell-sub" [class.review-pending]="!row.reviewed && row.migrated">{{ reviewText(row) }}</div>
+  </div>
+</ng-template>
+
+<ng-template #usageCell let-row="row">
+  <!-- Empresas e usuários numa coluna só: em 1366 px a coluna de ações precisa caber. -->
+  <div class="usage-cell">
+    <span>{{ row.companiesInUse }} {{ row.companiesInUse === 1 ? 'empresa' : 'empresas' }} em uso</span>
+    <span class="cell-sub">{{ row.companiesInactive }} {{ row.companiesInactive === 1 ? 'inativa' : 'inativas' }} · {{ row.usersInUse }} {{ row.usersInUse === 1 ? 'usuário' : 'usuários' }}</span>
+  </div>
+</ng-template>
+
+<ng-template #planCell let-row="row">
+  @let cell = firmPlanCell(row.currentPlan, row.exempt);
+  <div class="plan-cell">
+    <span [class.cell-sub]="cell.text === 'Sem plano' || cell.text === 'Isento'">{{ cell.text }}</span>
+    @if (cell.overLimit) {
+      <span class="state-badge warn">Acima do limite</span>
+    }
   </div>
 </ng-template>
 
@@ -147,6 +168,22 @@
             }
           </div>
         }
+        @if (spec.action === 'release') {
+          <div class="release-plan">
+            <app-toggle idInput="release-with-plan" label="Vincular plano agora" [formControl]="withPlanControl"></app-toggle>
+            @if (withPlanControl.value) {
+              <app-firm-plan-form
+                mode="embedded"
+                [firmId]="firm.id"
+                [currentAssignmentId]="firmPlan()?.current?.id ?? null"
+                [currentStartsOn]="firmPlan()?.current?.startsOn ?? null"
+                [prefill]="prefill()"
+              ></app-firm-plan-form>
+            } @else {
+              <p class="cell-sub">Sem plano agora: o escritório liberado fica sem limite e você vincula depois, na seção "Plano".</p>
+            }
+          </div>
+        }
         <app-input
           type="textarea"
           [label]="'Motivo ' + (spec.reasonRequired ? '(obrigatório)' : '(opcional)')"
@@ -185,6 +222,15 @@
         <p class="cell-sub mt-2">Escritório isento (CS Hub): nunca é bloqueado nem limitado; só aceita a revisão.</p>
       }
     }
+
+    <h6 class="section-title">Plano</h6>
+    <app-firm-plan
+      [firm]="firm"
+      [reload]="planReload()"
+      [prefill]="prefill()"
+      (loaded)="firmPlan.set($event)"
+      (changed)="load()"
+    ></app-firm-plan>
 
     <app-firm-capture-mode [firmId]="firm.id" [firmName]="firm.name"></app-firm-capture-mode>
 

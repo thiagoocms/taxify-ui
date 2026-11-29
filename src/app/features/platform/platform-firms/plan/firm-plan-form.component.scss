@@ -1,0 +1,47 @@
+@use '../../../../shared/styles/page-patterns' as *;
+
+.plan-form {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  background: var(--app-bg);
+}
+
+.plan-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 4px 12px;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.quote-box {
+  margin-top: 8px;
+}
+
+.quote-kind {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.plan-alert {
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  font-size: 13px;
+
+  &.warn {
+    background: #fff4d6;
+    border-left: 4px solid #b58105;
+    color: #5c4100;
+  }
+}
+
+.plan-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}

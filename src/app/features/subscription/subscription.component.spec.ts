@@ -4,7 +4,7 @@ import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { faCircleQuestion } from '@fortawesome/free-solid-svg-icons';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { PlanCardDTO, PlanShowcaseDTO, TaxifyBillingDTO } from '../../core/models/plan-catalog.model';
+import { CurrentPlanDTO, PlanCardDTO, PlanShowcaseDTO, TaxifyBillingDTO } from '../../core/models/plan-catalog.model';
 import { TaxifyBillingService } from '../../core/services/taxify-billing.service';
 import { SubscriptionComponent } from './subscription.component';
 
@@ -130,6 +130,55 @@ describe('SubscriptionComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(text(el)).toContain('Falha interna.');
     expect(buttonByText(el, 'Tentar de novo')).toBeDefined();
+  });
+
+  const currentPlan = (over: Partial<CurrentPlanDTO> = {}): CurrentPlanDTO => ({
+    planName: 'Fixo Maior', versionNumber: 1, priceStatus: 'PROVISIONAL', cycle: 'ANNUAL', startsOn: '2026-11-01', tier: null,
+    limits: { maxCompanies: 30, maxUsers: null }, usage: { companiesInUse: 34, usersInUse: 3 }, overLimit: { companies: true, users: false },
+    tierMismatch: null, modules: [{ code: 'SIEG_INTEGRATION', label: 'Integração SIEG' }], cycleAmount: 2533.25, monthlyAmount: 234.56,
+    monthlyEquivalent: 211.1, memory: ['234,56 × 12 = 2.814,72; desconto de 10%: 2.533,25.'], limitsEnforced: false, ...over,
+  });
+
+  it('"Seu plano" para o ADMIN: valor, equivalente mensal, uso, aviso de acima do limite e memória; botão vira "Solicitar troca de plano"', () => {
+    const { el, fixture } = render(billing({ firmStatus: 'ACTIVE', currentPlan: currentPlan() }), [card({ current: true }), card({ id: 'p9', name: 'Outro Plano' })]);
+    const out = text(el).replace(/ /g, ' ');
+    expect(out).toContain('Seu plano');
+    expect(out).toContain('Fixo Maior');
+    expect(out).toContain('R$ 2.533,25');
+    expect(out).toContain('equivale a R$ 211,10 por mês');
+    expect(out).toContain('34 de 30 empresas');
+    expect(out).toContain('3 usuários (ilimitado)');
+    expect(out).toContain('Seu escritório tem 34 empresas em uso e o plano Fixo Maior permite 30');
+    expect(out).toContain('quando a CS Hub ativar os limites');
+    expect(out).toContain('2.814,72');
+    expect(out).toContain('A cobrança é feita pela CS Hub');
+    expect(el.querySelector('.plan-card .state-badge.ok')?.textContent).toContain('Seu plano');
+    expect(buttonByText(el, 'Seu plano atual')?.disabled).toBeTrue();
+    // O ADMIN escolhe outro plano para pedir a troca.
+    service.contactRequest.and.returnValue(of({ id: 'r1', createdAt: '2026-11-29T10:00:00-03:00', alreadyOpen: false }));
+    fixture.componentInstance.choose(card({ id: 'p9', name: 'Outro Plano' }));
+    fixture.detectChanges();
+    expect(buttonByText(el, 'Solicitar troca de plano')).toBeDefined();
+    expect(buttonByText(el, 'Quero contratar')).toBeUndefined();
+  });
+
+  it('"Seu plano" para o FISCAL: sem valor nem memória (campos nulos), com plano, ciclo, limites e módulos', () => {
+    const fiscal = currentPlan({ cycleAmount: null, monthlyAmount: null, monthlyEquivalent: null, memory: null, tierMismatch: { from: 51, to: 100, monthlyAmount: null } });
+    const { el } = render(billing({ isAdmin: false, canSubscribe: false, firmStatus: 'ACTIVE', currentPlan: fiscal }), [card({})]);
+    const out = text(el);
+    expect(out).toContain('Fixo Maior');
+    expect(out).toContain('Anual');
+    expect(out).toContain('Integração SIEG');
+    expect(out).not.toContain('Valor do ciclo');
+    expect(el.querySelector('.plan-memory')).toBeNull();
+    expect(out).toContain('Seu uso agora está na faixa 51 a 100. A CS Hub vai ajustar o valor.');
+    expect(out).not.toContain('(R$');
+  });
+
+  it('liberado sem plano: "Liberado pela CS Hub", sem bloco de plano', () => {
+    const { el } = render(billing({ firmStatus: 'ACTIVE', currentPlan: null }), [card({})]);
+    expect(text(el)).toContain('Liberado pela CS Hub');
+    expect(el.querySelector('.current-plan')).toBeNull();
   });
 
   it('simulação: pede os planos com o número de empresas digitado', () => {

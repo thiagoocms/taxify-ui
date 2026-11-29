@@ -70,7 +70,10 @@
 </ng-template>
 
 <ng-template #reasonCell let-row="row">
-  <div>{{ reasonLabels[row.reason] ?? row.reason }}</div>
+  <div [attr.title]="reasonHints[row.reason] ?? null">{{ reasonLabels[row.reason] ?? row.reason }}</div>
+  @if (reasonHints[row.reason]) {
+    <div class="cell-sub">{{ reasonHints[row.reason] }}</div>
+  }
   <div class="cell-sub">{{ row.attempts }} {{ row.attempts === 1 ? 'tentativa' : 'tentativas' }} · leitor v{{ row.readerVersion }}</div>
 </ng-template>
 

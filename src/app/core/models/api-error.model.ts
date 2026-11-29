@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { FirmAccessStatus, FirmBlockedReason } from './firm-access.model';
+import { FirmAccessStatus, FirmBlockedReason, PlanLimitSource } from './firm-access.model';
 
 /**
  * Corpo de erro da API: `{timestamp, status, code, message, details}` em todo 4xx/5xx. A tela decide pelo `code`;
@@ -23,13 +23,15 @@ export interface FirmAccessBlockedBody extends ApiErrorBody {
   blockedSince: string | null;
 }
 
-/** 409 de limite do teste (`error.plan.limit.companies` / `error.plan.limit.users`). */
+/** 409 de limite (`error.plan.limit.companies` / `error.plan.limit.users`), do teste ou do plano contratado. */
 export interface PlanLimitBody extends ApiErrorBody {
   code: 'error.plan.limit.companies' | 'error.plan.limit.users';
   kind: 'COMPANY' | 'USER';
   limit: number;
   inUse: number;
   planName: string;
+  /** Ausente (backend antigo) vale como `TRIAL`. */
+  limitSource?: PlanLimitSource;
 }
 
 export const FIRM_ACCESS_BLOCKED = 'error.firm.access.blocked';
@@ -76,18 +78,29 @@ export function planLimitSentence(
   planName: string | null | undefined,
   limit: number | string,
   inUse: number | string,
+  source: PlanLimitSource = 'TRIAL',
 ): string {
   const what = kind === 'USER' ? 'usuários' : 'empresas';
+  if (source === 'PLAN') {
+    const name = planName?.trim() || 'contratado';
+    const how = kind === 'USER' ? 'Exclua os que não usa' : 'Inative as que não usa';
+    return `O plano ${name} permite ${limit} ${what} e o escritório tem ${inUse} em uso. ${how} ou peça a troca de plano em Assinatura.`;
+  }
   return `O ${planNameInSentence(planName)} permite ${limit} ${what} e o escritório já tem ${inUse}. Fale com a CS Hub para contratar.`;
 }
 
-/** Mensagem do 409 de limite: a da API ou, sem ela, montada com os números que vieram no corpo. */
+/** Título do toast do 409 de limite, pela origem. */
+export function planLimitTitle(source: PlanLimitSource | undefined): string {
+  return source === 'PLAN' ? 'Limite do plano' : 'Limite do teste grátis';
+}
+
+/** Mensagem do 409 de limite: a da API ou, sem ela, montada com os números e a origem do corpo. */
 export function planLimitMessage(body: Partial<PlanLimitBody>): string {
   if (typeof body.message === 'string' && body.message.trim()) {
     return body.message;
   }
   const kind = body.kind === 'USER' || body.code === PLAN_LIMIT_USERS ? 'USER' : 'COMPANY';
-  return planLimitSentence(kind, body.planName, body.limit ?? '?', body.inUse ?? '?');
+  return planLimitSentence(kind, body.planName, body.limit ?? '?', body.inUse ?? '?', body.limitSource ?? 'TRIAL');
 }
 
 /**

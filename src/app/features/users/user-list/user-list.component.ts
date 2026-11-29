@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Toggle } from '../../../shared/components/toggle/toggle';
@@ -19,7 +20,7 @@ import { UserFormComponent } from '../user-form/user-form.component';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
-import { planNameInSentence } from '../../../core/models/api-error.model';
+import { limitNotice } from '../../../shared/utils/plan-limit';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 
 const PROFILE_LABELS: Record<string, string> = {
@@ -45,7 +46,7 @@ type ViewMode = 'list' | 'form';
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [LoaderComponent, FaIconComponent, CommonModule, FormsModule, ReactiveFormsModule, Toggle, Button, InputComponent, Modal, Page, Pagination, Table, UserFormComponent],
+  imports: [RouterLink, LoaderComponent, FaIconComponent, CommonModule, FormsModule, ReactiveFormsModule, Toggle, Button, InputComponent, Modal, Page, Pagination, Table, UserFormComponent],
   templateUrl: './user-list.component.html',
   styleUrl: './user-list.component.scss',
 })
@@ -69,17 +70,15 @@ export class UserListComponent implements OnInit {
     ],
   };
 
-  /** Limite do teste atingido (o somente leitura é tratado pelo [write] dos botões). */
+  /** Limite atingido e bloqueante (teste, ou plano com a chave ligada); o somente leitura é do [write] dos botões. */
   readonly cannotCreate = computed(() => this.firmAccess.userLimitReached());
 
-  /** Limite do teste atingido: explicação acima da lista (a vaga só volta excluindo um usuário). */
+  /** Aviso acima da lista (a vaga só volta excluindo um usuário); com a chave do plano desligada é só aviso. */
+  readonly userLimitNotice = computed(() => limitNotice(this.firmAccess.limits(), 'USER'));
+  /** Texto do tooltip dos botões desabilitados. */
   readonly userLimitMessage = computed(() => {
-    const limits = this.firmAccess.limits();
-    if (!limits || !this.firmAccess.userLimitReached()) {
-      return null;
-    }
-    return `O ${planNameInSentence(limits.planName)} permite ${limits.maxUsers} usuários (contando o administrador) e o ` +
-      `escritório já tem ${limits.usersInUse}. Fale com a CS Hub para contratar.`;
+    const notice = this.userLimitNotice();
+    return notice?.blocking ? notice.text : null;
   });
 
   private readonly confirmDialog = inject(ConfirmDialogService);

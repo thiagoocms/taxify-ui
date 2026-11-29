@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,14 +28,14 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { certidaoBadge, CertidaoSummaryDTO } from '../../../core/models/certidao.model';
 import { CertidaoService, openPdf } from '../../../core/services/certidao.service';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
-import { planNameInSentence } from '../../../core/models/api-error.model';
+import { limitNotice } from '../../../shared/utils/plan-limit';
 
 type ViewMode = 'list' | 'form';
 
 @Component({
   selector: 'app-company-list',
   standalone: true,
-  imports: [LoaderComponent, Button, FaIconComponent, CommonModule, ReactiveFormsModule, InputComponent, Modal, Page, Pagination, Table, CompanyFormComponent],
+  imports: [RouterLink, LoaderComponent, Button, FaIconComponent, CommonModule, ReactiveFormsModule, InputComponent, Modal, Page, Pagination, Table, CompanyFormComponent],
   templateUrl: './company-list.component.html',
   styleUrl: './company-list.component.scss',
 })
@@ -72,14 +73,15 @@ export class CompanyListComponent implements OnInit {
       : [{ name: 'open', icon: 'eye', tooltip: 'Abrir', variant: 'text', handler: (row) => this.openEditForm(row) }],
   };
 
-  /** Limite do teste atingido: "Nova empresa" desabilitado, com a explicação acima da lista. */
+  /**
+   * Aviso acima da lista (só ADMIN): limite do teste ou do plano atingido. `blocking` = "Nova empresa" desabilitado;
+   * com a chave dos limites do plano desligada é só aviso e o botão continua ativo.
+   */
+  readonly companyLimitNotice = computed(() => (this.auth.isAdmin ? limitNotice(this.firmAccess.limits(), 'COMPANY') : null));
+  /** Texto do tooltip do botão desabilitado. */
   readonly companyLimitMessage = computed(() => {
-    const limits = this.firmAccess.limits();
-    if (!this.auth.isAdmin || !limits || !this.firmAccess.companyLimitReached()) {
-      return null;
-    }
-    return `O ${planNameInSentence(limits.planName)} permite ${limits.maxCompanies} empresas e o escritório já tem ` +
-      `${limits.companiesInUse} em uso. Empresas inativas não contam. Fale com a CS Hub para contratar.`;
+    const notice = this.companyLimitNotice();
+    return notice?.blocking ? notice.text : null;
   });
 
   private readonly acessoriasService = inject(AcessoriasService);
@@ -235,7 +237,7 @@ export class CompanyListComponent implements OnInit {
         }
         this.importResult.set(job.result);
         const skippedByLimit = job.result.skippedByLimit ?? 0;
-        const limitNote = skippedByLimit ? ` ${skippedByLimit} fora por limite do teste.` : '';
+        const limitNote = skippedByLimit ? ` ${skippedByLimit} fora pelo limite de empresas.` : '';
         this.toastr.success(
           `${job.result.created} criada(s), ${job.result.updated} atualizada(s).${limitNote}`,
           'Importação do Acessórias',

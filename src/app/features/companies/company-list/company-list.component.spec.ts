@@ -9,6 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 import { AcessoriasImportResultDTO } from '../../../core/models/acessorias.model';
 import { FirmAccessDTO } from '../../../core/models/firm-access.model';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
+import { limitBlocks } from '../../../shared/utils/plan-limit';
 import { CompanyListComponent } from './company-list.component';
 
 function b64(value: object): string {
@@ -46,10 +47,8 @@ describe('CompanyListComponent (limite do teste e somente leitura)', () => {
       access: state.asReadonly(),
       limits: () => state()?.limits ?? null,
       readOnly: () => state()?.readOnly === true,
-      companyLimitReached: () => {
-        const l = state()?.limits;
-        return !!l && l.companiesInUse >= l.maxCompanies;
-      },
+      // A regra real do FirmAccessService: um falso com a regra velha escondeu o bug do máximo nulo.
+      companyLimitReached: () => limitBlocks(state()?.limits ?? null, 'COMPANY'),
       reload: jasmine.createSpy('reload'),
     };
     TestBed.configureTestingModule({
@@ -127,7 +126,7 @@ describe('CompanyListComponent (limite do teste e somente leitura)', () => {
     fixture.componentInstance.importResult.set(base);
     fixture.detectChanges();
     let text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
-    expect(text).toContain('2 empresa(s) ficaram de fora pelo limite do teste grátis');
+    expect(text).toContain('2 empresa(s) ficaram de fora pelo limite de empresas');
     expect(text).toContain('Empresa Ficticia 3 LTDA: limite de empresas atingido');
 
     fixture.componentInstance.importResult.set({ ...base, skippedByLimit: 0 });

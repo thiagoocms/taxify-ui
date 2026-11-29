@@ -1,0 +1,108 @@
+<section class="firm-plan" aria-label="Plano do escritório">
+  @if (loading() && !plan()) {
+    <app-loader variant="inline" message="Carregando o plano..."></app-loader>
+  } @else if (loadError()) {
+    <p class="text-danger small" role="alert">{{ loadError() }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+  } @else if (plan()) {
+    @let p = plan()!;
+    @if (mode() === 'form') {
+      <app-firm-plan-form
+        [firmId]="firm().id"
+        [currentAssignmentId]="currentId()"
+        [currentStartsOn]="p.current?.startsOn ?? null"
+        [prefill]="prefill()"
+        (saved)="onSaved($event)"
+        (cancelled)="back()"
+        (stale)="onStale()"
+      ></app-firm-plan-form>
+    } @else if (mode() === 'end') {
+      <form class="end-form" [formGroup]="endForm" (ngSubmit)="confirmEnd()" novalidate [attr.aria-busy]="ending()">
+        <p class="fw-semibold mb-1">Encerrar vínculo</p>
+        <p class="cell-sub">O escritório continua liberado, sem plano e sem limite. Nada é apagado.</p>
+        <app-input
+          type="textarea"
+          label="Motivo (obrigatório)"
+          inputId="plan-end-reason"
+          [ariaRequired]="true"
+          [maxLength]="500"
+          [formControl]="endReason"
+        ></app-input>
+        @if (endError()) {
+          <p class="text-danger small mt-2 mb-0" role="alert">{{ endError() }}</p>
+        }
+        <div class="plan-buttons">
+          <app-button label="Voltar" variant="text" severity="secondary" (onClick)="back()"></app-button>
+          <app-button type="submit" severity="danger" [write]="true" [label]="ending() ? 'Encerrando...' : 'Encerrar vínculo'" [disabled]="ending()"></app-button>
+        </div>
+      </form>
+    } @else {
+      @if (summary(); as view) {
+        <app-plan-summary [view]="view">
+          @if (p.current?.note) {
+            <p class="cell-sub mt-2 mb-0"><strong>Observação interna:</strong> {{ p.current?.note }}</p>
+          }
+          @if (p.current?.overLimitAtAssignment) {
+            <p class="cell-sub mb-0">Vinculado com o escritório acima do limite.</p>
+          }
+        </app-plan-summary>
+      } @else {
+        <p class="no-plan"><span class="state-badge">Sem plano</span>
+          <span class="cell-sub">
+            @if (firm().exempt) { Escritório isento (CS Hub): nunca tem plano nem limite. }
+            @else { Sem limite de empresas e usuários, como antes do vínculo. }
+          </span>
+        </p>
+      }
+
+      <div class="plan-buttons start">
+        <app-button
+          [label]="assignLabel()"
+          variant="outlined"
+          [write]="true"
+          [disabled]="!p.assignable"
+          [tooltip]="notAssignable() ?? ''"
+          (onClick)="startAssign()"
+        ></app-button>
+        @if (p.current) {
+          <app-button label="Encerrar vínculo" variant="outlined" severity="danger" [write]="true" (onClick)="startEnd()"></app-button>
+        }
+      </div>
+      @if (notAssignable(); as reason) {
+        <p class="cell-sub mt-1" role="status">{{ reason }} Se o escritório está em teste ou bloqueado, vincule junto com "Liberar".</p>
+      }
+    }
+
+    <h6 class="history-title">Histórico de planos</h6>
+    @if (historyError()) {
+      <p class="text-danger small" role="alert">{{ historyError() }}</p>
+    }
+    <ol class="plan-history">
+      @for (item of history(); track item.id ?? $index) {
+        <li>
+          <div class="history-head">
+            <strong>{{ item.planName }} v{{ item.versionNumber }}</strong>
+            <span class="cell-sub">{{ cycleLabels[item.cycle] }}@if (item.tier) { · faixa {{ tierRangeLabel(item.tier.from, item.tier.to) }} }</span>
+            <span class="history-value">{{ formatCurrency(item.cycleAmount) }}</span>
+            @if (!item.endedAt) { <span class="state-badge ok">Atual</span> }
+          </div>
+          <div class="cell-sub">{{ assignmentKindText(item) }} · {{ assignmentPeriodText(item) }}</div>
+          @if (item.endReason) {
+            <div class="cell-sub">{{ endReasonLabels[item.endReason] }}@if (item.endedAt) { em {{ formatDateTime(item.endedAt) }} }</div>
+          }
+          <div class="cell-sub">Registrado por {{ item.createdBy || 'sistema' }} em {{ formatDateTime(item.recordedAt) }}</div>
+          @if (item.reason) {
+            <div class="cell-sub fst-italic">Motivo: {{ item.reason }}</div>
+          }
+        </li>
+      } @empty {
+        @if (!historyError()) {
+          <li class="cell-sub">Nenhum vínculo ainda.</li>
+        }
+      }
+    </ol>
+    @if (historyPages() > 1) {
+      <app-pagination [pageIndex]="historyPage()" [totalPages]="historyPages()" (pageIndexChange)="loadHistory($event)"></app-pagination>
+    }
+  }
+</section>

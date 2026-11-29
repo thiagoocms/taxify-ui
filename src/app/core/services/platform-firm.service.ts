@@ -20,12 +20,13 @@ export class PlatformFirmService {
 
   constructor(private readonly http: HttpClient) {}
 
-  /** `unreviewed` só vai quando marcado e a busca vai sem espaços nas pontas (vazia não vai). */
+  /** `unreviewed` só vai quando marcado e a busca vai sem espaços nas pontas (vazia não vai); `plan` = NONE, ANY ou o id. */
   getAll(pageable: Pageable, filter: PlatformFirmFilterDTO = {}): Observable<Page<PlatformFirmRowDTO>> {
     const params = buildParams(pageable, {
       status: filter.status,
       unreviewed: filter.unreviewed || undefined,
       q: filter.q?.trim(),
+      plan: filter.plan,
     });
     return this.http.get<Page<PlatformFirmRowDTO>>(this.baseUrl, { params });
   }

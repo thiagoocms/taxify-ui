@@ -63,7 +63,7 @@
 
 <ng-template #planCell let-row="row">
   <div>
-    @if (row.planName) {
+    @if (row.planId) {
       <strong>{{ row.planName }}</strong>
       <div class="cell-sub">{{ row.cycle ? cycleLabels[row.cycle] : 'Mensal' }}</div>
     } @else {
@@ -88,6 +88,9 @@
 <ng-template #actionsCell let-row="row">
   <div class="row-actions">
     @if (row.status === 'OPEN') {
+      @if (row.planName) {
+        <app-button label="Liberar com este plano" [write]="true" (onClick)="releaseWithPlan(row)"></app-button>
+      }
       <app-button label="Marcar como tratado" variant="outlined" [write]="true" (onClick)="openHandle(row)"></app-button>
     }
   </div>

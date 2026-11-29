@@ -14,6 +14,7 @@ import {
   PLAN_LIMIT_USERS,
   PlanLimitBody,
   planLimitMessage,
+  planLimitTitle,
 } from '../models/api-error.model';
 import { AUTH_ERRORS, SESSION_EXPIRED_MESSAGE } from '../models/password.model';
 import { TERMS_ERRORS, TermsRequiredBody } from '../models/terms-acceptance.model';
@@ -27,7 +28,7 @@ const INLINE_ERROR_URLS = [
   // Calculadora IBS/CBS: a tela mostra os 400 no campo (invalidField / periods) e trata o 404 de desligada.
   /\/reform\/ibs-cbs-simulations$/,
   /\/signup(\/|$)/,
-  /\/platform\/firms\/[^/]+\/(access\/|contact$|capture-providers(\/|$))/,
+  /\/platform\/firms\/[^/]+\/(access\/|contact$|plan(\/|$)|capture-providers(\/|$))/,
   // Chave do SIEG (cartão de Integrações): a recusa do SIEG (422) e a chave em uso (409) aparecem no cartão.
   /\/integrations\/[A-Z_]+\/api-key$/,
   // "Esqueci a senha", redefinição pelo link e Minha conta (troca de senha e avisos por e-mail).
@@ -182,8 +183,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       // Limite do teste grátis: a mensagem com o limite e o uso; atualiza a faixa e os botões.
       if (error.status === 409 && (code === PLAN_LIMIT_COMPANIES || code === PLAN_LIMIT_USERS)) {
         // Tocar no aviso leva à vitrine de planos (CC-RN-05).
+        const limitBody = error.error as PlanLimitBody;
         toastr
-          .warning(`${planLimitMessage(error.error as PlanLimitBody)} Toque aqui para ver os planos.`, 'Limite do teste grátis')
+          .warning(`${planLimitMessage(limitBody)} Toque aqui para ver os planos.`, planLimitTitle(limitBody.limitSource))
           ?.onTap?.pipe(take(1))
           .subscribe(() => router.navigate(['/assinatura']));
         firmAccess.reload();

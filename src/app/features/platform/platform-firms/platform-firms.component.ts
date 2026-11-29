@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBuilding, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
@@ -24,14 +25,21 @@ import {
 import { apiErrorCode, apiErrorMessage, httpStatusOf } from '../../../core/models/api-error.model';
 import { SIGNUP_ERRORS } from '../../../core/models/signup.model';
 import { PlatformFirmService } from '../../../core/services/platform-firm.service';
+import { PlatformPlanService } from '../../../core/services/platform-plan.service';
+import { FirmPlanDTO, PlanAssignmentRequestDTO, PlanPrefill } from '../../../core/models/firm-plan.model';
+import { PlanCycle } from '../../../core/models/plan-catalog.model';
+import { assignsOnRelease, DEFAULT_FIRM_FILTER, FirmListFilter, firmFilterFromParams, firmFilterToParams, firmPlanCell } from '../../../shared/utils/firm-plan-view';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
 import { formatDocument, onlyDigits } from '../../../shared/utils/document-mask';
 import { formatLocalDate, formatLocalDateTime, formatPhone } from '../../../shared/utils/format';
 import { cnpjValidator, phoneValidator } from '../../../shared/utils/validators';
 import { FirmCaptureModeComponent } from './capture-mode/firm-capture-mode.component';
+import { FirmPlanFormComponent } from './plan/firm-plan-form.component';
+import { FirmPlanComponent } from './plan/firm-plan.component';
 import {
   availableActions,
   eventChanges,
+  PLATFORM_ACTIONS,
   PlatformActionSpec,
   situationText,
   situationTone,
@@ -56,6 +64,46 @@ const CONTACT_LABELS: Record<ContactField, string> = {
   contactPhone: 'Telefone',
 };
 
+const PLAN_FILTER_BASE: SelectOption[] = [
+  { value: '', label: 'Todos os planos' },
+  { value: 'NONE', label: 'Sem plano' },
+  { value: 'ANY', label: 'Com plano (qualquer)' },
+];
+
+/** Parâmetros da URL que trazem o pedido de contratação a tratar (saem da URL depois de lidos). */
+const OPEN_PARAMS_CLEARED: Record<string, string | null> = {
+  abrir: null,
+  planoPedido: null,
+  versaoPedidoId: null,
+  versaoPedido: null,
+  valorPedido: null,
+  cicloPedido: null,
+  pedido: null,
+};
+
+interface OpenRequest {
+  firmId: string;
+  prefill: PlanPrefill;
+}
+
+function openRequestFromParams(params: ParamMap): OpenRequest | null {
+  const firmId = params.get('abrir');
+  if (!firmId) return null;
+  const cycle = params.get('cicloPedido');
+  const asCycle: PlanCycle | null = cycle === 'ANNUAL' || cycle === 'MONTHLY' ? cycle : null;
+  return {
+    firmId,
+    prefill: {
+      planId: params.get('planoPedido'),
+      planVersionId: params.get('versaoPedidoId'),
+      planVersionNumber: params.get('versaoPedido') ? Number(params.get('versaoPedido')) : null,
+      quotedAmount: params.get('valorPedido') ? Number(params.get('valorPedido')) : null,
+      cycle: asCycle,
+      contactRequestId: params.get('pedido'),
+    },
+  };
+}
+
 const STATUS_FILTERS: FirmAccessStatus[] = ['TRIAL', 'ACTIVE', 'BLOCKED', 'SUSPENDED', 'CANCELED', 'PENDING_VERIFICATION'];
 
 /**
@@ -66,7 +114,7 @@ const STATUS_FILTERS: FirmAccessStatus[] = ['TRIAL', 'ACTIVE', 'BLOCKED', 'SUSPE
 @Component({
   selector: 'app-platform-firms',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, FaIconComponent, FirmCaptureModeComponent, Button, InputComponent, LoaderComponent, Modal, Page, Pagination, Table, Toggle],
+  imports: [FormsModule, ReactiveFormsModule, FaIconComponent, FirmCaptureModeComponent, FirmPlanComponent, FirmPlanFormComponent, Button, InputComponent, LoaderComponent, Modal, Page, Pagination, Table, Toggle],
   templateUrl: './platform-firms.component.html',
   styleUrl: './platform-firms.component.scss',
 })
@@ -77,6 +125,9 @@ export class PlatformFirmsComponent implements OnInit {
   private readonly toastr = inject(ToastrService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly planCatalog = inject(PlatformPlanService);
 
   readonly statusOptions: SelectOption[] = [
     { value: '', label: 'Todas as situações' },
@@ -86,21 +137,23 @@ export class PlatformFirmsComponent implements OnInit {
   readonly searchControl = new FormControl('', { nonNullable: true });
   readonly statusControl = new FormControl<FirmAccessStatus | ''>('', { nonNullable: true });
   readonly unreviewedControl = new FormControl(false, { nonNullable: true });
+  readonly planControl = new FormControl('', { nonNullable: true });
+  /** Filtro "Plano" (VP-RN-16): todos, sem plano, com plano ou um plano do catálogo. */
+  readonly planFilterOptions = signal<SelectOption[]>(PLAN_FILTER_BASE);
+  private readonly filter = signal<FirmListFilter>(DEFAULT_FIRM_FILTER);
+  private lastFilterKey = '';
 
   private readonly firmCell = viewChild.required<TemplateRef<unknown>>('firmCell');
   private readonly situationCell = viewChild.required<TemplateRef<unknown>>('situationCell');
   private readonly contactCell = viewChild.required<TemplateRef<unknown>>('contactCell');
+  private readonly planCell = viewChild.required<TemplateRef<unknown>>('planCell');
+  private readonly usageCell = viewChild.required<TemplateRef<unknown>>('usageCell');
 
   readonly columns = computed<TableColumn[]>(() => [
     { name: 'Escritório', cellTemplate: this.firmCell() },
     { name: 'Situação e revisão', cellTemplate: this.situationCell() },
-    {
-      name: 'Empresas (em uso / inativas)',
-      property: 'companiesInUse',
-      cellClass: 'value-cell',
-      format: (_: number, row: PlatformFirmRowDTO) => `${row.companiesInUse} / ${row.companiesInactive}`,
-    },
-    { name: 'Usuários', property: 'usersInUse', cellClass: 'value-cell' },
+    { name: 'Plano', cellTemplate: this.planCell() },
+    { name: 'Uso', cellTemplate: this.usageCell() },
     { name: 'Contato (ADMIN)', cellTemplate: this.contactCell() },
   ]);
 
@@ -131,6 +184,16 @@ export class PlatformFirmsComponent implements OnInit {
   readonly dateControl = new FormControl('', { nonNullable: true });
   readonly reasonControl = new FormControl('', { nonNullable: true });
   readonly today = todayIso();
+  // ------------------------------------------------------------------ Plano --
+  /** Pedido de contratação a tratar (plano, ciclo e id do pedido): preenche o formulário do vínculo. */
+  readonly prefill = signal<PlanPrefill | null>(null);
+  /** O `GET …/plan` do escritório aberto (a seção "Plano" informa), para o bloco do "Liberar". */
+  readonly firmPlan = signal<FirmPlanDTO | null>(null);
+  /** Sobe quando outra ação muda o vínculo (liberar com plano): a seção "Plano" recarrega. */
+  readonly planReload = signal(0);
+  readonly withPlanControl = new FormControl(false, { nonNullable: true });
+  private readonly releasePlanForm = viewChild(FirmPlanFormComponent);
+  readonly firmPlanCell = firmPlanCell;
 
   // ------------------------------------------------- Dados do escritório --
   readonly contactOpen = signal(false);
@@ -152,26 +215,53 @@ export class PlatformFirmsComponent implements OnInit {
   readonly eventChanges = eventChanges;
 
   ngOnInit(): void {
-    this.load();
+    this.loadPlanFilterOptions();
+    // Filtros e página moram na URL: a tela restaura o estado por ela (valor desconhecido usa o padrão).
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const filter = firmFilterFromParams(params);
+      const open = openRequestFromParams(params);
+      const key = JSON.stringify(filter);
+      if (key === this.lastFilterKey && !open) {
+        return;
+      }
+      this.lastFilterKey = key;
+      this.filter.set(filter);
+      this.searchControl.setValue(filter.q, { emitEvent: false });
+      this.statusControl.setValue(filter.status as FirmAccessStatus | '', { emitEvent: false });
+      this.unreviewedControl.setValue(filter.unreviewed, { emitEvent: false });
+      this.planControl.setValue(filter.plan, { emitEvent: false });
+      this.pageIndex.set(filter.page);
+      this.pendingOpen = open;
+      this.load();
+    });
     this.searchControl.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.reloadFromFirstPage());
-    this.statusControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reloadFromFirstPage());
-    this.unreviewedControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reloadFromFirstPage());
+      .subscribe((q) => this.navigate({ ...this.filter(), q: q.trim(), page: 0 }));
+    this.statusControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((status) => this.navigate({ ...this.filter(), status, page: 0 }));
+    this.unreviewedControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((unreviewed) => this.navigate({ ...this.filter(), unreviewed, page: 0 }));
+    this.planControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((plan) => this.navigate({ ...this.filter(), plan, page: 0 }));
   }
 
-  private reloadFromFirstPage(): void {
-    this.pageIndex.set(0);
-    this.load();
+  private navigate(filter: FirmListFilter, extra: Record<string, string | null> = {}): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { ...firmFilterToParams(filter), ...extra }, replaceUrl: true });
+  }
+
+  /** Planos do catálogo no filtro; sem eles o filtro fica só com os três primeiros itens. */
+  private loadPlanFilterOptions(): void {
+    this.planCatalog.list({}).subscribe({
+      next: (plans) => this.planFilterOptions.set([...PLAN_FILTER_BASE, ...plans.map((plan) => ({ value: plan.id, label: plan.name }))]),
+      error: () => undefined,
+    });
   }
 
   load(): void {
+    const filter = this.filter();
     this.loading.set(true);
     this.loadError.set(null);
     this.service
       .getAll(
-        { page: this.pageIndex(), size: PAGE_SIZE },
-        { q: this.searchControl.value, status: this.statusControl.value, unreviewed: this.unreviewedControl.value },
+        { page: filter.page, size: PAGE_SIZE },
+        { q: filter.q, status: filter.status as FirmAccessStatus | '', unreviewed: filter.unreviewed, plan: filter.plan },
       )
       .subscribe({
         next: (page) => {
@@ -180,6 +270,7 @@ export class PlatformFirmsComponent implements OnInit {
           this.totalElements.set(page.totalElements);
           this.loading.set(false);
           this.loaded.set(true);
+          this.openPending();
         },
         error: (error: unknown) => {
           this.loading.set(false);
@@ -193,15 +284,30 @@ export class PlatformFirmsComponent implements OnInit {
   }
 
   onPageIndexChange(index: number): void {
-    this.pageIndex.set(index);
-    this.load();
+    this.navigate({ ...this.filter(), page: index });
   }
 
   clearFilters(): void {
-    this.searchControl.setValue('', { emitEvent: false });
-    this.statusControl.setValue('', { emitEvent: false });
-    this.unreviewedControl.setValue(false, { emitEvent: false });
-    this.reloadFromFirstPage();
+    this.navigate(DEFAULT_FIRM_FILTER);
+  }
+
+  // ------------------------------------- "Liberar com este plano" (VP-RN-17) --
+  private pendingOpen: OpenRequest | null = null;
+
+  private openPending(): void {
+    const request = this.pendingOpen;
+    if (!request) return;
+    this.pendingOpen = null;
+    const row = this.rows().find((item) => item.id === request.firmId);
+    this.navigate(this.filter(), OPEN_PARAMS_CLEARED);
+    if (!row) {
+      this.toastr.warning('O escritório do pedido não está nesta lista: busque pelo nome.', 'Liberar com este plano');
+      return;
+    }
+    this.open(row, request.prefill);
+    if (assignsOnRelease(row)) {
+      this.startAction(PLATFORM_ACTIONS.find((spec) => spec.action === 'release')!);
+    }
   }
 
   /** Todos os ADMIN, para o title da linha de contato (a célula mostra só o primeiro). */
@@ -224,8 +330,11 @@ export class PlatformFirmsComponent implements OnInit {
   }
 
   // ------------------------------------------------------------ Gerenciar --
-  open(row: PlatformFirmRowDTO): void {
+  open(row: PlatformFirmRowDTO, prefill: PlanPrefill | null = null): void {
     this.selected.set(row);
+    this.prefill.set(prefill);
+    this.firmPlan.set(null);
+    this.planReload.set(0);
     this.cancelAction();
     this.closeContact();
     this.loadEvents(row.id);
@@ -233,6 +342,7 @@ export class PlatformFirmsComponent implements OnInit {
 
   close(): void {
     this.selected.set(null);
+    this.prefill.set(null);
     this.events.set(null);
     this.cancelAction();
     this.closeContact();
@@ -384,6 +494,7 @@ export class PlatformFirmsComponent implements OnInit {
     this.closeContact();
     this.pendingAction.set(spec);
     this.actionError.set(null);
+    this.withPlanControl.setValue(spec.action === 'release' && !!this.prefill());
     this.dateControl.setValue('');
     this.reasonControl.setValue('');
   }
@@ -414,8 +525,23 @@ export class PlatformFirmsComponent implements OnInit {
       return;
     }
 
+    // "Vincular plano agora" (só no Liberar): confere o formulário do plano antes de qualquer confirmação.
+    let plan: PlanAssignmentRequestDTO | null = null;
+    const planForm = this.releasePlanForm();
+    if (spec.action === 'release' && this.withPlanControl.value) {
+      plan = planForm?.prepare() ?? null;
+      if (!plan) {
+        this.actionError.set('Complete o plano abaixo ou desligue "Vincular plano agora".');
+        return;
+      }
+    }
+    const planSummary = plan ? planForm?.summary() : null;
+
     const details = [
       date ? `${spec.dateLabel?.replace(/ \(.*\)$/, '')}: ${formatLocalDate(date)}` : spec.dateHint ?? '',
+      planSummary
+        ? `Plano: ${planSummary.planName} (versão ${planSummary.versionNumber}), ${planSummary.cycleLabel}${planSummary.cycleAmountText ? `, ${planSummary.cycleAmountText} ${planSummary.cycleAmountUnit}` : ''}`
+        : '',
       reason ? `Motivo: ${reason}` : '',
     ]
       .filter(Boolean)
@@ -437,6 +563,7 @@ export class PlatformFirmsComponent implements OnInit {
         trialEndsOn: spec.dateField === 'trialEndsOn' && date ? date : null,
         accessUntil: spec.dateField === 'accessUntil' && date ? date : null,
         reason: reason || null,
+        ...(plan ? { plan } : {}),
       })
       .subscribe({
         next: (updated) => {
@@ -444,6 +571,10 @@ export class PlatformFirmsComponent implements OnInit {
           this.rows.update((rows) => rows.map((item) => (item.id === updated.id ? updated : item)));
           this.selected.set(updated);
           this.pendingAction.set(null);
+          if (plan) {
+            this.planReload.update((value) => value + 1);
+            this.prefill.set(null);
+          }
           this.loadEvents(updated.id);
           this.toastr.success(`${spec.label}: ${situationText(updated)}.`, updated.name);
           // A ação pode ter sido no próprio escritório do admin: atualiza a faixa.
@@ -452,6 +583,11 @@ export class PlatformFirmsComponent implements OnInit {
         error: (error: unknown) => {
           this.applying.set(false);
           const status = httpStatusOf(error);
+          if (plan && planForm && apiErrorCode(error)?.startsWith('error.platform.plan.assignment.')) {
+            // Erro do plano (acima do limite, versão nova, faixa...): o formulário marca o campo e mostra o texto.
+            planForm.showSubmitError(error);
+            return;
+          }
           this.actionError.set(
             apiErrorMessage(error) ??
               (status === 404

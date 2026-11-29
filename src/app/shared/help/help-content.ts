@@ -819,7 +819,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: 'Assinatura e planos do Taxify',
     group: 'Configuração',
     route: '/assinatura',
-    summary: 'Veja os planos do Taxify, simule o valor para o número de empresas e peça a contratação.',
+    summary: 'Veja o plano do seu escritório, compare os planos do Taxify, simule o valor para o número de empresas e peça a contratação ou a troca de plano.',
     sections: [
       {
         title: 'O que a tela mostra',
@@ -828,6 +828,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
           'Um card por plano disponível: limites, módulos incluídos, faixas de preço e o valor para o seu uso, mensal ou anual (quando o plano oferece anual).',
           '"Preço a definir" e "Preço provisório" aparecem como tal: o valor ainda não é final e a CS Hub confirma na contratação.',
           '"Como chegamos neste valor" abre a memória de cálculo: a faixa em que o número de empresas caiu e, no anual, o desconto.',
+        ],
+      },
+      {
+        title: 'Seu plano',
+        items: [
+          'Quando a CS Hub registra o plano do escritório, o bloco "Seu plano" aparece acima dos planos: plano, versão, ciclo (mensal ou anual), início, faixa de empresas contratada, limites com o uso ("12 de 30 empresas"; sem limite aparece "ilimitado") e os módulos incluídos.',
+          'O administrador vê também o valor do ciclo (no anual, "equivale a" é só o valor dividido por 12, como texto) e "Como chegamos neste valor", com a conta passo a passo. Os demais perfis veem o plano, o ciclo, a faixa, os limites e os módulos, sem valor.',
+          '"Preço provisório" quer dizer que o valor da versão ainda pode mudar; o seu plano continua na versão contratada até a CS Hub fazer a troca com você.',
+          '"Acima do limite": o escritório tem mais empresas ou usuários do que o plano permite. Nada é apagado nem inativado. Enquanto a CS Hub não ativar os limites, é só um aviso; depois, novos cadastros ficam bloqueados até o uso ficar abaixo do limite. Para sair do limite, inative empresas (elas não ocupam vaga) ou exclua usuários que não usa, ou peça a troca de plano.',
+          '"Faixa divergente": o número de empresas passou da faixa contratada. O valor continua o do contrato e a CS Hub ajusta a faixa.',
+          'Escritório liberado antes do registro do plano aparece como "Liberado pela CS Hub", sem plano e sem limite. A cobrança é feita pela CS Hub: não há pagamento nem fatura nesta tela.',
+          'No card do plano atual aparece "Seu plano"; o administrador pede a troca escolhendo outro plano e usando "Solicitar troca de plano".',
         ],
       },
       {
@@ -861,9 +873,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'Escritórios',
         items: [
-          'Lista com busca por nome ou CNPJ do escritório, filtro de situação e o filtro "Só liberados na migração e não revisados".',
+          'Lista com busca por nome ou CNPJ do escritório, filtro de situação, filtro "Plano" (todos, sem plano, com plano ou um plano do catálogo) e o filtro "Só liberados na migração e não revisados". Os filtros e a página ficam na URL; a coluna "Plano" mostra o plano e o ciclo, "Sem plano" ou o selo "Acima do limite".',
           '"Gerenciar" abre o escritório: situação de acesso, teste, dados de contato e o histórico de eventos.',
           'Ações: marcar como revisado, estender o teste, converter em teste, liberar (com prazo opcional), suspender (motivo obrigatório), reativar e cancelar a conta. Suspender e cancelar deixam o escritório em somente leitura e as capturas paradas; os dados não são apagados. Cada ação é registrada com quem fez e quando.',
+        ],
+      },
+      {
+        title: 'Plano do escritório',
+        items: [
+          'No Gerenciar, a seção "Plano" mostra o vínculo atual (plano, versão, ciclo, faixa, valor, limites com o uso, módulos, observação interna e a memória de cálculo) e o histórico de todos os vínculos, do mais novo para o mais antigo.',
+          '"Vincular plano" e "Trocar plano": escolha o plano (só os que o escritório poderia ver, com preço definido e a versão publicada vigente), o ciclo (anual só se a versão tem), a faixa (a calculada pelo uso ou uma acima; nunca abaixo), o início do contrato e uma observação interna sem CNPJ nem dado de empresa cliente. O valor é calculado pelo Taxify, nunca digitado, e aparece a cada mudança, com a memória de cálculo, o tipo da troca e se o valor sobe, desce ou fica igual. A troca pede o motivo.',
+          'O plano e os limites valem na hora em que o vínculo é gravado; o início é só a data comercial do contrato. Publicar uma versão nova do plano não muda nenhum vínculo: a troca de versão é feita escritório a escritório, escolhendo o plano de novo.',
+          'Escritório acima do limite do plano: o aviso mostra os números e o botão vira "Vincular mesmo assim". Nada é apagado nem inativado; só novos cadastros ficam bloqueados até o uso ficar abaixo do limite ou o plano mudar.',
+          'Se alguém publicou uma versão nova ou trocou o plano enquanto a tela estava aberta, o Taxify avisa, recarrega e cota de novo antes de gravar.',
+          '"Encerrar vínculo" (com motivo) deixa o escritório sem plano e sem limite, como antes do vínculo. Cancelar o escritório ou convertê-lo em teste também encerra o vínculo.',
+          'Escritório em teste ou bloqueado só ganha plano junto com "Liberar": ligue "Vincular plano agora" no diálogo. Suspenso, cancelado e o escritório isento (CS Hub) não têm plano.',
+          'Os limites do plano só bloqueiam o cadastro depois que a CS Hub ligar a chave de limites no ambiente; antes disso o Taxify só mostra o aviso. Os módulos do plano são só vitrine: nenhum módulo liga ou desliga funcionalidade.',
+          'Em "Pedidos de contratação", "Liberar com este plano" abre o Gerenciar do escritório com o plano e o ciclo do pedido preenchidos; ao gravar, o pedido é marcado como tratado.',
         ],
       },
       {

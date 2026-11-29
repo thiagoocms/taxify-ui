@@ -13,13 +13,22 @@ export type FirmAccessStatus =
 
 export type FirmBlockedReason = 'TRIAL_EXPIRED' | 'ACCESS_EXPIRED' | 'NON_PAYMENT' | 'MANUAL';
 
-/** Uso × limite do teste grátis; nulo fora do teste (sem limite). */
+/** De onde vem o limite: o do teste grátis ou o do plano vinculado (VP-RN-09). */
+export type PlanLimitSource = 'TRIAL' | 'PLAN';
+
+/**
+ * Uso × limite; nulo quando o escritório não tem limite (isento, liberado sem plano). Máximo nulo = ilimitado.
+ * `limitSource` ausente (backend antigo) vale como teste; `limitsEnforced` ausente vale como desligado.
+ */
 export interface FirmPlanLimitsDTO {
   planName: string;
-  maxCompanies: number;
+  maxCompanies: number | null;
   companiesInUse: number;
-  maxUsers: number;
+  maxUsers: number | null;
   usersInUse: number;
+  limitSource?: PlanLimitSource;
+  /** Chave `TAXIFY_PLAN_LIMITS_ENFORCED`: só vale para `limitSource = PLAN`. Desligada, o limite é só aviso. */
+  limitsEnforced?: boolean;
 }
 
 export interface FirmAccessDTO {
@@ -38,6 +47,8 @@ export interface FirmAccessDTO {
   sefazRetentionDays: number;
   limits: FirmPlanLimitsDTO | null;
   platformAdmin: boolean;
+  /** `TAXIFY_PLAN_LIMITS_ENFORCED`, sempre presente (com ou sem vínculo). */
+  planLimitsEnforced?: boolean;
   /**
    * Painel da captura da plataforma ligado no ambiente e usuário admin da plataforma
    * (`TAXIFY_CAPTURE_PANEL_PLATFORM_ENABLED`): mostra o item "Captura (plataforma)" no menu.

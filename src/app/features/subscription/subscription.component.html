@@ -19,6 +19,20 @@
       </dl>
     </section>
 
+    <!-- Seu plano: o vínculo registrado pela CS Hub (sem cobrança aqui). -->
+    @if (currentPlanView(); as plan) {
+      <section class="current-plan" aria-labelledby="current-plan-title">
+        <h2 id="current-plan-title">Seu plano</h2>
+        <app-plan-summary [view]="plan"></app-plan-summary>
+        <p class="muted">A cobrança é feita pela CS Hub. Dúvidas sobre valores: fale com a CS Hub.</p>
+      </section>
+    } @else if (releasedWithoutPlan()) {
+      <div class="notice info" role="note">
+        <fa-icon [icon]="chatIcon" aria-hidden="true"></fa-icon>
+        <span><strong>Liberado pela CS Hub.</strong> Seu escritório ainda não tem um plano registrado e não tem limite de empresas e usuários.</span>
+      </div>
+    }
+
     @if (view(); as v) {
       @if (v.blockedText) {
         <div class="notice" role="note">
@@ -122,7 +136,7 @@
         }
         <div class="actions">
           @if (summary()) {
-            <app-button [label]="requesting() ? 'Enviando...' : 'Quero contratar'" [disabled]="requesting()" (onClick)="request(true)"></app-button>
+            <app-button [label]="requesting() ? 'Enviando...' : requestLabel()" [disabled]="requesting()" (onClick)="request(true)"></app-button>
             <app-button label="Limpar escolha" variant="text" severity="secondary" (onClick)="clearChoice()"></app-button>
           } @else {
             <app-button label="Quero conversar com a CS Hub" variant="outlined" [disabled]="requesting()" (onClick)="request(false)"></app-button>

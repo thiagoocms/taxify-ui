@@ -76,7 +76,8 @@ export type ReadFailureReason =
   | 'DOCUMENT_WITHOUT_DATE'
   | 'NFSE_UNPARSED'
   | 'INGESTION_REJECTED'
-  | 'STORE_SKIPPED';
+  | 'STORE_SKIPPED'
+  | 'NOT_DELIVERED';
 
 export type ReadFailureStatus = 'PENDING' | 'RESOLVED' | 'STILL_FAILING' | 'IGNORED_TYPE' | 'EXPIRED';
 
@@ -189,6 +190,13 @@ export const READ_FAILURE_REASON_LABELS: Record<ReadFailureReason, string> = {
   NFSE_UNPARSED: 'NFS-e que o leitor não conseguiu ler',
   INGESTION_REJECTED: 'Recusado na gravação',
   STORE_SKIPPED: 'Pulado ao gravar o lote',
+  NOT_DELIVERED: 'Não entregue pelo SIEG (em reconsulta)',
+};
+
+/** Explicação de motivos que pedem uma (tooltip e texto de apoio na lista). */
+export const READ_FAILURE_REASON_HINTS: Partial<Record<ReadFailureReason, string>> = {
+  NOT_DELIVERED:
+    'O SIEG não entregou este NSU; o Taxify tenta de novo automaticamente (5, 10, 20 min… até 12 h). Se não aparecer, o fluxo marca buraco não recuperado.',
 };
 
 export const READ_FAILURE_STATUS_LABELS: Record<ReadFailureStatus, string> = {

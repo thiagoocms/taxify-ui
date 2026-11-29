@@ -18,6 +18,8 @@ import {
 } from '../../core/models/plan-catalog.model';
 import { TaxifyBillingService } from '../../core/services/taxify-billing.service';
 import { Button } from '../../shared/components/button/button';
+import { PlanSummaryComponent } from '../../shared/components/plan-summary/plan-summary';
+import { summaryFromCurrentPlan } from '../../shared/utils/firm-plan-view';
 import { CSHUB_WHATSAPP_URL } from '../../shared/components/auth-side-panel/auth-links';
 import { InputComponent } from '../../shared/components/input/input';
 import { LoaderComponent } from '../../shared/components/loader/loader';
@@ -43,7 +45,7 @@ const MAX_SIMULATION = 100000;
 @Component({
   selector: 'app-subscription',
   standalone: true,
-  imports: [ReactiveFormsModule, FaIconComponent, Button, InputComponent, LoaderComponent, Page, PlanCardComponent],
+  imports: [ReactiveFormsModule, FaIconComponent, Button, InputComponent, LoaderComponent, Page, PlanCardComponent, PlanSummaryComponent],
   templateUrl: './subscription.component.html',
   styleUrl: './subscription.component.scss',
 })
@@ -79,6 +81,18 @@ export class SubscriptionComponent implements OnInit {
     const billing = this.billing();
     return billing ? contractView(billing) : null;
   });
+
+  /** "Seu plano" (VP-RN-15): vem do vínculo; valor e memória chegam nulos para quem não é ADMIN. */
+  readonly currentPlanView = computed(() => {
+    const current = this.billing()?.currentPlan;
+    return current ? summaryFromCurrentPlan(current) : null;
+  });
+  /** Liberado antes do vínculo: sem plano registrado e sem limite (VP-RN-13). */
+  readonly releasedWithoutPlan = computed(() => {
+    const billing = this.billing();
+    return !!billing && billing.firmStatus === 'ACTIVE' && !billing.currentPlan;
+  });
+  readonly requestLabel = computed(() => (this.billing()?.currentPlan ? 'Solicitar troca de plano' : 'Quero contratar'));
 
   readonly plans = computed(() => this.showcase()?.plans ?? []);
   readonly anyAnnual = computed(() => this.plans().some((plan) => plan.annualEnabled));

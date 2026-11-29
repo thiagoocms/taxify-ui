@@ -9,6 +9,7 @@ import { map, Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../../core/models/api-error.model';
 import {
   OPEN_READ_FAILURE_STATUSES,
+  READ_FAILURE_REASON_HINTS,
   READ_FAILURE_REASON_LABELS,
   READ_FAILURE_STATUS_ICONS,
   READ_FAILURE_STATUS_LABELS,
@@ -87,6 +88,7 @@ export class NsuReadFailuresComponent implements OnInit {
   ];
 
   readonly reasonLabels: Partial<Record<string, string>> = READ_FAILURE_REASON_LABELS;
+  readonly reasonHints: Partial<Record<string, string>> = READ_FAILURE_REASON_HINTS;
   readonly statusLabels: Partial<Record<string, string>> = READ_FAILURE_STATUS_LABELS;
   readonly statusTones: Record<string, string> = READ_FAILURE_STATUS_TONES;
   readonly statusIcons: Record<string, string> = READ_FAILURE_STATUS_ICONS;

@@ -42,6 +42,21 @@ describe('FirmAccessService', () => {
     expect(service.userLimitReached()).toBeFalse();
   });
 
+  it('máximo nulo é ilimitado e o limite do plano só bloqueia com a chave ligada', () => {
+    const plan = (over: object) => ({ ...ACCESS, status: 'ACTIVE' as const, limits: { planName: 'Fixo Maior', maxCompanies: 30, companiesInUse: 34, maxUsers: null, usersInUse: 9, limitSource: 'PLAN' as const, limitsEnforced: false, ...over } });
+    service.reload();
+    controller.expectOne(url).flush(plan({}));
+    expect(service.companyLimitReached()).toBeFalse(); // chave desligada: só aviso
+    expect(service.userLimitReached()).toBeFalse(); // usuários ilimitados (null)
+    service.reload();
+    controller.expectOne(url).flush(plan({ limitsEnforced: true }));
+    expect(service.companyLimitReached()).toBeTrue();
+    expect(service.userLimitReached()).toBeFalse();
+    service.reload();
+    controller.expectOne(url).flush(plan({ maxCompanies: null, limitsEnforced: true }));
+    expect(service.companyLimitReached()).toBeFalse(); // null >= n não pode bloquear
+  });
+
   it('resposta que chega depois do clear() (logout) não regrava o estado do usuário anterior', () => {
     service.reload();
     const pending = controller.expectOne(url);

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { apiErrorCode, httpStatusOf, planLimitMessage, planLimitSentence, planNameInSentence, withJsonErrorBody } from './api-error.model';
+import { apiErrorCode, httpStatusOf, planLimitMessage, planLimitSentence, planLimitTitle, planNameInSentence, withJsonErrorBody } from './api-error.model';
 
 describe('api-error.model (texto do limite do teste)', () => {
   it('nome do plano no meio da frase começa com minúscula', () => {
@@ -21,6 +21,20 @@ describe('api-error.model (texto do limite do teste)', () => {
       'O teste grátis permite 2 usuários',
     );
     expect(planLimitMessage({ message: 'Texto da API.' })).toBe('Texto da API.');
+  });
+
+  it('limitSource PLAN: frase própria do plano; TRIAL e ausente mantêm a do teste', () => {
+    expect(planLimitSentence('COMPANY', 'Fixo Maior', 30, 34, 'PLAN')).toBe(
+      'O plano Fixo Maior permite 30 empresas e o escritório tem 34 em uso. Inative as que não usa ou peça a troca de plano em Assinatura.',
+    );
+    expect(planLimitSentence('USER', 'Fixo Teste', 2, 3, 'PLAN')).toBe(
+      'O plano Fixo Teste permite 2 usuários e o escritório tem 3 em uso. Exclua os que não usa ou peça a troca de plano em Assinatura.',
+    );
+    expect(planLimitMessage({ code: 'error.plan.limit.companies', limit: 30, inUse: 34, planName: 'Fixo Maior', limitSource: 'PLAN' })).toContain('O plano Fixo Maior');
+    expect(planLimitMessage({ code: 'error.plan.limit.companies', limit: 5, inUse: 5, planName: 'Teste grátis', limitSource: 'TRIAL' })).toContain('O teste grátis');
+    expect(planLimitTitle('PLAN')).toBe('Limite do plano');
+    expect(planLimitTitle('TRIAL')).toBe('Limite do teste grátis');
+    expect(planLimitTitle(undefined)).toBe('Limite do teste grátis');
   });
 });
 

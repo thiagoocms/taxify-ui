@@ -1,4 +1,5 @@
 import { FirmAccessStatus, FirmBlockedReason } from './firm-access.model';
+import { FirmPlanDTO, FirmPlanRowDTO, PlanAssignmentRequestDTO } from './firm-plan.model';
 
 /** Console da plataforma (spec 2026-11-26 taxify-saas, F1-RN-14 e F1-RN-15). Só admin da plataforma. */
 
@@ -30,12 +31,18 @@ export interface PlatformFirmRowDTO {
   contactPhone: string | null;
   billingEmail: string | null;
   admins: PlatformFirmAdminDTO[];
+  /** Vínculo atual (VP-RN-16); nulo = "Sem plano". */
+  currentPlan?: FirmPlanRowDTO | null;
+  /** Só na resposta de `release` com `plan`: o `GET …/plan` já atualizado. */
+  plan?: FirmPlanDTO | null;
 }
 
 export interface PlatformFirmFilterDTO {
   status?: FirmAccessStatus | '';
   unreviewed?: boolean;
   q?: string;
+  /** `NONE` (sem plano), `ANY` (com plano) ou o id de um plano. */
+  plan?: string;
 }
 
 export type PlatformAccessAction =
@@ -51,6 +58,8 @@ export interface PlatformAccessActionRequestDTO {
   trialEndsOn?: string | null;
   accessUntil?: string | null;
   reason?: string | null;
+  /** Só no `release`: libera e vincula o plano na mesma transação. */
+  plan?: PlanAssignmentRequestDTO | null;
 }
 
 /**
@@ -88,4 +97,7 @@ export const PLATFORM_EVENT_LABELS: Record<string, string> = {
   BLOCKED: 'Bloqueado',
   CANCELED: 'Cancelado',
   CONTACT_UPDATED: 'Dados do escritório alterados',
+  PLAN_ASSIGNED: 'Plano vinculado',
+  PLAN_CHANGED: 'Plano trocado',
+  PLAN_ENDED: 'Vínculo de plano encerrado',
 };

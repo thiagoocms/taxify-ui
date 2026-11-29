@@ -6,10 +6,11 @@
       </div>
     </div>
 
-    @if (userLimitMessage()) {
+    @if (userLimitNotice(); as notice) {
       <div class="notice" role="status">
         <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
-        <span><strong>Limite do teste atingido.</strong> {{ userLimitMessage() }}</span>
+        <span><strong>{{ notice.title }}</strong> {{ notice.text }}
+          <a routerLink="/assinatura">Ver planos</a></span>
       </div>
     }
 

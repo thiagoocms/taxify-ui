@@ -60,6 +60,7 @@ describe('PlatformFirmsComponent (dados do escritório)', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     controller.expectOne((req) => req.url === base).flush({ content: [ROW], totalPages: 1, totalElements: 1 });
+    controller.expectOne((req) => req.url === `${environment.apiUrl}/platform/plans`).flush([]);
     component.open(ROW);
     controller.expectOne(`${base}/f1/events`).flush([]);
     component.openContact();
@@ -69,7 +70,18 @@ describe('PlatformFirmsComponent (dados do escritório)', () => {
     });
   });
 
-  afterEach(() => controller.verify());
+  /** A seção "Plano" do modal pede o plano e o histórico do escritório: respostas vazias, fora do foco destes testes. */
+  function flushPlanSection(): void {
+    controller.match((req) => /\/f1\/plan(\/history)?$/.test(req.url)).forEach((req) =>
+      req.flush(req.request.url.endsWith('/history') ? { content: [], totalPages: 0 } : { current: null, usage: { companiesInUse: 0, usersInUse: 0 }, overLimit: { companies: false, users: false }, tierMismatch: null, assignable: true, notAssignableReason: null, limitsEnforced: false }),
+    );
+  }
+
+  afterEach(() => {
+    flushPlanSection();
+    flushPlanSection(); // o histórico só é pedido depois que o plano chega
+    controller.verify();
+  });
 
   it('envia só os campos alterados, em dígitos, depois da confirmação', async () => {
     component.contactForm.patchValue({ documentNumber: '11.222.333/0001-81', billingEmail: 'financeiro@example.test' });
@@ -116,7 +128,8 @@ describe('PlatformFirmsComponent (dados do escritório)', () => {
     expect(text).toContain('Escritório Fictício');
     expect(text).toContain('Liberado sem prazo');
     expect(text).toContain('Não revisado (migração)');
-    expect(text).toContain('3 / 0');
+    expect(text).toContain('3 empresas em uso');
+    expect(text).toContain('0 inativas · 2 usuários');
     expect(table.querySelector('.state-badge.ok')?.textContent?.trim()).toBe('Liberado sem prazo');
     expect(table.querySelector('button[aria-label="Gerenciar"]')).not.toBeNull();
   });

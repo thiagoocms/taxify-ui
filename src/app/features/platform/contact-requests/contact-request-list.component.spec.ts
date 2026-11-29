@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { faCircleQuestion } from '@fortawesome/free-solid-svg-icons';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { Page } from '../../../core/models/page.model';
@@ -12,7 +12,7 @@ import { ContactRequestListComponent } from './contact-request-list.component';
 
 function row(over: Partial<PlatformContactRequestDTO> = {}): PlatformContactRequestDTO {
   return {
-    id: 'r1', firmId: 'f1', firmName: 'Contabilidade Exemplo', planName: 'Essencial', cycle: 'ANNUAL', firmStatus: 'BLOCKED', requestedBy: 'Maria',
+    id: 'r1', firmId: 'f1', firmName: 'Contabilidade Exemplo', planId: 'p1', planVersionId: 'v1', planVersionNumber: 1, quotedAmount: 1080, planName: 'Essencial', cycle: 'ANNUAL', firmStatus: 'BLOCKED', requestedBy: 'Maria',
     createdAt: '2026-11-28T14:20:00-03:00', status: 'OPEN', handledBy: null, handledAt: null, note: null, ...over,
   };
 }
@@ -59,6 +59,18 @@ describe('ContactRequestListComponent', () => {
     expect(out).toContain('Essencial');
     expect(out).toContain('Anual');
     expect(out).toContain('Aberto');
+  });
+
+  it('"Liberar com este plano" leva o pedido para o Gerenciar do escritório; pedido sem plano não tem o botão', () => {
+    service.list.and.returnValue(of(page([row(), row({ id: 'r2', planId: null, planVersionId: null, planVersionNumber: null, quotedAmount: null, planName: null, cycle: null })])));
+    const { el } = render();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const buttons = [...el.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Liberar com este plano');
+    expect(buttons.length).toBe(1);
+    buttons[0].click();
+    expect(navigate).toHaveBeenCalledWith(['/plataforma/escritorios'], {
+      queryParams: { busca: 'Contabilidade Exemplo', abrir: 'f1', pedido: 'r1', planoPedido: 'p1', versaoPedidoId: 'v1', versaoPedido: '1', valorPedido: '1080', cicloPedido: 'ANNUAL' },
+    });
   });
 
   it('restaura filtro e página pela URL', () => {

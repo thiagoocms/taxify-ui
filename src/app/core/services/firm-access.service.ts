@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { catchError, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { limitBlocks } from '../../shared/utils/plan-limit';
 import { FirmAccessDTO } from '../models/firm-access.model';
 
 /**
@@ -32,16 +33,13 @@ export class FirmAccessService {
   /** Item "Captura (plataforma)" do menu: a flag vem sempre do backend. */
   readonly capturePanelPlatformEnabled = computed(() => this.state()?.capturePanelPlatformEnabled === true);
   readonly limits = computed(() => this.state()?.limits ?? null);
-  /** "Nova empresa" desabilitado: o teste já tem todas as empresas permitidas. */
-  readonly companyLimitReached = computed(() => {
-    const limits = this.limits();
-    return !!limits && limits.companiesInUse >= limits.maxCompanies;
-  });
-  /** "Novo usuário" desabilitado: o teste já tem todos os usuários permitidos (o ADMIN conta). */
-  readonly userLimitReached = computed(() => {
-    const limits = this.limits();
-    return !!limits && limits.usersInUse >= limits.maxUsers;
-  });
+  /**
+   * "Nova empresa" desabilitado: limite atingido no teste, ou no plano com a chave `TAXIFY_PLAN_LIMITS_ENFORCED`
+   * ligada. Máximo nulo = ilimitado (nunca bloqueia); com a chave desligada o limite do plano é só aviso.
+   */
+  readonly companyLimitReached = computed(() => limitBlocks(this.limits(), 'COMPANY'));
+  /** "Novo usuário" desabilitado, pelas mesmas regras (o ADMIN conta como usuário). */
+  readonly userLimitReached = computed(() => limitBlocks(this.limits(), 'USER'));
 
   /** Busca de novo (as chamadas simultâneas compartilham a mesma requisição). Erro mantém o estado anterior. */
   refresh(): Observable<FirmAccessDTO | null> {
