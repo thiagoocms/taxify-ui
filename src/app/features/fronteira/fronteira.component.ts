@@ -29,7 +29,8 @@ import {
 import { AuthService } from '../../core/services/auth.service';
 import { FirmAccessService } from '../../core/services/firm-access.service';
 import { CompanyService } from '../../core/services/company.service';
-import { CurrentCompanyService } from '../../core/services/current-company.service';
+import { WorkContextService } from '../../core/services/work-context.service';
+import { ContextNoticeComponent } from '../../shared/components/context-notice/context-notice.component';
 import { FronteiraService } from '../../core/services/fronteira.service';
 import { Button } from '../../shared/components/button/button';
 import { ChipsInput } from '../../shared/components/chips-input/chips-input';
@@ -97,14 +98,14 @@ import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-fronteira',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent],
   templateUrl: './fronteira.component.html',
   styleUrl: './fronteira.component.scss',
 })
 export class FronteiraComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
-  private readonly currentCompany = inject(CurrentCompanyService);
+  private readonly workContext = inject(WorkContextService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fronteiraService = inject(FronteiraService);
   private readonly efisco = inject(EfiscoService);
@@ -151,6 +152,10 @@ export class FronteiraComponent implements OnInit {
   private reportSub?: Subscription;
   readonly companyId = signal<string | null>(null);
   readonly report = signal<FronteiraReportDTO | null>(null);
+  /** Aviso de que o mês do contexto não vale aqui (sem extrato ou período que cruza meses, CTX-RN-15 e 17). */
+  readonly contextNotice = signal<string | null>(null);
+  /** A próxima resposta de `load(null)` (empresa recém-aberta) aplica o mês do contexto. */
+  private applyContextMonth = false;
   readonly loading = signal(false);
   readonly filter = signal<LineFilter>(null);
   readonly view = signal<'conferencia' | 'regras'>('conferencia');
@@ -351,6 +356,8 @@ export class FronteiraComponent implements OnInit {
         this.companyId.set(id);
         this.report.set(null);
         this.filter.set(null);
+        this.contextNotice.set(null);
+        this.applyContextMonth = true;
         this.load(null);
         if (this.view() === 'regras') {
           this.loadRules();
@@ -358,7 +365,7 @@ export class FronteiraComponent implements OnInit {
       }
     });
     // Só traz a empresa em uso se ela for de PE (ou sem UF no cadastro).
-    this.currentCompany.bind(this.form.controls.company, this.destroyRef, (company) => !company.uf || company.uf.toUpperCase() === "PE");
+    this.workContext.bind(this.form.controls.company, this.destroyRef, (company) => !company.uf || company.uf.toUpperCase() === "PE");
   }
 
   /** Escreve `cfops` na URL sem criar entrada no histórico, preservando os outros parâmetros (CF-RN-30/31). */
@@ -380,9 +387,33 @@ export class FronteiraComponent implements OnInit {
       next: (report) => {
         this.report.set(report);
         this.loading.set(false);
+        if (this.applyContextMonth && periodo === null) {
+          this.applyContextMonth = false;
+          this.showContextMonth(report);
+        }
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /**
+   * O extrato abre no último importado; se o contexto pede um mês que tem extrato, carrega esse. Sem extrato do mês,
+   * ou período que não converte em um mês, fica no último com o aviso. O contexto não muda (CTX-RN-17).
+   */
+  private showContextMonth(report: FronteiraReportDTO): void {
+    if (!report.periodo) {
+      return;
+    }
+    const { month, notice } = this.workContext.monthFor(report.periodo);
+    this.contextNotice.set(notice);
+    if (notice || month === report.periodo) {
+      return;
+    }
+    if (report.periodos.some((p) => p.periodo === month)) {
+      this.load(month);
+    } else {
+      this.contextNotice.set(`Sem extrato de ${monthLabel(month)} para esta empresa. Mostrando ${monthLabel(report.periodo)}.`);
+    }
   }
 
   /** "Relatório PDF" / "Exportar CSV": o relatório do mês para guardar e mandar ao cliente. */
@@ -509,6 +540,8 @@ export class FronteiraComponent implements OnInit {
 
   selectPeriod(periodo: string): void {
     if (periodo) {
+      this.contextNotice.set(null);
+      this.workContext.rememberPeriod({ kind: 'month', month: periodo });
       this.filter.set(null);
       this.load(periodo);
     }

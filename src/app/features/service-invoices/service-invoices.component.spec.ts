@@ -5,12 +5,12 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CompanyDTO } from '../../core/models/company.model';
 import { ServiceInvoiceSummaryDTO } from '../../core/models/service-invoice.model';
 import { AuthService } from '../../core/services/auth.service';
-import { CurrentCompanyService } from '../../core/services/current-company.service';
+import { WorkContextService } from '../../core/services/work-context.service';
 import { ServiceInvoicesComponent } from './service-invoices.component';
 
 const base = `${environment.apiUrl}/notas-servico`;
@@ -39,12 +39,12 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error', 'info']) },
-        { provide: AuthService, useValue: { can: () => true, isAdmin: true, isAuthenticated: () => true } },
+        { provide: AuthService, useValue: { can: () => true, isAdmin: true, isAuthenticated: () => true, userId: () => 'u1', tenantId: () => 't1', sessionReset$: EMPTY } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);
-    if (remembered) TestBed.inject(CurrentCompanyService).remember(remembered);
+    if (remembered) TestBed.inject(WorkContextService).remember(remembered);
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     controller = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ServiceInvoicesComponent);

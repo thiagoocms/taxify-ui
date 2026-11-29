@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
 import { debounceTime, distinctUntilChanged, map, Observable, Subscription } from 'rxjs';
@@ -16,7 +16,9 @@ import {
 } from '../../core/models/service-invoice.model';
 import { AuthService } from '../../core/services/auth.service';
 import { CompanyService } from '../../core/services/company.service';
-import { CurrentCompanyService } from '../../core/services/current-company.service';
+import { WorkContextService } from '../../core/services/work-context.service';
+import { WorkPeriod } from '../../core/models/work-context.model';
+import { periodFromInterval, periodFromParams } from '../../shared/utils/work-period';
 import { ServiceInvoiceService } from '../../core/services/service-invoice.service';
 import { Button } from '../../shared/components/button/button';
 import { InputComponent } from '../../shared/components/input/input';
@@ -29,7 +31,7 @@ import { Table, TableColumn, TableConfig } from '../../shared/components/table/t
 import { formatDocument } from '../../shared/utils/document-mask';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { formatCurrency } from '../../shared/utils/format';
-import { DateRange, PeriodKey } from '../../shared/utils/period-filter';
+import { customRangeError, DateRange, PeriodKey } from '../../shared/utils/period-filter';
 import {
   EMPTY_SERVICE_INVOICE_FILTER,
   hasServiceRefinement,
@@ -63,7 +65,7 @@ import {
 })
 export class ServiceInvoicesComponent implements OnInit {
   private readonly companyService = inject(CompanyService);
-  private readonly currentCompany = inject(CurrentCompanyService);
+  private readonly workContext = inject(WorkContextService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly service = inject(ServiceInvoiceService);
   private readonly toastr = inject(ToastrService);
@@ -145,12 +147,12 @@ export class ServiceInvoicesComponent implements OnInit {
   ngOnInit(): void {
     // A URL manda: cada mudança dela (filtro, página, voltar do navegador, link colado) busca de novo.
     this.route.queryParamMap
-      .pipe(map(serviceFilterFromParams), takeUntilDestroyed(this.destroyRef))
-      .subscribe((filter) => this.onUrlFilter(filter));
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.onUrlFilter(serviceFilterFromParams(params), params));
 
     this.companyControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((company) => {
       if (company && typeof company === 'object' && company.id && company.id !== this.filter().companyId) {
-        this.currentCompany.remember(company);
+        this.workContext.remember(company);
         this.navigate({ companyId: company.id });
       }
     });
@@ -162,12 +164,26 @@ export class ServiceInvoicesComponent implements OnInit {
       .subscribe((participant) => this.navigate({ participant }));
   }
 
-  private onUrlFilter(filter: ServiceInvoiceListFilter): void {
+  /** Período do link com empresa, gravado só depois que a empresa for aceita. */
+  private linkedPeriod: WorkPeriod | null = null;
+
+  private onUrlFilter(filter: ServiceInvoiceListFilter, params: ParamMap): void {
     const first = !this.urlApplied;
-    if (!filter.companyId && this.currentCompany.company()) {
-      // Sem empresa na URL: usa a última escolhida (a URL passa a mandar).
-      this.navigate({ companyId: this.currentCompany.company()!.id ?? null }, filter);
-      return;
+    if (first) {
+      // A URL vence (CTX-RN-10): o período do link passa a ser o contexto; sem ele, vale o do contexto.
+      const urlPeriod = periodFromParams((name) => params.get(name));
+      if (params.has('empresa')) {
+        // Link com empresa: período e empresa só viram contexto se o servidor aceitar a empresa (CTX-RN-11).
+        this.linkedPeriod = urlPeriod;
+      } else {
+        this.workContext.rememberPeriod(urlPeriod);
+      }
+      const change = this.contextChange(filter, !params.has('periodo'));
+      if (Object.keys(change).length) {
+        // Sem empresa/período na URL: usa os do contexto (a URL passa a mandar).
+        this.navigate(change, filter);
+        return;
+      }
     }
     if (!first && sameServiceFilter(filter, this.filter())) {
       return;
@@ -180,6 +196,25 @@ export class ServiceInvoicesComponent implements OnInit {
     }
   }
 
+  /** O que o contexto muda no filtro vazio da URL: a empresa e o período (CTX-RN-16). */
+  private contextChange(filter: ServiceInvoiceListFilter, periodUnspecified: boolean): Partial<ServiceInvoiceListFilter> {
+    const change: Partial<ServiceInvoiceListFilter> = {};
+    const company = this.workContext.company();
+    if (!filter.companyId && company?.id) {
+      change.companyId = company.id;
+    }
+    const period = periodUnspecified ? this.workContext.rangeFor({ allowAll: true })?.period : undefined;
+    if (period) {
+      const custom = period.key === 'custom';
+      if (period.key !== filter.period || (custom && (period.from !== filter.from || period.to !== filter.to))) {
+        change.period = period.key;
+        change.from = custom ? period.from : '';
+        change.to = custom ? period.to : '';
+      }
+    }
+    return change;
+  }
+
   private syncControls(filter: ServiceInvoiceListFilter): void {
     const options = { emitEvent: false };
     // Não regrava o texto que o usuário está digitando ("Acme " vira "Acme" no filtro, mas o campo fica como está).
@@ -189,12 +224,18 @@ export class ServiceInvoicesComponent implements OnInit {
     if (!filter.companyId) {
       this.companyControl.setValue(null, options);
     } else if (current?.id !== filter.companyId) {
-      const remembered = this.currentCompany.company();
+      const remembered = this.workContext.company();
       if (remembered?.id === filter.companyId) {
         this.companyControl.setValue(remembered, options);
+        this.workContext.remember(remembered);
+        this.workContext.rememberPeriod(this.linkedPeriod);
       } else {
-        this.companyService.getById(filter.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: (company) => this.companyControl.setValue(company, options),
+        this.companyService.getById(filter.companyId, true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: (company) => {
+            this.companyControl.setValue(company, options);
+            this.workContext.remember(company);
+            this.workContext.rememberPeriod(this.linkedPeriod);
+          },
           error: () => undefined,
         });
       }
@@ -214,11 +255,15 @@ export class ServiceInvoicesComponent implements OnInit {
       const range = this.range();
       this.navigate({ period: 'custom', from: range.inicio, to: range.fim });
     } else {
+      this.workContext.rememberPeriod(periodFromInterval(key, '', ''));
       this.navigate({ period: key, from: '', to: '' });
     }
   }
 
   applyCustomPeriod(range: DateRange): void {
+    if (!customRangeError(range)) {
+      this.workContext.rememberPeriod(periodFromInterval('custom', range.inicio, range.fim));
+    }
     this.navigate({ period: 'custom', from: range.inicio, to: range.fim });
   }
 

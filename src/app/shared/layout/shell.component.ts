@@ -1,7 +1,8 @@
-import { afterNextRender, Component, computed, DestroyRef, HostListener, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, HostListener, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { WorkContextService } from '../../core/services/work-context.service';
 import { FirmAccessService } from '../../core/services/firm-access.service';
 import { ReformFeaturesService } from '../../core/services/reform-features.service';
 import { TermsAcceptanceService } from '../../core/services/terms-acceptance.service';
@@ -27,6 +28,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly reformFeatures = inject(ReformFeaturesService);
   private readonly terms = inject(TermsAcceptanceService);
   private readonly router = inject(Router);
+  private readonly workContext = inject(WorkContextService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly injector = inject(Injector);
@@ -35,6 +37,9 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly drawerQuery = window.matchMedia(DRAWER_QUERY);
 
   readonly sidebarOpen = signal(false);
+  private readonly mainContent = viewChild<ElementRef<HTMLElement>>('mainContent');
+  /** Texto da região `aria-live` ("Contexto limpo"). */
+  readonly announcement = signal('');
   /** Abaixo de 768 px o menu é gaveta; acima, fica fixo na página. */
   private readonly drawerMode = signal(this.drawerQuery.matches);
   /** Gaveta recolhida: fora da tela, então fora do foco e do leitor de tela (MENU-RN-12). */
@@ -48,6 +53,8 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.firmAccess.reload();
     // Recursos da Reforma ligados no ambiente (menu "Reforma Tributária").
     this.reformFeatures.reload();
+    // Uma conferência por carga da página de que a empresa do contexto ainda é acessível (CTX-RN-19).
+    this.workContext.revalidate();
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -61,6 +68,14 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.firmAccess.clear();
     this.reformFeatures.clear();
     this.terms.clear();
+  }
+
+  /** "Limpar" do cabeçalho: o foco vai para o conteúdo e o leitor de tela anuncia (CTX-RN-23). */
+  onContextCleared(): void {
+    this.mainContent()?.nativeElement.focus();
+    this.announcement.set('');
+    setTimeout(() => this.announcement.set('Contexto limpo'));
+    setTimeout(() => this.announcement.set(''), 4000);
   }
 
   toggleSidebar(): void {

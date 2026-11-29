@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged, map, Observable, Subscription } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { CompanyDTO } from '../../../core/models/company.model';
@@ -15,7 +15,10 @@ import {
 } from '../../../core/models/transport-document.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CompanyService } from '../../../core/services/company.service';
-import { CurrentCompanyService } from '../../../core/services/current-company.service';
+import { WorkContextService } from '../../../core/services/work-context.service';
+import { ContextNoticeComponent } from '../../../shared/components/context-notice/context-notice.component';
+import { WorkPeriod } from '../../../core/models/work-context.model';
+import { periodFromInterval, periodFromParams } from '../../../shared/utils/work-period';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
 import { TransportDocumentService } from '../../../core/services/transport-document.service';
 import { Button } from '../../../shared/components/button/button';
@@ -39,6 +42,7 @@ import {
   EMPTY_CTE_FILTER,
   hasCteRefinement,
   nfeKeyError,
+  CTE_MAX_DAYS,
   periodError,
   periodRange,
   sameCteFilter,
@@ -62,7 +66,7 @@ import {
 @Component({
   selector: 'app-cte-list',
   standalone: true,
-  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, Page, Pagination, Table, XmlImportModalComponent],
+  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, Page, Pagination, Table, XmlImportModalComponent, ContextNoticeComponent],
   templateUrl: './cte-list.component.html',
   styleUrl: './cte-list.component.scss',
 })
@@ -70,7 +74,7 @@ export class CteListComponent implements OnInit {
   private readonly service = inject(TransportDocumentService);
   private readonly fiscalXml = inject(FiscalXmlService);
   private readonly companyService = inject(CompanyService);
-  private readonly currentCompany = inject(CurrentCompanyService);
+  private readonly workContext = inject(WorkContextService);
   private readonly auth = inject(AuthService);
   private readonly toastr = inject(ToastrService);
   private readonly route = inject(ActivatedRoute);
@@ -102,6 +106,8 @@ export class CteListComponent implements OnInit {
   readonly loaded = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly importOpen = signal(false);
+  /** Aviso de que o período do contexto não vale no CT-e (CTX-RN-16). */
+  readonly periodNotice = signal<string | null>(null);
   private listSub: Subscription | null = null;
 
   readonly range = computed(() => periodRange(this.filter()));
@@ -169,12 +175,12 @@ export class CteListComponent implements OnInit {
   ngOnInit(): void {
     // A URL manda: cada mudança dela (filtro, página, voltar do navegador, link colado) busca de novo.
     this.route.queryParamMap
-      .pipe(map(cteFilterFromParams), takeUntilDestroyed(this.destroyRef))
-      .subscribe((filter) => this.onUrlFilter(filter));
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.onUrlFilter(cteFilterFromParams(params), params));
 
     this.companyControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((company) => {
       if (company && typeof company === 'object' && company.id && company.id !== this.filter().companyId) {
-        this.currentCompany.remember(company);
+        this.workContext.remember(company);
         this.navigate({ companyId: company.id });
       }
     });
@@ -192,12 +198,26 @@ export class CteListComponent implements OnInit {
     this.sortControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((sort) => this.navigate({ sort }));
   }
 
-  private onUrlFilter(filter: CteListFilter): void {
+  /** Período do link com empresa, gravado só depois que a empresa for aceita. */
+  private linkedPeriod: WorkPeriod | null = null;
+
+  private onUrlFilter(filter: CteListFilter, params: ParamMap): void {
     const first = !this.loaded() && !this.loading() && !this.listSub;
-    if (!filter.companyId && this.currentCompany.company()) {
-      // Sem empresa na URL: usa a última escolhida (a URL passa a mandar).
-      this.navigate({ companyId: this.currentCompany.company()!.id ?? null }, filter);
-      return;
+    if (first) {
+      // A URL vence (CTX-RN-10): o período do link passa a ser o contexto; sem ele, vale o do contexto.
+      const urlPeriod = periodFromParams((name) => params.get(name));
+      if (params.has('empresa')) {
+        // Link com empresa: período e empresa só viram contexto se o servidor aceitar a empresa (CTX-RN-11).
+        this.linkedPeriod = urlPeriod;
+      } else {
+        this.workContext.rememberPeriod(urlPeriod);
+      }
+      const change = this.contextChange(filter, !params.has('periodo'));
+      if (Object.keys(change).length) {
+        // Sem empresa/período na URL: usa os do contexto (a URL passa a mandar).
+        this.navigate(change, filter);
+        return;
+      }
     }
     if (!first && sameCteFilter(filter, this.filter())) {
       return;
@@ -205,6 +225,29 @@ export class CteListComponent implements OnInit {
     this.filter.set(filter);
     this.syncControls(filter);
     this.load();
+  }
+
+  /** O que o contexto muda no filtro vazio da URL: a empresa e o período (com as exceções do CT-e, CTX-RN-16). */
+  private contextChange(filter: CteListFilter, periodUnspecified: boolean): Partial<CteListFilter> {
+    const change: Partial<CteListFilter> = {};
+    const company = this.workContext.company();
+    if (!filter.companyId && company?.id) {
+      change.companyId = company.id;
+    }
+    if (periodUnspecified) {
+      const resolved = this.workContext.rangeFor({ allowAll: false, maxDays: CTE_MAX_DAYS });
+      this.periodNotice.set(resolved?.notice ?? null);
+      const period = resolved?.period;
+      if (period && period.key !== 'all') {
+        const custom = period.key === 'custom';
+        if (period.key !== filter.period || (custom && (period.from !== filter.from || period.to !== filter.to))) {
+          change.period = period.key as CtePeriodKey;
+          change.from = custom ? period.from : '';
+          change.to = custom ? period.to : '';
+        }
+      }
+    }
+    return change;
   }
 
   private syncControls(filter: CteListFilter): void {
@@ -220,12 +263,18 @@ export class CteListComponent implements OnInit {
     if (!filter.companyId) {
       this.companyControl.setValue(null, options);
     } else if (current?.id !== filter.companyId) {
-      const remembered = this.currentCompany.company();
+      const remembered = this.workContext.company();
       if (remembered?.id === filter.companyId) {
         this.companyControl.setValue(remembered, options);
+        this.workContext.remember(remembered);
+        this.workContext.rememberPeriod(this.linkedPeriod);
       } else {
-        this.companyService.getById(filter.companyId).subscribe({
-          next: (company) => this.companyControl.setValue(company, options),
+        this.companyService.getById(filter.companyId, true).subscribe({
+          next: (company) => {
+            this.companyControl.setValue(company, options);
+            this.workContext.remember(company);
+            this.workContext.rememberPeriod(this.linkedPeriod);
+          },
           error: () => undefined,
         });
       }
@@ -241,15 +290,22 @@ export class CteListComponent implements OnInit {
   }
 
   selectPeriod(key: CtePeriodKey): void {
+    this.periodNotice.set(null);
     if (key === 'custom') {
       const range = this.range();
       this.navigate({ period: 'custom', from: range.from, to: range.to });
     } else {
+      this.workContext.rememberPeriod({ kind: 'preset', preset: key });
       this.navigate({ period: key, from: '', to: '' });
     }
   }
 
   applyCustomPeriod(): void {
+    this.periodNotice.set(null);
+    const range = { from: this.fromControl.value, to: this.toControl.value };
+    if (!periodError(range)) {
+      this.workContext.rememberPeriod(periodFromInterval('custom', range.from, range.to));
+    }
     this.navigate({ period: 'custom', from: this.fromControl.value, to: this.toControl.value });
   }
 

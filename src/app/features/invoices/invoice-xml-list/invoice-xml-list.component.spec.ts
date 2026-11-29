@@ -8,6 +8,7 @@ import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
 import { CompanyDTO } from '../../../core/models/company.model';
 import { FiscalXmlTotalsDTO } from '../../../core/models/fiscal-xml.model';
+import { WorkContextService } from '../../../core/services/work-context.service';
 import { InvoiceSearchState, InvoiceStateService } from '../invoice-state.service';
 import { InvoiceXmlListComponent } from './invoice-xml-list.component';
 
@@ -25,9 +26,9 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
   let navigate: jasmine.Spy;
   let queryParams$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
-  function create(cfopsParam: string | null, saved?: InvoiceSearchState, tipoParam: string | null = null) {
+  function create(cfopsParam: string | null, saved?: InvoiceSearchState, tipoParam: string | null = null, extra: Record<string, string> = {}, seed?: (ctx: WorkContextService) => void) {
     sessionStorage.clear();
-    const params: Record<string, string> = {};
+    const params: Record<string, string> = { ...extra };
     if (cfopsParam !== null) params['cfops'] = cfopsParam;
     if (tipoParam !== null) params['tipo'] = tipoParam;
     queryParams$ = new BehaviorSubject(convertToParamMap(params));
@@ -44,6 +45,7 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     controller = TestBed.inject(HttpTestingController);
     if (saved) TestBed.inject(InvoiceStateService).search.set(saved);
+    seed?.(TestBed.inject(WorkContextService));
     const fixture = TestBed.createComponent(InvoiceXmlListComponent);
     fixture.detectChanges();
     return fixture;
@@ -304,5 +306,40 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
     fixture.componentInstance.form.controls.cfops.setValue(['5102']);
     flushBoth(fixture, totals({ filtered: true }));
     expect(el.querySelector('.totals-badge')).not.toBeNull();
+  });
+
+  describe('contexto de trabalho: link com empresa (CTX-RN-10 e 11)', () => {
+    // Sessão ativa: sem token o contexto é limpo pelo AuthService real.
+    beforeEach(() => localStorage.setItem('taxify_token', 'x'));
+    afterEach(() => localStorage.removeItem('taxify_token'));
+
+    const seedOct = (ctx: WorkContextService) => {
+      ctx.remember(company);
+      ctx.rememberPeriod({ kind: 'preset', preset: 'last-month' });
+    };
+
+    it('CT-13: empresa do link inacessível (404) não muda a empresa nem o período do contexto', () => {
+      const ctx = { current: null as WorkContextService | null };
+      create(null, undefined, null, { empresa: 'x', mes: '2026-08' }, (c) => { ctx.current = c; seedOct(c); });
+      controller.expectOne((r) => r.url.endsWith('/companies/x')).flush({ code: 'error.company.not.found' }, { status: 404, statusText: 'Not Found' });
+      expect(ctx.current!.company()?.id).toBe('c1');
+      expect(ctx.current!.period()).toEqual({ kind: 'preset', preset: 'last-month' });
+      expect(TestBed.inject(ToastrService).warning).not.toHaveBeenCalled();
+    });
+
+    it('CT-11: empresa do link aceita vira o contexto com o período do link', () => {
+      const ctx = { current: null as WorkContextService | null };
+      create(null, undefined, null, { empresa: 'c2', mes: '2026-08' }, (c) => { ctx.current = c; seedOct(c); });
+      controller.expectOne((r) => r.url.endsWith('/companies/c2')).flush({ id: 'c2', name: 'Beta', documentNumber: '12345678000195' });
+      controller.match(() => true);
+      expect(ctx.current!.company()?.id).toBe('c2');
+      expect(ctx.current!.period()).toEqual({ kind: 'month', month: '2026-08' });
+    });
+
+    it('link só com período grava o período normalmente', () => {
+      const ctx = { current: null as WorkContextService | null };
+      create(null, undefined, null, { mes: '2026-08' }, (c) => { ctx.current = c; });
+      expect(ctx.current!.period()).toEqual({ kind: 'month', month: '2026-08' });
+    });
   });
 });

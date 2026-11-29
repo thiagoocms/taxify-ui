@@ -19,6 +19,7 @@ import { AUTH_ERRORS, SESSION_EXPIRED_MESSAGE } from '../models/password.model';
 import { TERMS_ERRORS, TermsRequiredBody } from '../models/terms-acceptance.model';
 import { SIGNUP_ERRORS } from '../models/signup.model';
 import { USER_ERRORS } from '../models/user.model';
+import { QUIET_ERRORS } from '../http/quiet-errors';
 import { returnUrlToKeep } from '../../shared/utils/return-url';
 
 /** Telas que mostram o erro perto do formulário: o toast seria repetido. */
@@ -154,7 +155,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Sessão vencida volta ao login também nas consultas de fundo e nas telas que tratam o erro sozinhas
       // (antes de qualquer retorno antecipado); o resto dessas URLs a própria tela trata.
-      const silent = SILENT_URLS.some((pattern) => pattern.test(path));
+      const silent = SILENT_URLS.some((pattern) => pattern.test(path)) || req.context.get(QUIET_ERRORS);
       const inline =
         INLINE_ERROR_URLS.some((pattern) => pattern.test(path)) ||
         (USERS_URL.test(path) && !!code && USER_FIELD_ERROR_CODES.has(code));

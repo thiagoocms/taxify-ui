@@ -7,7 +7,10 @@ import { CompanyDTO } from '../../core/models/company.model';
 import { AbcDTO, MonthlyReportDTO, SimulationDTO } from '../../core/models/report.model';
 import { NATURE_LABELS, RetentionNature } from '../../core/models/retention.model';
 import { CompanyService } from '../../core/services/company.service';
-import { CurrentCompanyService } from '../../core/services/current-company.service';
+import { periodFromParams } from '../../shared/utils/work-period';
+import { WorkContextService } from '../../core/services/work-context.service';
+import { ContextNoticeComponent } from '../../shared/components/context-notice/context-notice.component';
+import { ActivatedRoute } from '@angular/router';
 import { ReportService } from '../../core/services/report.service';
 import { Button } from '../../shared/components/button/button';
 import { InputComponent } from '../../shared/components/input/input';
@@ -29,14 +32,15 @@ import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Page, Table],
+  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Page, Table],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss',
 })
 export class ReportsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
-  private readonly currentCompany = inject(CurrentCompanyService);
+  private readonly workContext = inject(WorkContextService);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reportService = inject(ReportService);
 
@@ -47,6 +51,7 @@ export class ReportsComponent implements OnInit {
   readonly form = this.fb.group({ company: this.fb.control<CompanyDTO | null>(null) });
   readonly premises = this.fb.nonNullable.group({ margem: 10, iss: 5 });
   readonly month = signal(previousMonth());
+  readonly monthNotice = signal<string | null>(null);
   readonly companyId = signal<string | null>(null);
   readonly view = signal<View>('monthly');
   readonly loading = signal(false);
@@ -105,11 +110,22 @@ export class ReportsComponent implements OnInit {
         this.reload();
       }
     });
-    this.currentCompany.bind(this.form.controls.company, this.destroyRef);
+    const params = this.route.snapshot.queryParamMap;
+    const resolved = this.workContext.initMonth(params.get('mes'), previousMonth(), !!params.get('empresa'));
+    this.month.set(resolved.month);
+    this.monthNotice.set(resolved.notice);
+    const linked = params.get('empresa');
+    if (linked) {
+      this.workContext.applyLinkedCompany(this.form.controls.company, linked, periodFromParams((name) => params.get(name)));
+    } else {
+      this.workContext.bind(this.form.controls.company, this.destroyRef);
+    }
   }
 
   shift(delta: number): void {
     this.month.set(shiftMonth(this.month(), delta));
+    this.monthNotice.set(null);
+    this.workContext.rememberPeriod({ kind: 'month', month: this.month() });
     this.reload();
   }
 

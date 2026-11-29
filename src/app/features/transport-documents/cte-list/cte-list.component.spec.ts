@@ -5,12 +5,13 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CompanyDTO } from '../../../core/models/company.model';
 import { TransportDocumentSummaryDTO } from '../../../core/models/transport-document.model';
 import { AuthService } from '../../../core/services/auth.service';
-import { CurrentCompanyService } from '../../../core/services/current-company.service';
+import { WorkPeriod } from '../../../core/models/work-context.model';
+import { WorkContextService } from '../../../core/services/work-context.service';
 import { CteListComponent } from './cte-list.component';
 
 const base = `${environment.apiUrl}/transport-documents`;
@@ -46,7 +47,7 @@ describe('CteListComponent (F-NSU-05)', () => {
   let navigate: jasmine.Spy;
   let queryParams: BehaviorSubject<ParamMap>;
 
-  function setup(params: Record<string, string | string[]> = {}, remembered: CompanyDTO | null = null): void {
+  function setup(params: Record<string, string | string[]> = {}, remembered: CompanyDTO | null = null, period: WorkPeriod | null = null): void {
     sessionStorage.clear();
     queryParams = new BehaviorSubject(convertToParamMap(params));
     TestBed.configureTestingModule({
@@ -55,12 +56,13 @@ describe('CteListComponent (F-NSU-05)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
-        { provide: AuthService, useValue: { can: () => true, isAdmin: true, isAuthenticated: () => true } },
+        { provide: AuthService, useValue: { can: () => true, isAdmin: true, isAuthenticated: () => true, userId: () => 'u1', tenantId: () => 't1', sessionReset$: EMPTY } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);
-    if (remembered) TestBed.inject(CurrentCompanyService).remember(remembered);
+    if (remembered) TestBed.inject(WorkContextService).remember(remembered);
+    TestBed.inject(WorkContextService).rememberPeriod(period);
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     controller = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CteListComponent);
@@ -184,5 +186,55 @@ describe('CteListComponent (F-NSU-05)', () => {
     expect(navigate.calls.mostRecent().args[1].queryParams).toEqual(jasmine.objectContaining({ papel: ['TAKER'], page: null }));
     component.onPageIndexChange(3);
     expect(navigate.calls.mostRecent().args[1].queryParams.page).toBe(3);
+  });
+
+  describe('contexto de trabalho (período)', () => {
+    const periodOfUrl = () => navigate.calls.mostRecent().args[1].queryParams;
+
+    it('CT-01: "Mês anterior" do contexto vai para a URL (a URL passa a mandar)', () => {
+      setup({}, { id: 'c9', name: 'Última Empresa' } as CompanyDTO, { kind: 'preset', preset: 'last-month' });
+      expect(periodOfUrl()).toEqual(jasmine.objectContaining({ empresa: 'c9', periodo: 'last-month' }));
+    });
+
+    it('CT-08: "Todo o período" não existe no CT-e: fica "Este mês", sem aviso, e o contexto continua', () => {
+      setup({}, { id: 'c9', name: 'Última Empresa' } as CompanyDTO, { kind: 'preset', preset: 'all' });
+      expect(periodOfUrl().periodo).toBeNull();
+      expect(component.periodNotice()).toBeNull();
+      expect(TestBed.inject(WorkContextService).period()).toEqual({ kind: 'preset', preset: 'all' });
+    });
+
+    it('CT-09: mais de 366 dias volta a "Este mês" com o aviso e não muda o contexto', () => {
+      setup({}, { id: 'c9', name: 'Última Empresa' } as CompanyDTO, { kind: 'range', from: '2025-01-01', to: '2026-11-28' });
+      expect(component.periodNotice()).toBe('O período escolhido passa de 366 dias. Mostrando este mês.');
+      expect(periodOfUrl().periodo).toBeNull();
+      expect(TestBed.inject(WorkContextService).period()).toEqual({ kind: 'range', from: '2025-01-01', to: '2026-11-28' });
+    });
+
+    it('a URL vence e vira o contexto (CTX-RN-10)', () => {
+      setup({ empresa: 'c1', periodo: 'last-90' }, null, { kind: 'preset', preset: 'last-month' });
+      controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+      expect(TestBed.inject(WorkContextService).period()).toEqual({ kind: 'preset', preset: 'last-90' });
+    });
+
+    it('?empresa= da URL (aceita pelo servidor) vira a empresa do contexto; 404 não muda o contexto', () => {
+      setup({ empresa: 'c1' }, { id: 'c9', name: 'Última Empresa' } as CompanyDTO);
+      controller.expectOne(`${environment.apiUrl}/companies/c1`).flush({ id: 'c1', name: 'X', documentNumber: '1' });
+      expect(TestBed.inject(WorkContextService).company()?.id).toBe('c1');
+    });
+
+    it('link com empresa inacessível não grava empresa nem período', () => {
+      setup({ empresa: 'zz', periodo: 'last-90' }, { id: 'c9', name: 'Última Empresa' } as CompanyDTO, { kind: 'preset', preset: 'last-month' });
+      controller.expectOne(`${environment.apiUrl}/companies/zz`).flush({}, { status: 404, statusText: 'Not Found' });
+      expect(TestBed.inject(WorkContextService).company()?.id).toBe('c9');
+      expect(TestBed.inject(WorkContextService).period()).toEqual({ kind: 'preset', preset: 'last-month' });
+    });
+
+    it('escolher um chip escreve o contexto; o período padrão da tela ao abrir não escreve', () => {
+      setup({ empresa: 'c1' });
+      controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+      expect(TestBed.inject(WorkContextService).period()).toBeNull();
+      component.selectPeriod('last-month');
+      expect(TestBed.inject(WorkContextService).period()).toEqual({ kind: 'preset', preset: 'last-month' });
+    });
   });
 });

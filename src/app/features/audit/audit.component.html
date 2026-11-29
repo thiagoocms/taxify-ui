@@ -4,6 +4,7 @@
   [pageButtons]="pageButtons()"
   helpId="auditoria"
 >
+  <app-context-notice [message]="monthNotice()"></app-context-notice>
   <div class="filters">
     <div class="filters-main">
       <app-month-nav [month]="month()" ariaLabel="Competência" (stepped)="shift($event)"></app-month-nav>

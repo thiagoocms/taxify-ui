@@ -4,6 +4,7 @@
   [pageButtons]="pageButtons()"
   helpId="fronteira"
 >
+  <app-context-notice [message]="contextNotice()"></app-context-notice>
   <div class="filters">
     <div class="filters-main">
       @if (view() === 'conferencia' && report()) {

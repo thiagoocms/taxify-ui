@@ -1,14 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBars, faBuilding, faChartLine, faUserGear } from '@fortawesome/free-solid-svg-icons';
+import { faBars, faBuilding, faChartLine, faUserGear, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../../components/button/button';
 import { Modal } from '../../components/modal/modal';
 import { AccountingFirmFormComponent } from '../../../features/accounting-firm/accounting-firm-form/accounting-firm-form.component';
 import { AccountingFirmDTO } from '../../../core/models/accounting-firm.model';
 import { AccountingFirmService } from '../../../core/services/accounting-firm.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { WorkContextService } from '../../../core/services/work-context.service';
+import { contextCompanyName, contextPeriodText, contextSummary } from '../../utils/work-context-display';
 import { LoaderComponent } from '../../components/loader/loader';
 
 @Component({
@@ -26,12 +28,25 @@ export class HeaderComponent {
   /** Gaveta do menu aberta (`aria-expanded` do botão; só vale abaixo de 768 px). */
   @Input() menuOpen = false;
   @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;
+  /** Avisa o shell: ele move o foco para o conteúdo e anuncia "Contexto limpo" (CTX-RN-23). */
+  @Output() contextCleared = new EventEmitter<void>();
+  @ViewChild('contextButton') private contextButton?: ElementRef<HTMLButtonElement>;
   @ViewChild('avatarButton') private avatarButton?: ElementRef<HTMLButtonElement>;
 
   readonly menuIcon = faBars;
   readonly brandIcon = faChartLine;
   readonly accountIcon = faUserGear;
   readonly firmIcon = faBuilding;
+  readonly contextIcon = faBuilding;
+  readonly clearIcon = faXmark;
+
+  readonly workContext = inject(WorkContextService);
+  readonly contextPanelOpen = signal(false);
+  readonly contextName = computed(() => contextCompanyName(this.workContext.workCompany()?.name));
+  readonly periodText = computed(() => contextPeriodText(this.workContext.period()));
+  /** "Empresa NOME, período outubro de 2026" - o que o leitor de tela lê e o `title` do nome inteiro. */
+  readonly contextSummary = computed(() => contextSummary(this.workContext.workCompany()?.name, this.workContext.period()));
+  readonly contextTitle = computed(() => this.workContext.workCompany()?.name ?? this.periodText());
 
   readonly userMenuOpen = signal(false);
   readonly firmDialogOpen = signal(false);
@@ -45,6 +60,27 @@ export class HeaderComponent {
 
   get userInitial(): string {
     return (this.authService.userName() ?? '?').charAt(0).toUpperCase();
+  }
+
+  toggleContextPanel(): void {
+    this.contextPanelOpen.update((open) => !open);
+  }
+
+  closeContextPanel(returnFocus = false): void {
+    if (!this.contextPanelOpen()) {
+      return;
+    }
+    this.contextPanelOpen.set(false);
+    if (returnFocus) {
+      this.contextButton?.nativeElement.focus();
+    }
+  }
+
+  /** "Limpar": apaga empresa e período; a tela aberta mantém os filtros dela (CTX-RN-20). */
+  clearContext(): void {
+    this.workContext.clear();
+    this.contextPanelOpen.set(false);
+    this.contextCleared.emit();
   }
 
   /** Devolve o foco ao botão do menu (a gaveta fechada pelo Esc). */
@@ -76,6 +112,10 @@ export class HeaderComponent {
   @HostListener('document:click', ['$event'])
   @HostListener('document:focusin', ['$event'])
   onDocumentEvent(event: Event): void {
+    const context = this.host.nativeElement.querySelector('.work-context');
+    if (this.contextPanelOpen() && context && !context.contains(event.target as Node)) {
+      this.contextPanelOpen.set(false);
+    }
     const menu = this.host.nativeElement.querySelector('.user-menu');
     if (this.userMenuOpen() && menu && !menu.contains(event.target as Node)) {
       this.userMenuOpen.set(false);

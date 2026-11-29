@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
 import { map, Observable } from 'rxjs';
@@ -29,12 +29,15 @@ type CloseAction = 'resolver' | 'desconsiderar';
  * coerência dos itens emitidos e anomalias —, o laudo em PDF/CSV e o catálogo de regras com a
  * conferência do time fiscal. Mesmo desenho da Apuração.
  */
+import { ContextNoticeComponent } from '../../shared/components/context-notice/context-notice.component';
+import { periodFromParams } from '../../shared/utils/work-period';
+import { WorkContextService } from '../../core/services/work-context.service';
 import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-audit',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table],
+  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.scss',
 })
@@ -45,6 +48,9 @@ export class AuditComponent implements OnInit {
   private readonly pendencyService = inject(PendencyService);
   private readonly toastr = inject(ToastrService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly workContext = inject(WorkContextService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
 
   private readonly severityCell = viewChild.required<TemplateRef<unknown>>('severityCell');
@@ -64,6 +70,7 @@ export class AuditComponent implements OnInit {
   readonly canManageRules = computed(() => this.auth.can('FISCAL_RULES_MANAGE') && this.firmAccess.platformAdmin());
   readonly form = this.fb.group({ company: this.fb.control<CompanyDTO | null>(null) });
   readonly month = signal(previousMonth());
+  readonly monthNotice = signal<string | null>(null);
   readonly companyId = signal<string | null>(null);
   readonly view = signal<'findings' | 'rules'>('findings');
   readonly report = signal<AuditReportDTO | null>(null);
@@ -125,10 +132,22 @@ export class AuditComponent implements OnInit {
         this.load();
       }
     });
+    const params = this.route.snapshot.queryParamMap;
+    const resolved = this.workContext.initMonth(params.get('mes'), previousMonth(), !!params.get('empresa'));
+    this.month.set(resolved.month);
+    this.monthNotice.set(resolved.notice);
+    const linked = params.get('empresa');
+    if (linked) {
+      this.workContext.applyLinkedCompany(this.form.controls.company, linked, periodFromParams((name) => params.get(name)));
+    } else {
+      this.workContext.bind(this.form.controls.company, this.destroyRef);
+    }
   }
 
   shift(delta: number): void {
     this.month.set(shiftMonth(this.month(), delta));
+    this.monthNotice.set(null);
+    this.workContext.rememberPeriod({ kind: 'month', month: this.month() });
     this.load();
   }
 

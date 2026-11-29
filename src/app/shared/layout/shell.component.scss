@@ -90,3 +90,7 @@ main {
     padding: 16px;
   }
 }
+
+main:focus {
+  outline: none;
+}

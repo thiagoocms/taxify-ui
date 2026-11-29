@@ -17,6 +17,49 @@
     </span>
   </div>
 
+  @if (workContext.hasContext()) {
+    <!-- Contexto de trabalho (empresa e período que acompanham o usuário entre as telas). Em 390 px vira um botão. -->
+    <div class="work-context" role="group" aria-label="Contexto de trabalho" (keydown.escape)="closeContextPanel(true)">
+      <div class="ctx-inline">
+        <span class="ctx-text" [attr.title]="contextTitle()">
+          <fa-icon [icon]="contextIcon" aria-hidden="true"></fa-icon>
+          <span class="ctx-name">{{ contextName() }}</span>
+          @if (periodText()) {
+            <span class="ctx-period">· {{ periodText() }}</span>
+          }
+        </span>
+        <button type="button" class="ctx-clear" (click)="clearContext()" aria-label="Limpar contexto de trabalho">
+          <fa-icon [icon]="clearIcon" aria-hidden="true"></fa-icon> Limpar
+        </button>
+      </div>
+
+      <button
+        #contextButton
+        type="button"
+        class="ctx-toggle"
+        [attr.aria-label]="'Contexto de trabalho: ' + contextSummary()"
+        [attr.aria-expanded]="contextPanelOpen()"
+        [attr.aria-controls]="contextPanelOpen() ? 'work-context-panel' : null"
+        (click)="toggleContextPanel()"
+      >
+        <fa-icon [icon]="contextIcon" aria-hidden="true"></fa-icon>
+      </button>
+      @if (contextPanelOpen()) {
+        <div class="ctx-panel" id="work-context-panel">
+          @if (workContext.workCompany(); as company) {
+            <p class="ctx-panel-line"><span class="ctx-panel-label">Empresa</span> {{ company.name }}</p>
+          }
+          @if (periodText()) {
+            <p class="ctx-panel-line"><span class="ctx-panel-label">Período</span> {{ periodText() }}</p>
+          }
+          <button type="button" class="ctx-panel-clear" (click)="clearContext()">
+            <fa-icon [icon]="clearIcon" aria-hidden="true"></fa-icon> Limpar contexto
+          </button>
+        </div>
+      }
+    </div>
+  }
+
   <div class="user-area">
     <!-- Menu do avatar: Minha conta e Dados do escritório (abre e fecha pelo teclado; Esc fecha). -->
     <div class="user-menu" (keydown.escape)="closeUserMenu(true)">

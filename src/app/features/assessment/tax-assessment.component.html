@@ -3,6 +3,7 @@
   pageDescription="Faturamento, RBT12, impostos estimados e fechamento do mês de cada empresa da carteira"
   [pageButtons]="pageButtons()"
 >
+  <app-context-notice [message]="monthNotice()"></app-context-notice>
   <div class="filters">
     <div class="filters-main">
       <app-month-nav [month]="month()" ariaLabel="Mês de apuração" (stepped)="shift($event)"></app-month-nav>

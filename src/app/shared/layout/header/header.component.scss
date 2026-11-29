@@ -189,3 +189,161 @@
     display: none;
   }
 }
+
+// ------------------------------------------------------- Contexto de trabalho --
+.header-bar {
+  position: relative;
+}
+
+.work-context {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.ctx-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid #c7d7fb;
+  border-radius: 999px;
+  background: #f3f7ff;
+  color: var(--text-title);
+  font-size: 14px;
+}
+
+.ctx-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+
+  fa-icon {
+    color: var(--color-primary);
+  }
+}
+
+.ctx-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-period {
+  flex-shrink: 0;
+}
+
+.ctx-clear,
+.ctx-toggle,
+.ctx-panel-clear {
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.ctx-clear {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #374151;
+  border: 1px solid #dde1ea;
+
+  &:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+.ctx-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f3f7ff;
+  color: var(--color-primary);
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.ctx-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 16px;
+  right: 16px;
+  z-index: 1050;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-control);
+  box-shadow: 0 6px 24px rgba(16, 24, 40, 0.16);
+}
+
+.ctx-panel-line {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-title);
+  overflow-wrap: anywhere;
+}
+
+.ctx-panel-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.ctx-panel-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dde1ea;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-title);
+
+  &:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+// Em 390 px o indicador vira um botão de ícone que abre o painel.
+@media (max-width: 575px) {
+  .work-context {
+    justify-content: flex-end;
+    flex: 0 0 auto;
+  }
+
+  .ctx-inline {
+    display: none;
+  }
+
+  .ctx-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 767px) and (min-width: 576px) {
+  .ctx-period {
+    display: none;
+  }
+}

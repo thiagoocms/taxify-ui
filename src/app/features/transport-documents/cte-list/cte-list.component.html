@@ -31,6 +31,7 @@
       </div>
     </div>
 
+    <app-context-notice [message]="periodNotice()"></app-context-notice>
     <div class="period-chips" role="group" aria-label="Período de emissão">
       @for (option of periodOptions; track option.key) {
         <button type="button" class="chip" [class.active]="filter().period === option.key" [attr.aria-pressed]="filter().period === option.key" (click)="selectPeriod(option.key)">

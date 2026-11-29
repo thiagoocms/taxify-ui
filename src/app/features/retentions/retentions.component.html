@@ -1,4 +1,5 @@
 <app-page pageTitle="Retenções" helpId="retencoes" pageDescription="O que cada cliente tem a recolher e a compensar na competência" [pageButtons]="pageButtons()">
+  <app-context-notice [message]="monthNotice()"></app-context-notice>
   <div class="filters">
     <div class="filters-main">
       <app-month-nav [month]="month()" ariaLabel="Competência" (stepped)="shift($event)"></app-month-nav>

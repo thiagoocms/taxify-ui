@@ -17,7 +17,6 @@ import {
   formatDocument,
   formatRate,
   isClosed,
-  isMonth,
   monthLabel,
   previousMonth,
   shiftMonth,
@@ -28,18 +27,23 @@ import {
  * Apuração de uma empresa no mês: faturamento, impostos estimados, histórico de 13 meses e
  * o fechamento (checklist, guia, fechar/reabrir).
  */
+import { ContextNoticeComponent } from '../../../shared/components/context-notice/context-notice.component';
+import { WorkContextService } from '../../../core/services/work-context.service';
+import { CompanyService } from '../../../core/services/company.service';
 import { MonthNavComponent } from '../../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 @Component({
   selector: 'app-tax-assessment-detail',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Page, Button, InputComponent, Toggle],
+  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Page, Button, InputComponent, Toggle],
   templateUrl: './tax-assessment-detail.component.html',
   styleUrl: './tax-assessment-detail.component.scss',
 })
 export class TaxAssessmentDetailComponent implements OnInit {
   private readonly service = inject(TaxAssessmentService);
   private readonly route = inject(ActivatedRoute);
+  private readonly workContext = inject(WorkContextService);
+  private readonly companyService = inject(CompanyService);
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
   private readonly fb = inject(FormBuilder);
@@ -55,6 +59,7 @@ export class TaxAssessmentDetailComponent implements OnInit {
 
   readonly companyId = signal('');
   readonly month = signal(previousMonth());
+  readonly monthNotice = signal<string | null>(null);
   readonly assessment = signal<TaxAssessmentDTO | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
@@ -117,14 +122,17 @@ export class TaxAssessmentDetailComponent implements OnInit {
   ngOnInit(): void {
     this.companyId.set(this.route.snapshot.paramMap.get('companyId') ?? '');
     const month = this.route.snapshot.queryParamMap.get('mes');
-    if (isMonth(month)) {
-      this.month.set(month);
-    }
+    const resolved = this.workContext.initMonth(month, previousMonth());
+    this.month.set(resolved.month);
+    this.monthNotice.set(resolved.notice);
+    this.rememberCompany();
     this.load();
   }
 
   shift(delta: number): void {
     this.month.set(shiftMonth(this.month(), delta));
+    this.monthNotice.set(null);
+    this.workContext.rememberPeriod({ kind: 'month', month: this.month() });
     this.router.navigate([], { relativeTo: this.route, queryParams: { mes: this.month() }, replaceUrl: true });
     this.load();
   }
@@ -156,6 +164,18 @@ export class TaxAssessmentDetailComponent implements OnInit {
 
   private reopen(): void {
     this.run(this.service.reopen(this.companyId(), this.month()), 'Mês reaberto — os valores voltam a acompanhar as notas.');
+  }
+
+  /** Abrir a empresa pela lista ou pelo link é uma escolha explícita (CTX-RN-07). Recusa (404) não muda o contexto. */
+  private rememberCompany(): void {
+    const id = this.companyId();
+    if (!id) {
+      return;
+    }
+    this.companyService.getById(id, true).subscribe({
+      next: (company) => this.workContext.remember(company),
+      error: () => undefined,
+    });
   }
 
   private openInvoices(): void {

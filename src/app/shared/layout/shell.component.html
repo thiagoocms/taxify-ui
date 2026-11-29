@@ -1,8 +1,11 @@
 <header class="w-100 border-bottom bg-light">
-  <app-header [menuOpen]="sidebarOpen()" (menuToggle)="toggleSidebar()"></app-header>
+  <app-header [menuOpen]="sidebarOpen()" (menuToggle)="toggleSidebar()" (contextCleared)="onContextCleared()"></app-header>
 </header>
 
-<main>
+<!-- Anúncio do "Limpar contexto" para o leitor de tela (CTX-RN-23). -->
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
+
+<main #mainContent tabindex="-1">
   <!-- Gaveta fechada (abaixo de 768 px) fica `inert`: os links fora da tela não recebem foco nem leitor de tela. -->
   <aside
     id="app-sidebar"

@@ -4,6 +4,7 @@
   [pageButtons]="pageButtons()"
 >
   <app-month-nav class="mb-3" [month]="month()" ariaLabel="Mês de apuração" (stepped)="shift($event)"></app-month-nav>
+  <app-context-notice class="d-block mb-3" [message]="monthNotice()"></app-context-notice>
 
   @if (loading() && !assessment()) {
     <app-loader message="Calculando a apuração..."></app-loader>

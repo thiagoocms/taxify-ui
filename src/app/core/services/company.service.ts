@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CompanyCertificateDTO, CompanyDTO, CompanyFilterDTO, CompanyTaxRegimeDTO, NfseAdnStatusDTO, SefazNotesDTO } from '../models/company.model';
+import { quietErrors } from '../http/quiet-errors';
 import { Page, Pageable } from '../models/page.model';
 import { buildParams } from './user.service';
 
@@ -17,8 +18,9 @@ export class CompanyService {
     return this.http.get<Page<CompanyDTO>>(this.baseUrl, { params });
   }
 
-  getById(id: string): Observable<CompanyDTO> {
-    return this.http.get<CompanyDTO>(`${this.baseUrl}/${id}`);
+  /** `quiet`: o erro (404 fora da carteira) não vira toast; quem chama trata (contexto de trabalho). */
+  getById(id: string, quiet = false): Observable<CompanyDTO> {
+    return this.http.get<CompanyDTO>(`${this.baseUrl}/${id}`, quiet ? { context: quietErrors() } : {});
   }
 
   create(company: CompanyDTO): Observable<CompanyDTO> {

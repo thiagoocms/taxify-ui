@@ -5,6 +5,7 @@ import {Observable, Subject, tap} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {AccessProfile, Permission} from '../models/access.model';
 import {AuthenticatedDTO, AuthLoginDTO} from '../models/auth.model';
+import {LEGACY_COMPANY_KEY, WORK_CONTEXT_KEY} from '../models/work-context.model';
 
 const TOKEN_KEY = 'taxify_token';
 const USER_ID_KEY = 'taxify_user_id';
@@ -22,6 +23,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this.tokenSignal());
   readonly userId = computed(() => this.userIdSignal());
   readonly userName = computed(() => this.userNameSignal());
+  /** Escritório do token (claim `tenantId`): o contexto de trabalho pertence ao par usuário + escritório. */
+  readonly tenantId = computed(() => this.claim<string>('tenantId'));
+
+  /** Emite quando a sessão acaba ou começa (logout, login): o contexto de trabalho da aba é descartado. */
+  private readonly sessionResetSubject = new Subject<void>();
+  readonly sessionReset$ = this.sessionResetSubject.asObservable();
 
   /** Trocas da própria senha no ar (`PUT /users/me/password`): o token pode mudar quando ela terminar. */
   private passwordChanges = 0;
@@ -81,6 +88,7 @@ export class AuthService {
     this.tokenSignal.set(null);
     this.userIdSignal.set(null);
     this.userNameSignal.set(null);
+    this.resetWorkContext();
   }
 
   get profile(): string | null {
@@ -146,6 +154,18 @@ export class AuthService {
     this.tokenSignal.set(result.token);
     this.userIdSignal.set(result.userId);
     this.userNameSignal.set(result.userName);
+    this.resetWorkContext();
+  }
+
+  /** Apaga o contexto da aba direto no storage (o serviço pode nem ter sido criado) e avisa quem o guarda na memória. */
+  private resetWorkContext(): void {
+    try {
+      sessionStorage.removeItem(WORK_CONTEXT_KEY);
+      sessionStorage.removeItem(LEGACY_COMPANY_KEY);
+    } catch {
+      // sem storage: só a memória, limpa pelo aviso abaixo
+    }
+    this.sessionResetSubject.next();
   }
 
 }

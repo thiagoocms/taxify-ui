@@ -3,7 +3,7 @@
   pageDescription="Consulte, audite e exporte os XMLs de notas fiscais das empresas"
   [pageButtons]="pageButtons()"
 >
-  <form [formGroup]="form" (ngSubmit)="buscarXmls()" class="filters">
+  <form [formGroup]="form" (ngSubmit)="applyFilters()" class="filters">
     <div class="filters-main">
       <div class="company-field">
         <app-input

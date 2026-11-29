@@ -30,9 +30,9 @@ import {
 
 import { downloadBlob } from '../../../shared/utils/download-blob';
 import { CompanyService } from '../../../core/services/company.service';
-import { CurrentCompanyService } from '../../../core/services/current-company.service';
+import { WorkContextService } from '../../../core/services/work-context.service';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
-import { InvoiceStateService } from '../invoice-state.service';
+import { InvoiceSearchState, InvoiceStateService } from '../invoice-state.service';
 import {
   copyToClipboard,
   documentTypeLabel,
@@ -40,13 +40,14 @@ import {
   formatDate,
   formatDocument,
   formatTime,
-  toIsoDate,
   counterpartDocument,
   counterpartName,
   counterpartRole,
 } from '../invoice-format';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 import { PERIOD_OPTIONS, PeriodKey, periodRange } from '../../../shared/utils/period-filter';
+import { WorkPeriod } from '../../../core/models/work-context.model';
+import { IntervalPeriod, periodFromInterval, periodFromParams, resolveInterval, samePeriod } from '../../../shared/utils/work-period';
 import { replaceCfopsInUrl } from '../../../shared/utils/cfop-url';
 import {
   CFOP_MAX_ITEMS,
@@ -90,7 +91,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly toastr = inject(ToastrService);
   private readonly companyService = inject(CompanyService);
-  private readonly currentCompany = inject(CurrentCompanyService);
+  private readonly workContext = inject(WorkContextService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fiscalXmlService = inject(FiscalXmlService);
   private readonly state = inject(InvoiceStateService);
@@ -238,13 +239,21 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const saved = this.state.search();
-    const linkedCompanyId = this.route.snapshot.queryParamMap.get('empresa');
+    const params = this.route.snapshot.queryParamMap;
+    const linkedCompanyId = params.get('empresa');
+    // A URL vence (CTX-RN-10): o período do link passa a ser o contexto.
+    // Link com empresa: o período só vira contexto se o servidor aceitar a empresa (CTX-RN-11).
+    const urlPeriod = periodFromParams((name) => params.get(name));
+    if (!linkedCompanyId) {
+      this.workContext.rememberPeriod(urlPeriod);
+    }
     // CF-RN-32: o ?cfops= da URL vale mais que o estado salvo.
     const urlCfopsParam = this.route.snapshot.queryParamMap.get('cfops');
-    const inUse = this.currentCompany.company();
+    const inUse = this.workContext.company();
     if (linkedCompanyId) {
-      this.openLinkedCompany(linkedCompanyId, this.route.snapshot.queryParamMap.get('mes'));
-    } else if (saved && (!inUse || saved.company?.id === inUse.id)) {
+      this.applyContextPeriod(urlPeriod);
+      this.openLinkedCompany(linkedCompanyId, urlPeriod);
+    } else if (saved && (!inUse || saved.company?.id === inUse.id) && this.savedMatchesContext(saved)) {
       // A última busca, se for da última empresa escolhida (ou não houver uma).
       this.form.setValue({
         company: saved.company,
@@ -266,7 +275,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.queriedCompany.set(saved.company);
       this.hasSearched.set(true);
     } else {
-      this.applyPeriod('current-month', false);
+      this.applyContextPeriod();
     }
 
     if (urlCfopsParam !== null) {
@@ -298,6 +307,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     // so this checks the company itself instead of going through buscarXmls().
     this.form.controls.company.valueChanges.pipe(takeUntil(this.destroyed$)).subscribe((company) => {
       if (company && typeof company === 'object' && company.id && company.id !== this.queriedCompany()?.id) {
+        this.dropStaleCompanyParam(company.id);
         this.pageIndex.set(0);
         this.loadXmls();
       }
@@ -324,35 +334,79 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
     // Vindo de outra tela com outra empresa escolhida: abre nela, no mês atual.
     if (!linkedCompanyId) {
-      this.currentCompany.bind(this.form.controls.company, this.destroyRef);
+      this.workContext.bind(this.form.controls.company, this.destroyRef);
     }
   }
 
   /**
-   * Opened from another screen (Apuração → "Ver notas"): that company, that month
-   * ("2026-10"), searched right away - instead of the last search.
+   * Aberta por link (Apuração -> "Ver notas", ?empresa=): essa empresa, buscada na hora, em vez da última busca.
+   * Empresa de outro escritório ou fora da carteira (404): estado vazio da tela, sem toast e sem mexer no contexto
+   * (CTX-RN-11).
    */
-  private openLinkedCompany(companyId: string, month: string | null): void {
-    if (month && /^\d{4}-\d{2}$/.test(month)) {
-      const [year, value] = month.split('-').map(Number);
-      this.period.set('custom');
-      this.form.patchValue(
-        {
-          dataEmissaoInicio: toIsoDate(new Date(year, value - 1, 1)),
-          dataEmissaoFim: toIsoDate(new Date(year, value, 0)),
-        },
-        { emitEvent: false },
-      );
+  private openLinkedCompany(companyId: string, urlPeriod: WorkPeriod | null): void {
+    this.companyService.getById(companyId, true).subscribe({
+      next: (company) => {
+        this.form.controls.company.setValue(company, { emitEvent: false });
+        this.workContext.remember(company);
+        this.workContext.rememberPeriod(urlPeriod);
+        this.workContext.bind(this.form.controls.company, this.destroyRef);
+        this.pageIndex.set(0);
+        this.loadXmls();
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** O período do contexto (ou o padrão, "Este mês") no filtro, sem buscar e sem escrever (CTX-RN-07). */
+  private applyContextPeriod(linkedPeriod: WorkPeriod | null = null): void {
+    const resolved = linkedPeriod ? resolveInterval(linkedPeriod, { allowAll: true }) : this.workContext.rangeFor({ allowAll: true });
+    if (resolved) {
+      this.applyInterval(resolved.period);
     } else {
       this.applyPeriod('current-month', false);
     }
-    this.companyService.getById(companyId).subscribe((company) => {
-      this.form.controls.company.setValue(company, { emitEvent: false });
-      this.currentCompany.remember(company);
-      this.currentCompany.bind(this.form.controls.company, this.destroyRef);
-      this.pageIndex.set(0);
-      this.loadXmls();
-    });
+  }
+
+  private applyInterval(interval: IntervalPeriod): void {
+    this.period.set(interval.key);
+    this.form.patchValue({ dataEmissaoInicio: interval.from, dataEmissaoFim: interval.to }, { emitEvent: false });
+  }
+
+  /** A busca guardada só vale se for do mesmo período do contexto; sem período no contexto, vale (CTX-RN-12). */
+  private savedMatchesContext(saved: InvoiceSearchState): boolean {
+    const contextPeriod = this.workContext.period();
+    return (
+      !contextPeriod ||
+      samePeriod(periodFromInterval(saved.period as PeriodKey, saved.dataEmissaoInicio, saved.dataEmissaoFim), contextPeriod)
+    );
+  }
+
+  /** A escolha do período vira o contexto e tira da URL o filtro do link que deixou de valer (CTX-RN-07 e 13). */
+  private commitPeriodChoice(): void {
+    const { dataEmissaoInicio, dataEmissaoFim } = this.form.getRawValue();
+    this.workContext.rememberPeriod(periodFromInterval(this.period(), dataEmissaoInicio, dataEmissaoFim));
+    this.dropStaleParams(['mes', 'periodo', 'de', 'ate']);
+  }
+
+  private dropStaleCompanyParam(selectedId: string): void {
+    if (this.route.snapshot.queryParamMap.get('empresa') !== selectedId) {
+      this.dropStaleParams(['empresa']);
+    }
+  }
+
+  private dropStaleParams(names: string[]): void {
+    const params = this.route.snapshot.queryParamMap;
+    if (!names.some((name) => params.has(name))) {
+      return;
+    }
+    this.router
+      .navigate([], {
+        relativeTo: this.route,
+        queryParams: Object.fromEntries(names.map((name) => [name, null])),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      })
+      .catch(() => undefined);
   }
 
   private savedType: InvoiceTypeParam = 'NFE';
@@ -392,6 +446,17 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
   selectPeriod(key: PeriodKey): void {
     this.applyPeriod(key, key !== 'custom');
+    if (key !== 'custom') {
+      this.commitPeriodChoice();
+    }
+  }
+
+  /** "Aplicar" / Enter nos filtros: no personalizado, as datas aplicadas viram o contexto. */
+  applyFilters(): void {
+    if (this.period() === 'custom' && this.form.valid) {
+      this.commitPeriodChoice();
+    }
+    this.buscarXmls();
   }
 
   private applyPeriod(key: PeriodKey, search: boolean): void {

@@ -16,7 +16,7 @@ import {
 } from '../../../core/models/fiscal-xml.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CompanyService } from '../../../core/services/company.service';
-import { CurrentCompanyService } from '../../../core/services/current-company.service';
+import { WorkContextService } from '../../../core/services/work-context.service';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
 import { Button } from '../../../shared/components/button/button';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
@@ -48,7 +48,7 @@ const DEADLINE_WARNING_DAYS = 15;
 export class ManifestationComponent {
   private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
-  private readonly currentCompany = inject(CurrentCompanyService);
+  private readonly workContext = inject(WorkContextService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fiscalXmlService = inject(FiscalXmlService);
   private readonly toastr = inject(ToastrService);
@@ -152,7 +152,7 @@ export class ManifestationComponent {
         this.load();
       }
     });
-    this.currentCompany.bind(this.form.controls.company, this.destroyRef);
+    this.workContext.bind(this.form.controls.company, this.destroyRef);
   }
 
   private load(): void {

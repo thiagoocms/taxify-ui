@@ -2,7 +2,7 @@ import { HelpTipComponent } from '../../shared/help/help-tip.component';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
 import { map, Observable } from 'rxjs';
@@ -34,12 +34,15 @@ type QuickFilter = 'UNDUE' | 'PENDING';
  * e a compensar (sofreram como prestador), com a ação, o vencimento e a conferência por linha.
  * Mesmo desenho da Apuração: navegação de mês, resumo, atalhos e tabela.
  */
+import { ContextNoticeComponent } from '../../shared/components/context-notice/context-notice.component';
+import { periodFromParams } from '../../shared/utils/work-period';
+import { WorkContextService } from '../../core/services/work-context.service';
 import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-retentions',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, ReactiveFormsModule, FaIconComponent, InputComponent, Page, Table, HelpTipComponent],
+  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, InputComponent, Page, Table, HelpTipComponent],
   templateUrl: './retentions.component.html',
   styleUrl: './retentions.component.scss',
 })
@@ -49,6 +52,8 @@ export class RetentionsComponent implements OnInit {
   private readonly retentionService = inject(RetentionService);
   private readonly toastr = inject(ToastrService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly workContext = inject(WorkContextService);
   private readonly auth = inject(AuthService);
 
   private readonly companyCell = viewChild.required<TemplateRef<unknown>>('companyCell');
@@ -65,6 +70,7 @@ export class RetentionsComponent implements OnInit {
     search: this.fb.nonNullable.control(''),
   });
   readonly month = signal(previousMonth());
+  readonly monthNotice = signal<string | null>(null);
   readonly screen = signal<RetentionScreenDTO | null>(null);
   readonly nature = signal<RetentionNature | null>(null);
   readonly quick = signal<QuickFilter | null>(null);
@@ -133,13 +139,24 @@ export class RetentionsComponent implements OnInit {
         this.companyId = id;
         this.load();
       }
+      // Escolher a empresa é explícito e vira o contexto; a tela da carteira não vem preenchida (P-CTX-02).
+      if (id && typeof company === 'object') {
+        this.workContext.remember(company);
+      }
     });
+    const params = this.route.snapshot.queryParamMap;
+    const resolved = this.workContext.initMonth(params.get('mes'), previousMonth(), !!params.get('empresa'));
+    this.month.set(resolved.month);
+    this.monthNotice.set(resolved.notice);
+    this.workContext.applyLinkedCompany(this.form.controls.company, params.get('empresa'), periodFromParams((name) => params.get(name)));
     this.form.controls.search.valueChanges.pipe(debounceTime(300)).subscribe(() => this.load());
     this.load();
   }
 
   shift(delta: number): void {
     this.month.set(shiftMonth(this.month(), delta));
+    this.monthNotice.set(null);
+    this.workContext.rememberPeriod({ kind: 'month', month: this.month() });
     this.load();
   }
 

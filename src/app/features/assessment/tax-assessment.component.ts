@@ -16,7 +16,6 @@ import {
   formatCurrency,
   formatDocument,
   isClosed,
-  isMonth,
   monthLabel,
   previousMonth,
   regimeLabel,
@@ -34,18 +33,21 @@ const PAGE_SIZE = 20;
  * Apuração do escritório: uma linha por empresa da carteira no mês, com faturamento,
  * RBT12, impostos estimados, alertas e fechamento. Clicar abre o detalhe da empresa.
  */
+import { ContextNoticeComponent } from '../../shared/components/context-notice/context-notice.component';
+import { WorkContextService } from '../../core/services/work-context.service';
 import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 @Component({
   selector: 'app-tax-assessment',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Page, InputComponent, Table, Pagination],
+  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Page, InputComponent, Table, Pagination],
   templateUrl: './tax-assessment.component.html',
   styleUrl: './tax-assessment.component.scss',
 })
 export class TaxAssessmentComponent implements OnInit {
   private readonly service = inject(TaxAssessmentService);
   private readonly route = inject(ActivatedRoute);
+  private readonly workContext = inject(WorkContextService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
@@ -64,6 +66,8 @@ export class TaxAssessmentComponent implements OnInit {
   ];
 
   readonly month = signal(previousMonth());
+  /** Aviso de que o período do contexto não converte em um mês (CTX-RN-15). */
+  readonly monthNotice = signal<string | null>(null);
   readonly rows = signal<TaxAssessmentDTO[]>([]);
   readonly loading = signal(false);
   readonly loaded = signal(false);
@@ -157,9 +161,9 @@ export class TaxAssessmentComponent implements OnInit {
 
   ngOnInit(): void {
     const month = this.route.snapshot.queryParamMap.get('mes');
-    if (isMonth(month)) {
-      this.month.set(month);
-    }
+    const resolved = this.workContext.initMonth(month, previousMonth());
+    this.month.set(resolved.month);
+    this.monthNotice.set(resolved.notice);
     this.form.controls.search.valueChanges.pipe(debounceTime(200)).subscribe((value) => {
       this.search.set(value);
       this.pageIndex.set(0);
@@ -169,6 +173,8 @@ export class TaxAssessmentComponent implements OnInit {
 
   shift(delta: number): void {
     this.month.set(shiftMonth(this.month(), delta));
+    this.monthNotice.set(null);
+    this.workContext.rememberPeriod({ kind: 'month', month: this.month() });
     this.router.navigate([], { relativeTo: this.route, queryParams: { mes: this.month() }, replaceUrl: true });
     this.load();
   }

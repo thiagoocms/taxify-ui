@@ -1,3 +1,4 @@
+import { EMPTY } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -32,7 +33,7 @@ describe('ShellComponent: gaveta do menu', () => {
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
         {
           provide: AuthService,
-          useValue: { isAdmin: true, can: () => true, userId: signal('u-1'), userName: signal('Admin Exemplo'), logout: () => {} },
+          useValue: { isAdmin: true, can: () => true, userId: signal('u-1'), tenantId: signal('t-1'), isAuthenticated: signal(true), sessionReset$: EMPTY, userName: signal('Admin Exemplo'), logout: () => {} },
         },
         {
           provide: FirmAccessService,

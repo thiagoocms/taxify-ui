@@ -17,6 +17,7 @@ import {
   SEVERITY_LABELS,
 } from '../../core/models/pendency.model';
 import { AuthService } from '../../core/services/auth.service';
+import { WorkContextService } from '../../core/services/work-context.service';
 import { CompanyService } from '../../core/services/company.service';
 import { PendencyService } from '../../core/services/pendency.service';
 import { Button } from '../../shared/components/button/button';
@@ -53,6 +54,7 @@ export class PendenciesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly workContext = inject(WorkContextService);
 
   private readonly severityCell = viewChild.required<TemplateRef<unknown>>('severityCell');
   private readonly companyCell = viewChild.required<TemplateRef<unknown>>('companyCell');
@@ -151,6 +153,10 @@ export class PendenciesComponent implements OnInit {
       if (id !== this.companyId() && (id || !company)) {
         this.companyId.set(id);
         this.reloadAll();
+      }
+      // Escolher a empresa é explícito e vira o contexto; a tela da carteira não vem preenchida (P-CTX-02).
+      if (id && typeof company === 'object') {
+        this.workContext.remember(company);
       }
     });
     this.reloadAll();
