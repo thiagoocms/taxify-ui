@@ -59,6 +59,7 @@ export class SidebarComponent {
     platformAdmin: this.firmAccess.platformAdmin(),
     capturePanelPlatformEnabled: this.firmAccess.capturePanelPlatformEnabled() === true,
     stockCreditEnabled: this.reformFeatures.stockCreditEnabled(),
+    ibsCbsSimulationEnabled: this.reformFeatures.ibsCbsSimulationEnabled(),
     nfceCteMenu: environment.features.nfceCteMenu,
   }));
 

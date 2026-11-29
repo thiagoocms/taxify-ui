@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { AuthService } from '../services/auth.service';
 import { FirmAccessService } from '../services/firm-access.service';
+import { TermsAcceptanceService } from '../services/terms-acceptance.service';
 import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
@@ -340,5 +341,55 @@ describe('authInterceptor', () => {
     expect(logout).not.toHaveBeenCalled();
     expect(toastr.warning).not.toHaveBeenCalled();
     localStorage.clear();
+  });
+
+  describe('novo aceite dos termos (NSU-RN-38)', () => {
+    const termsBody = { status: 403, code: 'error.terms.acceptance.required', message: 'Aceite os termos.', termsVersion: '2026-12', canAccept: false };
+
+    it('403 error.terms.acceptance.required abre a janela do aceite, com a versão e o canAccept do topo do corpo, sem toast', () => {
+      const terms = TestBed.inject(TermsAcceptanceService);
+      http.get('/api/notas').subscribe({ error: () => undefined });
+      controller.expectOne('/api/notas').flush(termsBody, { status: 403, statusText: 'Forbidden' });
+      expect(terms.required()).toBeTrue();
+      expect(terms.requiredVersion()).toBe('2026-12');
+      expect(terms.canAcceptHint()).toBeFalse();
+      expect(toastr.warning).not.toHaveBeenCalled();
+      expect(toastr.error).not.toHaveBeenCalled();
+    });
+
+    it('também nas telas que tratam o próprio erro (painel de captura), sem toast', () => {
+      const terms = TestBed.inject(TermsAcceptanceService);
+      http.get('/api/v1/capture-panel').subscribe({ error: () => undefined });
+      controller.expectOne('/api/v1/capture-panel').flush(termsBody, { status: 403, statusText: 'Forbidden' });
+      expect(terms.required()).toBeTrue();
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+
+    it('o erro do próprio aceite (só ADMIN aceita) não vira toast nem reabre a janela', () => {
+      const terms = TestBed.inject(TermsAcceptanceService);
+      http.post('/api/v1/terms-acceptance', {}).subscribe({ error: () => undefined });
+      controller.expectOne('/api/v1/terms-acceptance').flush(
+        { status: 403, code: 'error.terms.acceptance.admin.only', message: 'Só o ADMIN aceita.' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      expect(toastr.warning).not.toHaveBeenCalled();
+      expect(terms.required()).toBeFalse();
+    });
+
+    it('um 403 de outro tipo continua com o toast de sempre', () => {
+      http.get('/api/notas').subscribe({ error: () => undefined });
+      controller.expectOne('/api/notas').flush({ status: 403, code: 'error.forbidden', message: 'Sem permissão.' }, { status: 403, statusText: 'Forbidden' });
+      expect(toastr.warning).toHaveBeenCalledWith('Sem permissão.', 'Acesso negado');
+      expect(TestBed.inject(TermsAcceptanceService).required()).toBeFalse();
+    });
+  });
+
+  it('CT-e: 404 e filtro inválido são mostrados na própria tela, sem toast', () => {
+    http.get('/api/v1/transport-documents/x').subscribe({ error: () => undefined });
+    controller.expectOne('/api/v1/transport-documents/x').flush({ status: 404, code: 'error.transport.document.not.found' }, { status: 404, statusText: 'Not Found' });
+    http.get('/api/v1/integrations/xmls/n1/transport-documents').subscribe({ error: () => undefined });
+    controller.expectOne('/api/v1/integrations/xmls/n1/transport-documents').flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
+    expect(toastr.warning).not.toHaveBeenCalled();
+    expect(toastr.error).not.toHaveBeenCalled();
   });
 });

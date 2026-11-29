@@ -46,7 +46,7 @@ describe('ShellComponent: gaveta do menu', () => {
             clear: () => {},
           },
         },
-        { provide: ReformFeaturesService, useValue: { stockCreditEnabled: signal(false), reload: () => {}, clear: () => {} } },
+        { provide: ReformFeaturesService, useValue: { stockCreditEnabled: signal(false), ibsCbsSimulationEnabled: signal(false), reload: () => {}, clear: () => {} } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);

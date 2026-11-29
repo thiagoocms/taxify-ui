@@ -23,8 +23,10 @@ export class ReformFeaturesService {
   /** A partir de 01/07/2027 (CE-RN-12): só consulta. */
   readonly stockCreditClosed = computed(() => this.state()?.stockCredit?.closed === true);
   readonly stockCreditClosesOn = computed(() => this.state()?.stockCredit?.closesOn ?? null);
+  /** Calculadora de IBS/CBS ligada no ambiente (CA-RN-01). */
+  readonly ibsCbsSimulationEnabled = computed(() => this.state()?.ibsCbsSimulation?.enabled === true);
   /** Algum recurso da Reforma ligado: o grupo do menu aparece. */
-  readonly anyEnabled = computed(() => this.stockCreditEnabled());
+  readonly anyEnabled = computed(() => this.stockCreditEnabled() || this.ibsCbsSimulationEnabled());
 
   refresh(): Observable<ReformFeaturesDTO | null> {
     if (!this.inFlight) {

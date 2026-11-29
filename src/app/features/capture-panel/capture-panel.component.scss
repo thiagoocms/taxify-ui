@@ -205,3 +205,25 @@
     margin: 0;
   }
 }
+
+.nsu-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 12px;
+  font-size: 13px;
+
+  .link {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+}
+
+.summary-card.cert-card {
+  --card-color: #6c757d;
+
+  .card-sub {
+    font-size: 11px;
+    color: #6c757d;
+  }
+}

@@ -24,6 +24,10 @@
   width: 160px;
 }
 
+.type-field {
+  width: 190px;
+}
+
 .filters-custom {
   display: flex;
   flex-wrap: wrap;
@@ -78,74 +82,10 @@
   }
 }
 
-.dropzone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 24px 16px;
-  border: 1.5px dashed #c9d0dc;
-  border-radius: var(--border-radius);
-  text-align: center;
-  cursor: pointer;
-  color: var(--text-title);
-  transition: border-color 0.15s, background-color 0.15s;
-
-  input {
-    display: none;
-  }
-
-  span {
-    font-size: 12px;
-    color: #6c757d;
-  }
-
-  &:hover,
-  &.has-file {
-    border-color: var(--color-primary);
-    background: rgba(32, 80, 162, 0.04);
-  }
-}
-
-.dropzone-icon {
-  font-size: 22px;
-  color: var(--color-primary);
-  margin-bottom: 4px;
-}
-
-.import-result {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-
-  > div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 10px 6px;
-    border-radius: var(--radius-control);
-    background: var(--app-bg);
-    font-size: 12px;
-    color: #6c757d;
-
-    strong {
-      font-size: 18px;
-      color: var(--text-title);
-    }
-
-    &.ok strong {
-      color: #198754;
-    }
-
-    &.err strong {
-      color: #dc3545;
-    }
-  }
-}
-
 @media (max-width: 575.98px) {
   .company-field,
   .numero-field,
+  .type-field,
   .cfop-field,
   .date-field {
     flex-basis: 100%;
@@ -153,9 +93,6 @@
     width: 100%;
   }
 
-  .import-result {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .participant-field {

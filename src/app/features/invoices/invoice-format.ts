@@ -59,7 +59,9 @@ export function documentTypeLabel(xml: FiscalXmlItemDTO | FiscalXmlSummaryDTO): 
   if (modelo && MODELO[modelo]) {
     return MODELO[modelo];
   }
-  const type = xml.documentType?.toUpperCase() ?? '';
+  // `documentType` é "NFE" também para a NFC-e; o tipo fiscal do resumo diz qual é.
+  const fiscalType = 'fiscalDocumentType' in xml ? xml.fiscalDocumentType : undefined;
+  const type = (fiscalType ?? xml.documentType)?.toUpperCase() ?? '';
   return DOCUMENT_TYPE[type] ?? (type && type !== 'UNKNOWN' ? type : 'Documento');
 }
 

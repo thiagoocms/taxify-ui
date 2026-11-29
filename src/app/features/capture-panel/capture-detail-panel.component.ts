@@ -19,7 +19,8 @@ import { Button } from '../../shared/components/button/button';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 import { formatLocalDate, formatLocalDateTime } from '../../shared/utils/format';
 import { dateTimeOrNever, failureText, shortDateTime, shortMonth, sideMemoText, timeOf } from './capture-format';
-import { CAPTURE_STATUS_ICONS, priorityRequestText, SyncButtonView } from './capture-view';
+import { CAPTURE_MODE_HINTS, CAPTURE_MODE_LABELS, captureMode, gapText, lagText, parallelLines } from './capture-nsu';
+import { CAPTURE_STATUS_ICONS, CertificateActionView, isMissingCertificateStage, priorityRequestText, SyncButtonView } from './capture-view';
 
 interface DocLine {
   label: string;
@@ -48,10 +49,15 @@ export class CaptureDetailPanelComponent {
   readonly sync = input<SyncButtonView | null>(null);
   /** Link para a ficha da empresa (aba Certificado): só no escritório e com COMPANIES_VIEW. */
   readonly canOpenCompany = input(false);
+  /** "Enviar certificado" (ADMIN do escritório), orientação (FISCAL) ou nada (plataforma, ou empresa com certificado). */
+  readonly certificate = input<CertificateActionView>(null);
 
   @Output() closed = new EventEmitter<void>();
   @Output() retry = new EventEmitter<void>();
   @Output() syncNow = new EventEmitter<void>();
+  @Output() sendCertificate = new EventEmitter<void>();
+
+  readonly isMissingCertificateStage = isMissingCertificateStage;
 
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
@@ -103,6 +109,15 @@ export class CaptureDetailPanelComponent {
     const issued = sieg.issued?.checkedAt ? shortDateTime(sieg.issued.checkedAt) : 'nunca';
     return `A mais antiga entre recebidas (${received}) e emitidas (${issued}).`;
   });
+
+  /** Modo da captura SIEG e o NSU (aditivo da spec do NSU); sem o campo, é o modo por período. */
+  readonly mode = computed(() => captureMode(this.detail()?.channels.SIEG.mode));
+  readonly modeLabel = computed(() => CAPTURE_MODE_LABELS[this.mode()]);
+  readonly modeHint = computed(() => CAPTURE_MODE_HINTS[this.mode()]);
+  readonly nsu = computed(() => (this.mode() === 'PERIOD' ? null : (this.detail()?.channels.SIEG.nsu ?? null)));
+  readonly lagLine = computed(() => lagText(this.nsu()));
+  readonly gapLine = computed(() => gapText(this.nsu()?.gap));
+  readonly parallelList = computed(() => parallelLines(this.nsu()?.parallel));
 
   readonly priorityText = computed(() => {
     const request = this.detail()?.channels.SIEG.priorityRequest;

@@ -1,0 +1,99 @@
+<app-page
+  pageTitle="Calculadora IBS/CBS"
+  pageDescription="Simula o IBS e a CBS de uma operação. O cálculo e a memória vêm do Taxify, com a alíquota do ano e a fonte de cada número. Nada é gravado."
+>
+  <form class="calc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Dados da operação">
+    <div class="fields">
+      <div class="field field-year">
+        <app-input formControlName="year" label="Ano" type="select" inputId="calc-year" [options]="years()" [ariaRequired]="true"></app-input>
+      </div>
+      <div class="field field-amount" (paste)="onAmountPaste($event)">
+        <app-input
+          formControlName="amount"
+          label="Base de cálculo"
+          inputId="calc-amount"
+          [pipe]="amountMask"
+          [maxLength]="15"
+          [ariaRequired]="true"
+          autocomplete="off"
+        ></app-input>
+        <p class="field-help" id="calc-amount-help">Valor da operação, sem IBS e CBS.</p>
+      </div>
+      <div class="row-break" aria-hidden="true"></div>
+      <div class="field field-code">
+        <app-input
+          formControlName="classCode"
+          label="cClassTrib"
+          inputId="calc-class-code"
+          [pipe]="classCodePipe"
+          [maxLength]="limits.classCodeLength"
+          autocomplete="off"
+        ></app-input>
+      </div>
+      <div class="field field-code">
+        <app-input
+          formControlName="ncm"
+          label="NCM"
+          inputId="calc-ncm"
+          [pipe]="ncmPipe"
+          [maxLength]="limits.ncmLength"
+          autocomplete="off"
+        ></app-input>
+      </div>
+      <div class="field field-date">
+        <app-input
+          formControlName="operationDate"
+          [label]="dateRequired() ? 'Data (obrigatória)' : 'Data da operação'"
+          type="date"
+          inputId="calc-date"
+          [min]="dateMin()"
+          [ariaRequired]="dateRequired()"
+        ></app-input>
+      </div>
+    </div>
+
+    <p class="hint">
+      <fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon>
+      Informe o cClassTrib (6 dígitos), o NCM (8 dígitos, sem pontos) ou os dois. Sem cClassTrib, a simulação usa tributação integral: o NCM não muda o
+      cálculo. A data da operação é opcional e só é obrigatória quando o cClassTrib muda de regra dentro do ano.
+    </p>
+
+    @if (dateRequired()) {
+      <div class="periods" role="group" aria-labelledby="calc-periods-title">
+        <strong id="calc-periods-title">Este cClassTrib muda dentro do ano. Escolha a data da operação:</strong>
+        <ul>
+          @for (period of periods(); track $index) {
+            <li>
+              <span>{{ periodLabel(period) }}</span>
+              <app-button label="Usar o início desta vigência" variant="outlined" (onClick)="usePeriod(period)"></app-button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="actions">
+      <app-button type="submit" label="Calcular" icon="calculator" [disabled]="loading()"></app-button>
+      <app-button label="Limpar" variant="outlined" severity="secondary" [disabled]="loading()" (onClick)="clear()"></app-button>
+    </div>
+  </form>
+
+  @if (failure(); as message) {
+    <div class="failure" role="alert">
+      <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+      <div>
+        <strong>Não foi possível calcular.</strong>
+        <p>{{ message }}</p>
+        <app-button label="Tentar de novo" variant="outlined" (onClick)="submit()"></app-button>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <app-loader message="Calculando..."></app-loader>
+  } @else {
+    @if (result(); as simulation) {
+      <app-ibs-cbs-simulation-result [simulation]="simulation"></app-ibs-cbs-simulation-result>
+    }
+  }
+</app-page>

@@ -245,3 +245,33 @@ h5 {
 .notice {
   margin-top: 12px;
 }
+
+.mode-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+}
+
+.parallel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e6eaf1;
+  border-radius: 8px;
+  background: #f8f9fc;
+  font-size: 13px;
+
+  ul {
+    margin: 4px 0 8px;
+    padding-left: 18px;
+  }
+}
+
+.cert-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+}

@@ -1,0 +1,160 @@
+<app-page [pageTitle]="title()" [pageDescription]="subtitle()" [pageButtons]="pageButtons()">
+  @if (loading()) {
+    <app-loader message="Carregando CT-e..."></app-loader>
+  } @else if (error() || !cte()) {
+    <div class="state-box error" role="alert">
+      <fa-icon [icon]="['fas', 'triangle-exclamation']"></fa-icon>
+      <h6>Não foi possível abrir o CT-e</h6>
+      <p>{{ error() }}</p>
+      <div class="d-flex gap-2">
+        <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+        <app-button label="Voltar para CT-e" icon="arrow-left" (onClick)="back()"></app-button>
+      </div>
+    </div>
+  } @else {
+    @let c = cte()!;
+
+    @if (c.status === 'CANCELED') {
+      <div class="banner canceled" role="status">
+        <strong>CT-e cancelado</strong>{{ c.canceledAt ? ' em ' + formatDateTime(c.canceledAt) : '' }}. Veja o evento na seção Eventos.
+      </div>
+    }
+    @if (!c.parsed) {
+      <div class="banner summary" role="status">
+        <fa-icon [icon]="['fas', 'circle-info']"></fa-icon>
+        <span>{{ notice }}</span>
+      </div>
+    }
+
+    <section class="hero" aria-label="Resumo do CT-e">
+      <div class="hero-main">
+        <div class="badges">
+          <span class="type-badge">CT-e</span>
+          <span class="status-badge" [class.canceled]="c.status === 'CANCELED'">{{ statusLabel(c.status) }}</span>
+          @for (role of orderedRoles(c.roles, c.primaryRole); track role) {
+            <span class="role-badge" [class.primary]="role === c.primaryRole">{{ roleLabel(role) }}{{ role === c.primaryRole ? ' (principal)' : '' }}</span>
+          }
+        </div>
+        <div class="parties">
+          <div class="party">
+            <span class="party-role">Transportadora (emitente)</span>
+            <strong>{{ c.issuerName || c.issuer?.name || '—' }}</strong>
+          </div>
+          <div class="party">
+            <span class="party-role">Tomador{{ c.takerRole ? ' · ' + describedCode(c.takerRoleLabel, c.takerRole) : '' }}</span>
+            <strong>{{ c.takerName || c.taker?.name || '—' }}</strong>
+          </div>
+          <div class="party">
+            <span class="party-role">Rota</span>
+            <strong>{{ routeText(c.originUf, c.destinationUf) }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="hero-total">
+        <span class="hero-total-label">Valor do serviço (frete)</span>
+        <span class="hero-total-value">{{ formatCurrency(c.serviceTotal) }}</span>
+        <span class="hero-total-sub">Não entra nos totais de notas, na apuração nem nos relatórios</span>
+      </div>
+      <div class="hero-key">
+        <span class="hero-key-label">Chave de acesso</span>
+        <span class="mono">{{ formatAccessKey(c.accessKey ?? '') || '—' }}</span>
+      </div>
+    </section>
+
+    <div class="cards-grid">
+      <section class="info-card" aria-labelledby="cte-ident">
+        <h6 id="cte-ident">Identificação</h6>
+        <dl>
+          <dt>Tipo do CT-e</dt><dd>{{ describedCode(c.cteTypeLabel, c.cteType) }}</dd>
+          <dt>Tipo do serviço</dt><dd>{{ describedCode(c.serviceTypeLabel, c.serviceType) }}</dd>
+          <dt>Modal</dt><dd>{{ describedCode(c.modalLabel, c.modal) }}</dd>
+          <dt>CFOP</dt><dd>{{ c.cfop || '—' }}</dd>
+          <dt>Natureza da operação</dt><dd>{{ c.operationNature || '—' }}</dd>
+        </dl>
+      </section>
+
+      <section class="info-card" aria-labelledby="cte-values">
+        <h6 id="cte-values">Valores e rota</h6>
+        <dl>
+          <dt>Valor do serviço</dt><dd>{{ formatCurrency(c.serviceTotal) }}</dd>
+          <dt>Valor a receber</dt><dd>{{ formatCurrency(c.amountReceivable) }}</dd>
+          <dt>Valor da carga</dt><dd>{{ formatCurrency(c.cargoValue) }}</dd>
+          <dt>Origem</dt><dd>{{ c.route?.originUf || '—' }}{{ c.route?.originCityCode ? ' · município ' + c.route?.originCityCode : '' }}</dd>
+          <dt>Destino</dt><dd>{{ c.route?.destinationUf || '—' }}{{ c.route?.destinationCityCode ? ' · município ' + c.route?.destinationCityCode : '' }}</dd>
+        </dl>
+      </section>
+
+      <section class="info-card" aria-labelledby="cte-icms">
+        <h6 id="cte-icms">ICMS</h6>
+        @if (c.icms) {
+          <dl>
+            <dt>Grupo / CST</dt><dd>{{ c.icms.group || '—' }}{{ c.icms.cst ? ' · CST ' + c.icms.cst : '' }}</dd>
+            <dt>Base de cálculo</dt><dd>{{ formatCurrency(c.icms.base) }}</dd>
+            <dt>Alíquota</dt><dd>{{ formatPercent(c.icms.rate) }}</dd>
+            <dt>Valor do ICMS</dt><dd>{{ formatCurrency(c.icms.amount) }}</dd>
+          </dl>
+        } @else {
+          <p class="muted">Sem ICMS informado neste CT-e.</p>
+        }
+      </section>
+
+      <section class="info-card span-2" aria-labelledby="cte-parties">
+        <h6 id="cte-parties">Participantes</h6>
+        @if (participants().length) {
+          <dl>
+            @for (item of participants(); track item.key) {
+              <dt>{{ item.title }}</dt>
+              <dd>{{ participantLine(item.participant) }}{{ item.participant.uf ? ' · ' + item.participant.uf : '' }}</dd>
+            }
+          </dl>
+        } @else {
+          <p class="muted">Participantes não disponíveis.</p>
+        }
+      </section>
+
+      <section class="info-card span-2" aria-labelledby="cte-refs">
+        <h6 id="cte-refs">NF-e transportadas ({{ c.nfeRefs.length }})</h6>
+        @if (c.nfeRefs.length) {
+          <div class="table-scroll">
+            <table class="mini-table">
+              <thead>
+                <tr><th>Nota</th><th>Emitente</th><th>Chave de acesso</th><th>No Taxify</th></tr>
+              </thead>
+              <tbody>
+                @for (ref of c.nfeRefs; track ref.referencedAccessKey) {
+                  <tr>
+                    <td>{{ ref.fiscalDocumentType === 'NFCE' ? 'NFC-e' : 'NF-e' }}{{ ref.nfeNumber ? ' nº ' + ref.nfeNumber : '' }}</td>
+                    <td>{{ ref.nfeIssuerName || '—' }}</td>
+                    <td class="mono">{{ formatAccessKey(ref.referencedAccessKey) }}</td>
+                    <td>
+                      @if (ref.referencedDocumentId) {
+                        <a [routerLink]="['/notas-fiscais', ref.referencedDocumentId]">Abrir a nota</a>
+                      } @else {
+                        <span class="muted">Ainda não está no Taxify</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">Nenhuma NF-e informada neste CT-e.</p>
+        }
+      </section>
+
+      <section class="info-card span-2" aria-labelledby="cte-events">
+        <h6 id="cte-events">Eventos</h6>
+        @if (c.events.length) {
+          <ul class="events">
+            @for (event of c.events; track $index) {
+              <li><strong>{{ eventLabel(event.type) }}</strong> <span class="muted">{{ event.date ? formatDateTime(event.date) : '' }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Nenhum evento registrado.</p>
+        }
+      </section>
+    </div>
+  }
+</app-page>

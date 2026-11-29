@@ -4,9 +4,11 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { FirmAccessService } from '../../core/services/firm-access.service';
 import { ReformFeaturesService } from '../../core/services/reform-features.service';
+import { TermsAcceptanceService } from '../../core/services/terms-acceptance.service';
 import { AccessBannerComponent } from './access-banner/access-banner.component';
 import { HeaderComponent } from './header/header.component';
 import { SidebarComponent } from './sidebar/sidebar.component';
+import { TermsAcceptanceComponent } from './terms-acceptance/terms-acceptance.component';
 
 /** Releitura da situação do escritório ao trocar de tela, no máximo uma vez a cada 5 minutos. */
 const ACCESS_MAX_AGE_MS = 5 * 60 * 1000;
@@ -16,13 +18,14 @@ const DRAWER_QUERY = '(max-width: 767.98px)';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, HeaderComponent, SidebarComponent, AccessBannerComponent],
+  imports: [RouterOutlet, HeaderComponent, SidebarComponent, AccessBannerComponent, TermsAcceptanceComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent implements OnInit, OnDestroy {
   private readonly firmAccess = inject(FirmAccessService);
   private readonly reformFeatures = inject(ReformFeaturesService);
+  private readonly terms = inject(TermsAcceptanceService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -57,6 +60,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     // Saiu da área logada (logout/sessão vencida): o próximo usuário não vê a situação deste.
     this.firmAccess.clear();
     this.reformFeatures.clear();
+    this.terms.clear();
   }
 
   toggleSidebar(): void {

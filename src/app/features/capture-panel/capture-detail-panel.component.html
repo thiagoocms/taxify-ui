@@ -64,6 +64,26 @@
             }
           }
         </ul>
+        @if (certificate(); as cert) {
+          <div class="cert-action" role="note">
+            @if (cert.kind === 'upload') {
+              <app-button
+                label="Enviar certificado"
+                icon="upload"
+                variant="outlined"
+                [write]="true"
+                [disabled]="cert.disabled"
+                [tooltip]="cert.reason ?? 'Abre a ficha da empresa para enviar o certificado A1'"
+                (onClick)="sendCertificate.emit()"
+              ></app-button>
+              @if (cert.reason) {
+                <span class="cell-sub">{{ cert.reason }}</span>
+              }
+            } @else {
+              <span class="cell-sub">{{ cert.text }}</span>
+            }
+          </div>
+        }
       </section>
 
       <!-- Fila SIEG e "Sincronizar agora" -->
@@ -105,6 +125,49 @@
               }
             </div>
             <p class="cell-sub mb-0">Só o SIEG. A SEFAZ tem o "Capturar agora" na aba Certificado da empresa.</p>
+          }
+        }
+      </section>
+
+      <!-- Modo da captura e NSU -->
+      <section class="block" aria-labelledby="cd-nsu">
+        <h6 id="cd-nsu">Modo da captura SIEG</h6>
+        <p class="mode-line">
+          <span class="state-badge" [class.info]="mode() !== 'PERIOD'">
+            <fa-icon [icon]="['fas', mode() === 'PERIOD' ? 'clock' : 'satellite-dish']" aria-hidden="true"></fa-icon>
+            {{ modeLabel() }}
+          </span>
+          <span class="cell-sub">{{ modeHint() }}</span>
+        </p>
+        @if (nsu(); as n) {
+          <dl class="facts">
+            <div><dt>Atraso do NSU (escritório)</dt><dd>{{ lagLine() }}</dd></div>
+            <div><dt>Última leitura do NSU</dt><dd>{{ orNever(n.lastSuccessAt) }}</dd></div>
+            @if (gapLine(); as gap) {
+              <div class="wide">
+                <dt>Lacuna</dt>
+                <dd>
+                  <span class="state-badge warn">
+                    <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+                    {{ gap }}
+                  </span>
+                  <span class="memo">Os meses afetados entram no acompanhamento de pedidos de período.</span>
+                </dd>
+              </div>
+            }
+          </dl>
+          @if (parallelList().length) {
+            <div class="parallel">
+              <strong>Paralelo no mês corrente</strong>
+              <ul>
+                @for (line of parallelList(); track line) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+              @if (scope() === 'firm') {
+                <a class="link" routerLink="/captura/comparacao" [queryParams]="{ empresa: d.companyId }">Ver a comparação e as chaves</a>
+              }
+            </div>
           }
         }
       </section>
@@ -210,12 +273,19 @@
         @if (stages().length) {
           <ul class="stages">
             @for (stage of stages(); track stage.stage) {
-              <li [class.failed]="stage.lastOutcome === 'FAILURE'">
+              <li [class.failed]="stage.lastOutcome === 'FAILURE' && !isMissingCertificateStage(stage)">
                 <div class="stage-head">
                   <strong>{{ stageLabel(stage) }}</strong>
-                  <span [class]="'state-badge ' + (stage.lastOutcome === 'FAILURE' ? 'danger' : stage.warningCode ? 'warn' : 'ok')">
-                    {{ stage.lastOutcome === 'FAILURE' ? 'Falha' : stage.warningCode ? 'OK com aviso' : 'OK' }}
-                  </span>
+                  @if (isMissingCertificateStage(stage)) {
+                    <span class="state-badge">
+                      <fa-icon [icon]="['fas', 'circle-minus']" aria-hidden="true"></fa-icon>
+                      Sem certificado
+                    </span>
+                  } @else {
+                    <span [class]="'state-badge ' + (stage.lastOutcome === 'FAILURE' ? 'danger' : stage.warningCode ? 'warn' : 'ok')">
+                      {{ stage.lastOutcome === 'FAILURE' ? 'Falha' : stage.warningCode ? 'OK com aviso' : 'OK' }}
+                    </span>
+                  }
                 </div>
                 @if (stage.lastOutcome === 'FAILURE' && stageFailure(stage)) {
                   <p class="stage-msg">{{ stageFailure(stage) }} <span class="cell-sub">({{ stage.failureCode }})</span></p>

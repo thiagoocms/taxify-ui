@@ -30,6 +30,7 @@ describe('capture-url (filtros na URL, CP-RN-13)', () => {
       tipo: null,
       busca: null,
       incluirInativas: null,
+      semCertificado: null,
       sort: null,
       page: null,
       firmId: null,
@@ -47,5 +48,20 @@ describe('capture-url (filtros na URL, CP-RN-13)', () => {
     expect(hasActiveFilter(EMPTY_FILTER)).toBeFalse();
     expect(hasActiveFilter({ ...EMPTY_FILTER, page: 3 })).toBeFalse();
     expect(hasActiveFilter({ ...EMPTY_FILTER, busca: 'textil' })).toBeTrue();
+  });
+
+  it('semCertificado: vem da URL, é exclusivo com a situação e descarta canal=SIEG (a API recusa os dois)', () => {
+    const only = filterFromParams(convertToParamMap({ semCertificado: 'true', situacao: ['COM_ERRO'], canal: 'SIEG' }), 'firm');
+    expect(only.semCertificado).toBeTrue();
+    expect(only.situacao).toEqual([]);
+    expect(only.canal).toBeNull();
+    expect(filterFromParams(convertToParamMap({ semCertificado: 'true', canal: 'SEFAZ' }), 'firm').canal).toBe('SEFAZ');
+    expect(filterFromParams(convertToParamMap({ semCertificado: 'talvez' }), 'firm').semCertificado).toBeFalse();
+    expect(paramsFromFilter({ ...EMPTY_FILTER, semCertificado: true })['semCertificado']).toBe('true');
+    expect(hasActiveFilter({ ...EMPTY_FILTER, semCertificado: true })).toBeTrue();
+  });
+
+  it('aceita a situação NOT_CONFIGURED na URL', () => {
+    expect(filterFromParams(convertToParamMap({ situacao: 'not_configured' }), 'firm').situacao).toEqual(['NOT_CONFIGURED']);
   });
 });

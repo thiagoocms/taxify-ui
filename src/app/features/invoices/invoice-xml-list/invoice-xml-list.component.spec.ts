@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
@@ -22,15 +23,20 @@ const totals = (extra: Partial<FiscalXmlTotalsDTO> = {}): FiscalXmlTotalsDTO => 
 describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros', () => {
   let controller: HttpTestingController;
   let navigate: jasmine.Spy;
+  let queryParams$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
-  function create(cfopsParam: string | null, saved?: InvoiceSearchState) {
+  function create(cfopsParam: string | null, saved?: InvoiceSearchState, tipoParam: string | null = null) {
     sessionStorage.clear();
+    const params: Record<string, string> = {};
+    if (cfopsParam !== null) params['cfops'] = cfopsParam;
+    if (tipoParam !== null) params['tipo'] = tipoParam;
+    queryParams$ = new BehaviorSubject(convertToParamMap(params));
     TestBed.configureTestingModule({
       imports: [InvoiceXmlListComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(cfopsParam === null ? {} : { cfops: cfopsParam }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams$.value }, queryParamMap: queryParams$ } },
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
       ],
     });
@@ -221,5 +227,82 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
     pickCompany(fixture);
     const cards = fixture.nativeElement.querySelectorAll('.direction-card');
     expect(cards[0].getAttribute('title')).toBe('Inclui só NF-e e NFC-e');
+  });
+
+  // ---------------------------------------------------------------- Tipo (NSU-RN-33, MENU-RN-08) --
+
+  it('F-NSU-04: sem ?tipo= a lista e os totais saem com documentTypes ["NFE"] (nunca os três: o CT-e tem a própria tela)', () => {
+    const fixture = create(null);
+    const { totalsReq, listReq } = pickCompany(fixture);
+    expect(listReq.request.body.documentTypes).toEqual(['NFE']);
+    expect(totalsReq.request.body.documentTypes).toEqual(['NFE']);
+    expect(fixture.componentInstance.pageTitle()).toBe('NF-e');
+  });
+
+  it('?tipo= NFCE e NFE_NFCE viram documentTypes; valor desconhecido usa NF-e', () => {
+    let fixture = create(null, undefined, 'NFCE');
+    expect(pickCompany(fixture).listReq.request.body.documentTypes).toEqual(['NFCE']);
+    expect(fixture.componentInstance.pageTitle()).toBe('NFC-e');
+    TestBed.resetTestingModule();
+    fixture = create(null, undefined, 'NFE_NFCE');
+    expect(pickCompany(fixture).totalsReq.request.body.documentTypes).toEqual(['NFE', 'NFCE']);
+    TestBed.resetTestingModule();
+    fixture = create(null, undefined, 'CTE');
+    expect(pickCompany(fixture).listReq.request.body.documentTypes).toEqual(['NFE']);
+  });
+
+  it('MENU-RN-08: a lista reage à mudança do queryParamMap (clicar em NFC-e estando em NF-e) e volta à primeira página', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    fixture.componentInstance.onPageIndexChange(3);
+    controller.expectOne((r) => r.url.endsWith('/integrations/xmls')).flush(emptyPage);
+
+    queryParams$.next(convertToParamMap({ tipo: 'NFCE' }));
+    const { totalsReq, listReq } = flushBoth(fixture);
+    expect(listReq.request.body.documentTypes).toEqual(['NFCE']);
+    expect(totalsReq.request.body.documentTypes).toEqual(['NFCE']);
+    expect(listReq.request.body.pagination.page).toBe(0);
+
+    queryParams$.next(convertToParamMap({}));
+    expect(flushBoth(fixture).listReq.request.body.documentTypes).toEqual(['NFE']);
+  });
+
+  it('o mesmo tipo da URL não busca de novo', () => {
+    const fixture = create(null, undefined, 'NFCE');
+    pickCompany(fixture);
+    queryParams$.next(convertToParamMap({ tipo: 'NFCE', cfops: '5102' }));
+    expect(controller.match((r) => r.url.includes('/integrations/xmls')).length).toBe(0);
+    expect(fixture.componentInstance.invoiceType()).toBe('NFCE');
+  });
+
+  it('trocar o tipo no filtro escreve ?tipo= na URL, sem histórico, preservando os outros parâmetros; NF-e tira o parâmetro', () => {
+    const fixture = create(null);
+    fixture.componentInstance.selectInvoiceType('NFE_NFCE');
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tipo: 'NFE_NFCE' }, queryParamsHandling: 'merge', replaceUrl: true }));
+    fixture.componentInstance.selectInvoiceType('NFE');
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tipo: null } }));
+  });
+
+  it('estado salvo de outro tipo: a URL manda e a busca é refeita', () => {
+    const saved: InvoiceSearchState = {
+      company, dataEmissaoInicio: '2026-11-01', dataEmissaoFim: '2026-11-28', numero: '', participant: '', cfops: [],
+      invoiceType: 'NFE', direction: null, totals: totals(), period: 'current-month', pageIndex: 0, totalPages: 0, totalElements: 0, xmls: [],
+    };
+    const fixture = create(null, saved, 'NFCE');
+    const { listReq } = flushBoth(fixture);
+    expect(listReq.request.body.documentTypes).toEqual(['NFCE']);
+  });
+
+  it('selo "Totais do filtro" não aparece só porque o tipo restringe (a API manda filtered=true, mas o usuário não filtrou)', () => {
+    const fixture = create(null);
+    pickCompany(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    fixture.componentInstance.buscarXmls();
+    flushBoth(fixture, totals({ filtered: true }));
+    expect(el.querySelector('.totals-badge')).toBeNull();
+
+    fixture.componentInstance.form.controls.cfops.setValue(['5102']);
+    flushBoth(fixture, totals({ filtered: true }));
+    expect(el.querySelector('.totals-badge')).not.toBeNull();
   });
 });

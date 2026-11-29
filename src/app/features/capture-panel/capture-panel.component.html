@@ -47,7 +47,30 @@
             </span>
           </button>
         }
+        <button
+          type="button"
+          class="summary-card cert-card"
+          [class.active]="certificateCard().active"
+          [attr.aria-pressed]="certificateCard().active"
+          title="Empresas sem certificado A1 (da empresa ou da matriz): SEFAZ e ADN ainda não configurados. Não é erro."
+          (click)="toggleCertificateFilter()"
+        >
+          <span class="card-value">{{ certificateCard().companies }}</span>
+          <span class="card-label">
+            <fa-icon [icon]="['fas', 'circle-minus']" aria-hidden="true"></fa-icon>
+            Sem certificado
+          </span>
+          <span class="card-sub">SEFAZ {{ certificateCard().sefaz }} · ADN {{ certificateCard().adn }}</span>
+        </button>
       </div>
+    }
+
+    <!-- Acompanhamento do NSU e dos pedidos de período (só o escritório; a plataforma tem o agregado no console) -->
+    @if (!isPlatform) {
+      <nav class="nsu-links" aria-label="NSU e pedidos de período">
+        <a class="link" routerLink="/captura/comparacao">Comparação NSU × período</a>
+        <a class="link" routerLink="/captura/pedidos">Pedidos de período</a>
+      </nav>
     }
 
     <!-- Saúde da fila SIEG -->
@@ -88,7 +111,7 @@
         </div>
       }
       <div class="field-select">
-        <app-input label="Canal" inputId="capture-channel" type="select" [options]="channelOptions" [formControl]="channelControl"></app-input>
+        <app-input label="Canal" inputId="capture-channel" type="select" [options]="channelOptions()" [formControl]="channelControl"></app-input>
       </div>
       <div class="field-select">
         <app-input label="Tipo com problema" inputId="capture-type" type="select" [options]="typeOptions" [formControl]="typeControl"></app-input>
@@ -98,6 +121,11 @@
       </div>
       <app-toggle class="toolbar-toggle" idInput="capture-inactive" label="Incluir inativas" [formControl]="inactiveControl"></app-toggle>
     </div>
+    @if (filter().semCertificado) {
+      <p class="cell-sub active-filter">
+        Mostrando só empresas <strong>sem certificado A1</strong>{{ filter().canal ? ' no canal ' + filter().canal : '' }}. Empresas assim não contam como atenção.
+      </p>
+    }
     @if (filter().situacao.length) {
       <p class="cell-sub active-filter">
         Situação{{ filter().situacao.length > 1 ? 'ões' : '' }}{{ filter().canal ? ' no canal ' + filter().canal : '' }}:
@@ -244,6 +272,18 @@
   @let sync = syncView(row);
   <div class="row-actions" (click)="$event.stopPropagation()">
     <app-button icon="eye" variant="outlined" [tooltip]="'Ver detalhe de ' + row.companyName" (onClick)="open(row)"></app-button>
+    @if (certificateView(row); as cert) {
+      @if (cert.kind === 'upload') {
+        <app-button
+          icon="upload"
+          variant="outlined"
+          [write]="true"
+          [disabled]="cert.disabled"
+          [tooltip]="'Enviar certificado de ' + row.companyName + (cert.reason ? ': ' + cert.reason : '')"
+          (onClick)="sendCertificate(row.companyId)"
+        ></app-button>
+      }
+    }
     @if (sync.show) {
       <!-- Só ícone na tabela (cabe em 1366 px); o nome acessível e a dica dizem a ação e, se desabilitado, o motivo. -->
       <app-button
@@ -266,8 +306,10 @@
     [error]="detailError()"
     [sync]="selectedSync()"
     [canOpenCompany]="canOpenCompany"
+    [certificate]="certificateView(detail() ?? row)"
     (closed)="close()"
     (retry)="retryDetail()"
+    (sendCertificate)="sendCertificate(row.companyId)"
     (syncNow)="syncNow(detail() ?? row)"
   ></app-capture-detail-panel>
 }

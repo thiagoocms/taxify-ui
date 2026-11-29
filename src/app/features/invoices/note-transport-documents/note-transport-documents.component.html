@@ -1,0 +1,31 @@
+@if (error(); as message) {
+  <section class="cte-block error" role="alert" aria-labelledby="note-cte-title">
+    <h6 id="note-cte-title">CT-e desta nota</h6>
+    <p>{{ message }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="retry()"></app-button>
+  </section>
+} @else if (items().length) {
+  <section class="cte-block" aria-labelledby="note-cte-title">
+    <h6 id="note-cte-title">CT-e desta nota ({{ items().length }})</h6>
+    <ul>
+      @for (cte of items(); track cte.id) {
+        <li>
+          <div class="cte-main">
+            <a [routerLink]="['/ct-e', cte.id]" class="cte-link">CT-e nº {{ cte.number || 'sem número' }}{{ cte.series ? ' · série ' + cte.series : '' }}</a>
+            @if (cte.status === 'CANCELED') {
+              <span class="badge-canceled">{{ statusLabel(cte.status) }}</span>
+            }
+            @for (role of orderedRoles(cte.roles, cte.primaryRole); track role) {
+              <span class="badge-role">{{ roleLabel(role) }}</span>
+            }
+          </div>
+          <div class="cte-sub">
+            {{ formatDate(cte.issueDate) }} · {{ cte.issuerName || 'Transportadora não informada' }} · {{ routeText(cte.originUf, cte.destinationUf) }} ·
+            frete {{ formatCurrency(cte.serviceTotal) }}
+          </div>
+        </li>
+      }
+    </ul>
+    <p class="cte-note">O frete do CT-e não entra nos valores desta nota.</p>
+  </section>
+}

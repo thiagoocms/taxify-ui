@@ -1,0 +1,164 @@
+<app-page
+  pageTitle="CT-e"
+  pageDescription="Conhecimentos de transporte em que a empresa participa (emitente, remetente, tomador e demais papéis)"
+  [pageButtons]="pageButtons()"
+>
+  <div class="filters">
+    <div class="filters-main">
+      <div class="company-field">
+        <app-input
+          [formControl]="companyControl"
+          label="Empresa (nome ou CNPJ)"
+          type="autocomplete"
+          [searchFn]="searchCompanies"
+          [displayFn]="companyLabel"
+          displayField="name"
+          displayFieldTooltip="documentNumber"
+        ></app-input>
+      </div>
+      <div class="status-field">
+        <app-input type="select" label="Situação" [options]="statusOptions" [formControl]="statusControl"></app-input>
+      </div>
+      <div class="search-field">
+        <app-input [formControl]="searchControl" label="Número, nome ou documento de participante"></app-input>
+      </div>
+      <div class="key-field">
+        <app-input [formControl]="keyControl" label="Chave da NF-e transportada" [maxLength]="44"></app-input>
+        @if (keyError(); as message) {
+          <span class="field-error" role="alert">{{ message }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="period-chips" role="group" aria-label="Período de emissão">
+      @for (option of periodOptions; track option.key) {
+        <button type="button" class="chip" [class.active]="filter().period === option.key" [attr.aria-pressed]="filter().period === option.key" (click)="selectPeriod(option.key)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    @if (filter().period === 'custom') {
+      <div class="filters-custom">
+        <div class="date-field"><app-input [formControl]="fromControl" label="Emissão de" type="date"></app-input></div>
+        <div class="date-field"><app-input [formControl]="toControl" label="Emissão até" type="date"></app-input></div>
+        <app-button icon="magnifying-glass" label="Aplicar" (onClick)="applyCustomPeriod()"></app-button>
+      </div>
+    }
+    @if (rangeError(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="roles-row">
+      <div class="role-chips" role="group" aria-label="Papel da empresa no CT-e">
+        <span class="roles-label">Papel da empresa:</span>
+        @for (role of roles; track role) {
+          <button type="button" class="chip" [class.active]="filter().roles.includes(role)" [attr.aria-pressed]="filter().roles.includes(role)" (click)="toggleRole(role)">
+            {{ roleLabels[role] }}
+          </button>
+        }
+      </div>
+      <div class="sort-field">
+        <app-input type="select" size="sm" label="Ordem" [options]="sortOptions" [formControl]="sortControl"></app-input>
+      </div>
+      @if (hasRefinement()) {
+        <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearRefinement()"></app-button>
+      }
+    </div>
+  </div>
+
+  @if (!filter().companyId) {
+    <div class="state-box">
+      <h6>Selecione uma empresa</h6>
+      <p>Escolha a empresa acima para listar os CT-e do período.</p>
+    </div>
+  } @else if (rangeError() || keyError()) {
+    <div class="state-box">
+      <h6>Ajuste o filtro</h6>
+      <p>{{ rangeError() || keyError() }}</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="state-box error" role="alert">
+      <h6>Não foi possível carregar os CT-e</h6>
+      <p>{{ loadError() }}</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Buscando CT-e..."></app-loader>
+  } @else {
+    <div class="count-line" aria-live="polite">
+      <span>{{ totalElements() }} {{ totalElements() === 1 ? 'CT-e' : 'CT-e' }} · emissão de {{ rangeText() }}</span>
+      <span class="text-muted">O frete não entra nos totais de notas, na apuração nem nos relatórios.</span>
+    </div>
+    @if (!rows().length && !loading()) {
+      <div class="state-box">
+        <h6>Nenhum CT-e encontrado</h6>
+        <p>{{ emptyText() }}</p>
+        @if (hasRefinement()) {
+          <app-button label="Limpar filtros" variant="outlined" (onClick)="clearRefinement()"></app-button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper" [class.is-loading]="loading()">
+        <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig" (rowClick)="openDetail($event)"></app-table>
+        @if (loading()) {
+          <app-loader variant="overlay" message="Carregando CT-e..."></app-loader>
+        }
+      </div>
+      <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+    }
+  }
+</app-page>
+
+<ng-template #cteCell let-row="row">
+  <div class="cte-cell">
+    <div class="cte-number">
+      <span class="type-badge">CT-e</span>
+      @if (row.number) {
+        <button type="button" class="note-link" title="Abrir o CT-e" (click)="$event.stopPropagation(); openDetail(row)">Nº {{ row.number }}</button>
+        @if (row.series) {
+          <span class="text-muted">· Série {{ row.series }}</span>
+        }
+      } @else {
+        <strong>Sem número</strong>
+      }
+      @if (row.status === 'CANCELED') {
+        <span class="canceled-badge">Cancelado</span>
+      }
+      @if (!row.parsed) {
+        <span class="own-badge" title="Copiado sem a leitura completa do XML: só os campos que existem">Dados resumidos</span>
+      }
+    </div>
+    <div class="role-badges">
+      @for (role of orderedRoles(row.roles, row.primaryRole); track role; let first = $first) {
+        <span class="role-badge" [class.primary]="role === row.primaryRole">{{ roleLabel(role) }}</span>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #dateCell let-row="row">
+  <div>{{ formatDate(row.issueDate) }}</div>
+  <div class="cell-sub">{{ formatDateTime(row.issueDate).slice(11) }}</div>
+</ng-template>
+
+<ng-template #partiesCell let-row="row">
+  <div class="party-name" [title]="row.issuerName || ''">{{ row.issuerName || '—' }}</div>
+  <div class="cell-sub" [title]="row.takerName || ''">Tomador{{ row.takerRole ? ' (' + describedCode(row.takerRoleLabel, row.takerRole) + ')' : '' }}: {{ row.takerName || '—' }}</div>
+  <div class="cell-sub">{{ nfeRefsText(row) }}</div>
+</ng-template>
+
+<ng-template #routeCell let-row="row">
+  <span class="route">{{ routeText(row.originUf, row.destinationUf) }}</span>
+</ng-template>
+
+<ng-template #valueCell let-row="row">
+  <div class="value-cell">
+    <strong>{{ formatCurrency(row.serviceTotal) }}</strong>
+    @if (row.icmsAmount != null) {
+      <div class="cell-sub">ICMS {{ formatCurrency(row.icmsAmount) }}</div>
+    }
+  </div>
+</ng-template>
+
+<app-xml-import-modal [open]="importOpen()" [company]="companyControl.value" (closed)="importOpen.set(false)" (imported)="onImported($event)"></app-xml-import-modal>

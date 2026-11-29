@@ -1,0 +1,203 @@
+@use '../../invoices/invoice-shared' as *;
+@use '../../../shared/styles/list-patterns' as *;
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.filters-main,
+.filters-custom,
+.roles-row,
+.role-chips,
+.period-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.period-chips,
+.role-chips {
+  gap: 6px;
+}
+
+.company-field {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+
+.status-field {
+  width: 170px;
+}
+
+.search-field {
+  flex: 1 1 240px;
+  min-width: 220px;
+}
+
+.key-field {
+  flex: 1 1 260px;
+  min-width: 240px;
+}
+
+.date-field {
+  width: 190px;
+}
+
+.sort-field {
+  width: 270px;
+  margin-left: auto;
+}
+
+.roles-label {
+  font-size: 13px;
+  color: #6c757d;
+  margin-right: 4px;
+}
+
+.field-error {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #b02a37;
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 16px;
+  border: 1px dashed #dde1ea;
+  border-radius: var(--border-radius);
+  text-align: center;
+
+  h6 {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 6px;
+    max-width: 460px;
+    font-size: 14px;
+    color: #6c757d;
+  }
+
+  &.error {
+    border-color: #f1c0c5;
+    background: #fdf3f4;
+  }
+}
+
+.count-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #495057;
+}
+
+.cte-cell {
+  min-width: 190px;
+}
+
+.cte-number,
+.role-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-badges {
+  margin-top: 4px;
+}
+
+.note-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.role-badge {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef1f6;
+  color: #495057;
+
+  &.primary {
+    background: #e2e8f5;
+    color: var(--color-primary-darker);
+    font-weight: 600;
+  }
+}
+
+.own-badge,
+.canceled-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fff3cd;
+  color: #664d03;
+}
+
+.canceled-badge {
+  background: #f8d7da;
+  color: #842029;
+  font-weight: 600;
+}
+
+.cell-sub {
+  font-size: 12px;
+  color: #6c757d;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-name {
+  font-weight: 500;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.value-cell {
+  text-align: right;
+  white-space: nowrap;
+
+  .cell-sub {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .company-field,
+  .status-field,
+  .search-field,
+  .key-field,
+  .date-field,
+  .sort-field {
+    flex-basis: 100%;
+    max-width: none;
+    width: 100%;
+    margin-left: 0;
+  }
+}

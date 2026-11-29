@@ -1,0 +1,188 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
+import { fas } from '@fortawesome/free-solid-svg-icons';
+import { ToastrService } from 'ngx-toastr';
+import { BehaviorSubject } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { CompanyDTO } from '../../../core/models/company.model';
+import { TransportDocumentSummaryDTO } from '../../../core/models/transport-document.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { CurrentCompanyService } from '../../../core/services/current-company.service';
+import { CteListComponent } from './cte-list.component';
+
+const base = `${environment.apiUrl}/transport-documents`;
+
+const ROW: TransportDocumentSummaryDTO = {
+  id: 't1',
+  accessKey: '3'.repeat(44),
+  number: '1234',
+  series: '1',
+  issueDate: '2026-11-20T14:05:00',
+  status: 'AUTHORIZED',
+  roles: ['ISSUER', 'TAKER'],
+  primaryRole: 'TAKER',
+  issuerName: 'Transportes Alfa Ltda',
+  takerRole: 'RECIPIENT',
+  takerRoleLabel: 'Destinatário',
+  takerName: 'Comércio Teste Ltda',
+  originUf: 'PE',
+  destinationUf: 'SP',
+  serviceTotal: 1234.56,
+  icmsAmount: 148.15,
+  nfeRefCount: 3,
+  linkedNfeCount: 2,
+  parsed: true,
+};
+
+const page = (content: TransportDocumentSummaryDTO[], totalPages = 1, totalElements = content.length) => ({ content, totalPages, totalElements });
+
+describe('CteListComponent (F-NSU-05)', () => {
+  let fixture: ComponentFixture<CteListComponent>;
+  let component: CteListComponent;
+  let controller: HttpTestingController;
+  let navigate: jasmine.Spy;
+  let queryParams: BehaviorSubject<ParamMap>;
+
+  function setup(params: Record<string, string | string[]> = {}, remembered: CompanyDTO | null = null): void {
+    sessionStorage.clear();
+    queryParams = new BehaviorSubject(convertToParamMap(params));
+    TestBed.configureTestingModule({
+      imports: [CteListComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
+        { provide: AuthService, useValue: { can: () => true, isAdmin: true } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
+      ],
+    });
+    TestBed.inject(FaIconLibrary).addIconPacks(fas);
+    if (remembered) TestBed.inject(CurrentCompanyService).remember(remembered);
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    controller = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(CteListComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  const listRequests = () => controller.match((r) => r.url === base);
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  afterEach(() => {
+    controller.match(() => true);
+    sessionStorage.clear();
+  });
+
+  it('sem empresa: pede para escolher e não consulta a API', () => {
+    setup();
+    expect(text()).toContain('Selecione uma empresa');
+    expect(listRequests().length).toBe(0);
+  });
+
+  it('com a empresa e o filtro da URL: consulta com as datas do período, papéis repetidos e a página 0', () => {
+    setup({ empresa: 'c1', periodo: 'custom', de: '2026-10-01', ate: '2026-10-31', papel: ['TAKER', 'ISSUER'], situacao: 'CANCELED', busca: 'alfa', ordem: 'number,asc' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'Comércio Teste Ltda' }));
+    const [req] = listRequests();
+    expect(req.request.params.get('companyId')).toBe('c1');
+    expect(req.request.params.get('issuedFrom')).toBe('2026-10-01');
+    expect(req.request.params.get('issuedTo')).toBe('2026-10-31');
+    expect(req.request.params.getAll('roles')).toEqual(['ISSUER', 'TAKER']);
+    expect(req.request.params.get('status')).toBe('CANCELED');
+    expect(req.request.params.get('search')).toBe('alfa');
+    expect(req.request.params.get('sort')).toBe('number,asc');
+    expect(req.request.params.get('page')).toBe('0');
+    expect(req.request.params.get('size')).toBe('20');
+    req.flush(page([ROW]));
+    fixture.detectChanges();
+  });
+
+  it('mostra a linha com valores em formato brasileiro, papéis, status em texto e NF-e transportadas', () => {
+    setup({ empresa: 'c1' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'Comércio Teste Ltda' }));
+    listRequests()[0].flush(page([ROW, { ...ROW, id: 't2', number: '9', status: 'CANCELED', parsed: false }]));
+    fixture.detectChanges();
+    const t = text();
+    expect(t).toContain('R$');
+    expect(t).toContain('1.234,56');
+    expect(t).toContain('20/11/2026');
+    expect(t).toContain('PE → SP');
+    expect(t).toContain('Tomador (Destinatário): Comércio Teste Ltda');
+    expect(t).toContain('3 NF-e transportadas · 2 no Taxify');
+    expect(t).toContain('Cancelado'); // texto, não só cor
+    expect(t).toContain('Dados resumidos'); // parsed = false
+    expect(t).toContain('2 CT-e');
+  });
+
+  it('período personalizado inválido (mais de 366 dias) não gasta uma chamada e explica', () => {
+    setup({ empresa: 'c1', periodo: 'custom', de: '2025-01-01', ate: '2026-11-01' });
+    expect(listRequests().length).toBe(0);
+    expect(text()).toContain('no máximo 366 dias');
+  });
+
+  it('chave de NF-e com menos de 44 dígitos não consulta e avisa', () => {
+    setup({ empresa: 'c1', chave: '123' });
+    expect(listRequests().length).toBe(0);
+    expect(text()).toContain('A chave tem 44 dígitos');
+  });
+
+  it('vazio com filtro: a mensagem fala do filtro, e limpar tira papel, situação, chave e busca da URL', () => {
+    setup({ empresa: 'c1', papel: 'TAKER' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+    listRequests()[0].flush(page([]));
+    fixture.detectChanges();
+    expect(text()).toContain('Nenhum CT-e com estes filtros');
+    expect(text()).not.toContain('Nenhuma empresa');
+    component.clearRefinement();
+    const [, extras] = navigate.calls.mostRecent().args;
+    expect(extras.queryParams.papel).toBeNull();
+    expect(extras.queryParams.empresa).toBe('c1');
+  });
+
+  it('vazio sem filtro: diz o período, não "nenhuma empresa"', () => {
+    setup({ empresa: 'c1' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+    listRequests()[0].flush(page([]));
+    fixture.detectChanges();
+    expect(text()).toContain('Nenhum CT-e desta empresa com emissão de');
+  });
+
+  it('página fora do intervalo volta para a última válida, sem dizer que não há CT-e', () => {
+    setup({ empresa: 'c1', page: '9' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+    listRequests()[0].flush(page([], 3, 41));
+    const [, extras] = navigate.calls.mostRecent().args;
+    expect(extras.queryParams.page).toBe(2);
+    expect(text()).not.toContain('Nenhum CT-e desta empresa');
+  });
+
+  it('erro: mostra a mensagem da API com "Tentar de novo" e consulta de novo', () => {
+    setup({ empresa: 'c1' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+    listRequests()[0].flush({ status: 400, code: 'error.transport.filter.invalid', message: 'Período inválido.' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(text()).toContain('Período inválido.');
+    const retry = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Tentar de novo')) as HTMLButtonElement;
+    retry.click();
+    expect(listRequests().length).toBe(1);
+  });
+
+  it('sem empresa na URL, usa a última empresa escolhida (a URL passa a mandar)', () => {
+    setup({}, { id: 'c9', name: 'Última Empresa' } as CompanyDTO);
+    const [, extras] = navigate.calls.mostRecent().args;
+    expect(extras.queryParams.empresa).toBe('c9');
+    expect(listRequests().length).toBe(0);
+  });
+
+  it('trocar o papel e a página muda a URL (página volta a 0 ao filtrar)', () => {
+    setup({ empresa: 'c1', page: '2' });
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'X' }));
+    listRequests()[0].flush(page([ROW], 5, 100));
+    component.toggleRole('TAKER');
+    expect(navigate.calls.mostRecent().args[1].queryParams).toEqual(jasmine.objectContaining({ papel: ['TAKER'], page: null }));
+    component.onPageIndexChange(3);
+    expect(navigate.calls.mostRecent().args[1].queryParams.page).toBe(3);
+  });
+});

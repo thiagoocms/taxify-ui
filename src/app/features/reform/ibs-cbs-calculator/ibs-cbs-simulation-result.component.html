@@ -1,0 +1,176 @@
+<section class="result" aria-labelledby="calc-result-title">
+  <header class="result-header">
+    <h6 id="calc-result-title" #title tabindex="-1">Resultado da simulação</h6>
+    @if (badge; as badge) {
+      <span [class]="'state-badge ' + badge.tone" [title]="badge.hint">{{ badge.label }}</span>
+      <span class="badge-hint">{{ badge.hint }}</span>
+    } @else {
+      <span class="state-badge danger">Não calculada</span>
+    }
+    <span class="calc-at">Calculado em {{ calculatedAt }}</span>
+  </header>
+
+  <dl class="echo">
+    <div><dt>Ano</dt><dd>{{ simulation.year }}</dd></div>
+    <div><dt>Base de cálculo</dt><dd>{{ money(simulation.amount) }}</dd></div>
+    <div><dt>cClassTrib</dt><dd>{{ simulation.classCode || '—' }}</dd></div>
+    <div><dt>NCM</dt><dd>{{ simulation.ncm || '—' }}</dd></div>
+    <div><dt>Data da operação</dt><dd>{{ day(simulation.operationDate) }}</dd></div>
+  </dl>
+
+  @if (warnings.footnote) {
+    <p class="footnote">{{ warnings.footnote }}</p>
+  }
+
+  @if (simulation.outcome === 'NOT_CALCULATED') {
+    <div class="not-calculated" role="alert">
+      <fa-icon [icon]="errorIcon" aria-hidden="true"></fa-icon>
+      <div>
+        <strong>Não foi possível calcular.</strong>
+        <ul>
+          @for (reason of reasons; track $index) {
+            <li>{{ reason }}</li>
+          }
+        </ul>
+        <p class="no-number">Nenhum valor foi calculado: a Calculadora não devolve número quando não sabe calcular.</p>
+      </div>
+    </div>
+  } @else {
+    @if (simulation.totals; as totals) {
+      <div class="totals" role="group" aria-label="Totais">
+        <div class="total-card"><span class="total-label">CBS</span><span class="total-value">{{ money(totals.cbsAmount) }}</span></div>
+        <div class="total-card"><span class="total-label">IBS estadual (UF)</span><span class="total-value">{{ money(totals.ibsStateAmount) }}</span></div>
+        <div class="total-card"><span class="total-label">IBS municipal</span><span class="total-value">{{ money(totals.ibsMunicipalAmount) }}</span></div>
+        <div class="total-card"><span class="total-label">IBS (UF + municipal)</span><span class="total-value">{{ money(totals.ibsAmount) }}</span></div>
+        <div class="total-card grand"><span class="total-label">Total IBS + CBS</span><span class="total-value">{{ money(totals.totalAmount) }}</span></div>
+      </div>
+
+      <h6 class="section-title">Por tributo</h6>
+      <div class="table-wrapper">
+        <app-table [columns]="taxColumns" [data]="simulation.taxes" [config]="taxConfig"></app-table>
+      </div>
+    }
+  }
+
+  @if (warnings.main.length) {
+    <div class="warnings" role="note" aria-label="Avisos">
+      @for (text of warnings.main; track $index) {
+        <div class="notice">
+          <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+          <span>{{ text }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="info-grid">
+    @if (simulation.rate; as rate) {
+      <section class="info-card" aria-labelledby="calc-rate-title">
+        <h6 id="calc-rate-title">Alíquotas de {{ rate.year }}</h6>
+        <dl>
+          <div><dt>Status</dt><dd>{{ rateStatusLabels[rate.status] }}</dd></div>
+          <div><dt>CBS</dt><dd class="num">{{ rate4(rate.cbsRate) }}</dd></div>
+          <div><dt>IBS estadual</dt><dd class="num">{{ rate4(rate.ibsStateRate) }}</dd></div>
+          <div><dt>IBS municipal</dt><dd class="num">{{ rate4(rate.ibsMunicipalRate) }}</dd></div>
+          <div><dt>Fundamento</dt><dd>{{ rate.legalBasis || '—' }}</dd></div>
+          <div>
+            <dt>Ato oficial</dt>
+            <dd>
+              @if (link(rate.sourceUrl); as href) {
+                <a [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Abrir o ato oficial de ' + rate.year + ' (nova aba)'">Abrir o ato</a>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+    }
+
+    @if (simulation.classification; as cls) {
+      <section class="info-card" aria-labelledby="calc-class-title">
+        <h6 id="calc-class-title">Classificação (cClassTrib)</h6>
+        <dl>
+          <div><dt>Situação</dt><dd>{{ classSituationLabels[cls.situation] }}</dd></div>
+          @if (cls.classCode) {
+            <div><dt>Código</dt><dd>{{ cls.classCode }}@if (cls.description) { · {{ cls.description }} }</dd></div>
+          }
+          <div><dt>CST</dt><dd>{{ cls.cst || '—' }}@if (cls.cstDescription) { · {{ cls.cstDescription }} }</dd></div>
+          @if (cls.validFrom || cls.validTo) {
+            <div><dt>Vigência</dt><dd>{{ day(cls.validFrom) }} a {{ cls.validTo ? day(cls.validTo) : 'sem data final' }}</dd></div>
+          }
+          @if (cls.ibsReduction !== null || cls.cbsReduction !== null) {
+            <div><dt>Redução IBS</dt><dd class="num">{{ rate4(cls.ibsReduction) }}</dd></div>
+            <div><dt>Redução CBS</dt><dd class="num">{{ rate4(cls.cbsReduction) }}</dd></div>
+          }
+          @if (cls.tableVersionLabel) {
+            <div>
+              <dt>Tabela oficial</dt>
+              <dd>
+                {{ cls.tableVersionLabel }}@if (cls.tablePublishedOn) { (publicada em {{ day(cls.tablePublishedOn) }}) }
+                @if (cls.tableSituation && cls.tableSituation !== 'OK') {
+                  · {{ tableSituationLabels[cls.tableSituation] }}
+                }
+                @if (link(cls.tableSourceUrl); as href) {
+                  · <a [href]="href" target="_blank" rel="noopener noreferrer" aria-label="Abrir a fonte da tabela oficial (nova aba)">Fonte</a>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
+    @if (simulation.ncmInfo; as ncm) {
+      @if (ncm.situation !== 'NOT_INFORMED') {
+        <section class="info-card" aria-labelledby="calc-ncm-title">
+          <h6 id="calc-ncm-title">NCM</h6>
+          <dl>
+            <div><dt>Situação</dt><dd>{{ ncmSituationLabels[ncm.situation] }}</dd></div>
+            @if (ncm.code) {
+              <div><dt>Código</dt><dd>{{ ncm.code }}@if (ncm.description) { · {{ ncm.description }} }</dd></div>
+            }
+            @if (ncm.tableVersionLabel) {
+              <div><dt>Tabela</dt><dd>{{ ncm.tableVersionLabel }}</dd></div>
+            }
+          </dl>
+        </section>
+      }
+    }
+  </div>
+
+  @if (simulation.calculationSteps.length) {
+    <section class="memory" aria-labelledby="calc-memory-title">
+      <div class="memory-header">
+        <h6 id="calc-memory-title">Memória de cálculo</h6>
+        <app-button
+          label="Copiar memória"
+          icon="copy"
+          variant="outlined"
+          tooltip="Copia o selo, os passos e os avisos como texto"
+          (onClick)="copyMemory()"
+        ></app-button>
+        <span class="copy-status" role="status" aria-live="polite">
+          @switch (copyState()) {
+            @case ('done') {
+              Memória copiada.
+            }
+            @case ('failed') {
+              Não foi possível copiar. Selecione o texto e copie à mão.
+            }
+          }
+        </span>
+      </div>
+      <ol class="steps">
+        @for (step of simulation.calculationSteps; track step.order) {
+          <li>
+            <span class="step-label">{{ step.label }}</span>
+            <span class="step-formula">{{ step.formula }}</span>
+            <span class="step-value">{{ step.value }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+</section>

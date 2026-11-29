@@ -38,6 +38,9 @@ export const EVENT_LABELS: Record<string, string> = {
   '210240': 'Operação não realizada',
 };
 
+/** Tipo do documento na lista (NSU-RN-33): NF-e, NFC-e e CT-e vivem na mesma tabela. */
+export type FiscalDocumentType = 'NFE' | 'NFCE' | 'CTE';
+
 export interface FiscalXmlSearchFilterDTO {
   companyId: string;
   dataEmissaoInicio?: string;
@@ -58,6 +61,11 @@ export interface FiscalXmlSearchFilterDTO {
    * da nota (retificado, quando houver). O campo antigo `cfop` (string) não é mais enviado.
    */
   cfops?: string[];
+  /**
+   * Tipos de documento da lista e dos totais (NSU-RN-33). Ausente ou vazio = os três (inclusive CT-e): a tela de NF-e
+   * sempre manda o filtro (`NFE` por padrão); o CT-e tem a própria tela.
+   */
+  documentTypes?: FiscalDocumentType[];
   /** true = só as notas em que as checagens fiscais acharam algo, ou marcadas "com divergência". */
   divergencia?: boolean;
   // Unlike the other list endpoints, this one nests the page/size under a
@@ -230,6 +238,8 @@ export interface FiscalXmlSummaryDTO {
   origem?: FiscalXmlOrigin | null;
   /** O que as checagens fiscais acharam na nota; ausente = nada (ou cancelada). */
   divergencias?: FiscalXmlDivergenceSummaryDTO | null;
+  /** NF-e, NFC-e ou CT-e (o `documentType` continua "NFE" também para a NFC-e). */
+  fiscalDocumentType?: FiscalDocumentType;
 }
 
 export interface FiscalXmlDivergenceSummaryDTO {
@@ -314,6 +324,22 @@ export const ORIGIN_LABELS: Record<FiscalXmlOrigin, string> = {
   UPLOAD: 'Upload',
 };
 
+/** Por que um arquivo do pacote enviado foi recusado (upload, NSU-RN-33). */
+export type FiscalXmlRejectionReason = 'COMPANY_NOT_IN_DOCUMENT' | 'UNSUPPORTED_TYPE' | 'MISSING_ACCESS_KEY';
+
+export interface FiscalXmlRejectionDTO {
+  /** Nome do arquivo dentro do pacote enviado pelo próprio usuário. */
+  fileName: string;
+  reason: FiscalXmlRejectionReason | string;
+}
+
+/** Textos de reserva por motivo (a API manda só o code). */
+export const REJECTION_REASON_LABELS: Record<FiscalXmlRejectionReason, string> = {
+  COMPANY_NOT_IN_DOCUMENT: 'A empresa escolhida não participa deste documento.',
+  UNSUPPORTED_TYPE: 'Tipo de documento não suportado (por exemplo, CT-e OS).',
+  MISSING_ACCESS_KEY: 'NFC-e sem chave de acesso de 44 dígitos.',
+};
+
 export interface FiscalXmlDownloadResultDTO {
   totalItemsFound?: number;
   totalXmlsCounted?: number;
@@ -322,6 +348,8 @@ export interface FiscalXmlDownloadResultDTO {
   totalParseErrors?: number;
   persistedAccessKeys?: string[];
   xmls?: FiscalXmlItemDTO[];
+  /** Arquivos recusados, sem derrubar o pacote; cada um conta em `totalParseErrors`. */
+  rejections?: FiscalXmlRejectionDTO[];
 }
 
 export interface FiscalXmlRectificationResultDTO {

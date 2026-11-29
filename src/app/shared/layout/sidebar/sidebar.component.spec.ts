@@ -44,7 +44,7 @@ describe('SidebarComponent', () => {
           },
         },
         { provide: FirmAccessService, useValue: { platformAdmin: signal(false), capturePanelPlatformEnabled: signal(false) } },
-        { provide: ReformFeaturesService, useValue: { stockCreditEnabled: signal(false) } },
+        { provide: ReformFeaturesService, useValue: { stockCreditEnabled: signal(false), ibsCbsSimulationEnabled: signal(false) } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);

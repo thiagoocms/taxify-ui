@@ -1,0 +1,131 @@
+<app-page
+  pageTitle="Comparação NSU × período"
+  pageDescription="Por empresa, o que só o NSU ou só o modo por período entregou no mês. Os números e a situação vêm prontos do servidor."
+>
+  <a class="back-link" routerLink="/captura"><fa-icon [icon]="['fas', 'arrow-left']" aria-hidden="true"></fa-icon> Voltar para Captura de XML</a>
+
+  <div class="nsu-filters">
+    <div class="nsu-month">
+      <span class="nsu-month-label" id="cmp-nsu-month-label">Mês</span>
+      <app-month-nav [month]="filter().period" ariaLabel="Mês da comparação" (monthChange)="setMonth($event)"></app-month-nav>
+    </div>
+    <div class="nsu-company">
+      <app-input
+        [formControl]="companyControl"
+        label="Empresa (opcional)"
+        type="autocomplete"
+        [searchFn]="searchCompanies"
+        [displayFn]="companyLabel"
+        displayField="name"
+        displayFieldTooltip="documentNumber"
+      ></app-input>
+    </div>
+    <div class="nsu-select"><app-input type="select" label="Tipo" [options]="typeOptions" [formControl]="typeControl"></app-input></div>
+    <div class="nsu-select"><app-input type="select" label="Lado" [options]="sideOptions" [formControl]="sideControl"></app-input></div>
+    @if (hasRefinement()) {
+      <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearFilters()"></app-button>
+    }
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="state-box error" role="alert">
+      <h6>Não foi possível carregar a comparação</h6>
+      <p>{{ message }}</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando a comparação..."></app-loader>
+  } @else if (!rows().length && !loading()) {
+    <div class="state-box">
+      <h6>Nada para comparar</h6>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else {
+    <div class="table-wrapper" [class.is-loading]="loading()">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+      @if (loading()) {
+        <app-loader variant="overlay" message="Carregando..."></app-loader>
+      }
+    </div>
+    <p class="count-line" aria-live="polite">{{ totalElements() }} {{ totalElements() === 1 ? 'linha' : 'linhas' }}</p>
+    <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+  }
+
+  <details class="legend">
+    <summary>O que cada situação quer dizer</summary>
+    <ul>
+      @for (status of ['MATCHING', 'NSU_MISSING', 'NSU_EXTRA', 'NOT_IN_PARALLEL']; track status) {
+        <li><strong>{{ statusLabels[status] }}:</strong> {{ statusHints[status] }}</li>
+      }
+    </ul>
+  </details>
+</app-page>
+
+<ng-template #companyCell let-row="row">
+  <div class="company-name" [title]="row.companyName">{{ row.companyName }}</div>
+  <div class="cell-sub">{{ docTypeLabel(row.documentType) }} {{ sideLabels[row.side].toLowerCase() }}</div>
+</ng-template>
+
+<ng-template #numberCell let-row="row">
+  <div class="text-end">{{ row.providerCount ?? '—' }}</div>
+</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <span [class]="'state-badge ' + statusTones[row.status]" [title]="statusHints[row.status]">
+    <fa-icon [icon]="['fas', statusIcons[row.status]]" aria-hidden="true"></fa-icon>
+    {{ statusLabels[row.status] }}
+  </span>
+</ng-template>
+
+<ng-template #actionsCell let-row="row">
+  <div class="text-end">
+    @if (canSeeKeys(row)) {
+      <app-button label="Ver chaves" styleClass="text-nowrap" variant="outlined" severity="secondary" [tooltip]="'Chaves de ' + row.companyName" (onClick)="openKeys(row)"></app-button>
+    } @else {
+      <span class="cell-sub">—</span>
+    }
+  </div>
+</ng-template>
+
+<app-modal [open]="!!keysRow()" [title]="keysTitle()" size="xl" (closed)="closeKeys()">
+  @if (keysRow(); as row) {
+    <div class="kind-tabs" role="group" aria-label="Qual modo entregou">
+      <button type="button" class="chip" [class.active]="keysKind() === 'ONLY_PERIOD'" [attr.aria-pressed]="keysKind() === 'ONLY_PERIOD'" (click)="selectKind('ONLY_PERIOD')">
+        {{ keyLabels.ONLY_PERIOD }} ({{ row.onlyPeriod }})
+      </button>
+      <button type="button" class="chip" [class.active]="keysKind() === 'ONLY_NSU'" [attr.aria-pressed]="keysKind() === 'ONLY_NSU'" (click)="selectKind('ONLY_NSU')">
+        {{ keyLabels.ONLY_NSU }} ({{ row.onlyNsu }})
+      </button>
+    </div>
+    @if (keysError(); as message) {
+      <div class="state-box error" role="alert">
+        <p>{{ message }}</p>
+        <app-button label="Tentar de novo" variant="outlined" (onClick)="loadKeys()"></app-button>
+      </div>
+    } @else if (keysLoading()) {
+      <app-loader variant="section" message="Carregando chaves..."></app-loader>
+    } @else if (!keys().length) {
+      <p class="cell-sub">Nenhuma chave nesta lista.</p>
+    } @else {
+      <div class="table-scroll">
+        <table class="keys-table">
+          <thead>
+            <tr><th>Chave de acesso</th><th>Número</th><th>Emissão</th><th>Vista pela primeira vez</th></tr>
+          </thead>
+          <tbody>
+            @for (key of keys(); track key.documentId) {
+              <tr>
+                <td class="mono">{{ formatKey(key.accessKey) }}</td>
+                <td>{{ key.number || '—' }}</td>
+                <td>{{ key.issueDate ? formatDateTime(key.issueDate) : '—' }}</td>
+                <td>{{ key.firstSeenAt ? formatDateTime(key.firstSeenAt) : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="cell-sub mt-2">{{ keysTotal() }} {{ keysTotal() === 1 ? 'chave' : 'chaves' }}, da mais antiga para a mais nova.</p>
+      <app-pagination [pageIndex]="keysPage()" [totalPages]="keysTotalPages()" (pageIndexChange)="onKeysPage($event)"></app-pagination>
+    }
+  }
+</app-modal>

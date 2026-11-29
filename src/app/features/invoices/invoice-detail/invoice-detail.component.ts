@@ -56,6 +56,7 @@ import {
 } from '../invoice-format';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { NoteTransportDocumentsComponent } from '../note-transport-documents/note-transport-documents.component';
 import { IbsCbsReferenceComponent } from '../../reform/ibs-cbs-reference/ibs-cbs-reference.component';
 
 type DetailTab = 'resumo' | 'produtos' | 'totais' | 'divergencias' | 'auditoria' | 'eventos' | 'xml' | 'pdf';
@@ -97,6 +98,7 @@ function prettyXml(xml: string): string {
 /** Telas que abrem a nota, pelo começo da URL - o mais específico primeiro. */
 const BACK_TARGETS: [string, string][] = [
   ['/notas-fiscais', 'NF-e'],
+  ['/ct-e', 'CT-e'],
   ['/fronteira', 'Fronteira PE'],
   ['/auditoria', 'Auditoria'],
   ['/pendencias', 'Pendências'],
@@ -111,7 +113,7 @@ const BACK_TARGETS: [string, string][] = [
 @Component({
   selector: 'app-invoice-detail',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, IbsCbsReferenceComponent],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, IbsCbsReferenceComponent, NoteTransportDocumentsComponent],
   templateUrl: './invoice-detail.component.html',
   styleUrl: './invoice-detail.component.scss',
 })

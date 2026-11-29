@@ -1,0 +1,71 @@
+@if (required()) {
+  <div class="terms-backdrop"></div>
+  <div
+    #panel
+    class="terms-dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="terms-title"
+    aria-describedby="terms-desc"
+    tabindex="-1"
+    (keydown)="trapFocus($event)"
+  >
+    <h5 id="terms-title">Novo aceite dos termos</h5>
+
+    @if (loading() && !info()) {
+      <app-loader variant="inline" message="Carregando os termos..."></app-loader>
+    } @else if (loadError()) {
+      <div class="terms-error" role="alert">
+        <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+        <div>
+          <p>{{ loadError() }}</p>
+          <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+        </div>
+      </div>
+    } @else {
+      <p id="terms-desc">
+        Os termos de uso e a política de privacidade do Taxify foram atualizados{{ version() ? ' (versão ' + version() + ')' : '' }}. Até o
+        aceite, o escritório não consegue usar as telas do sistema.
+      </p>
+
+      @if (links().length) {
+        <ul class="terms-links" aria-label="Documentos para ler">
+          @for (link of links(); track link.url) {
+            <li>
+              <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }} <span class="visually-hidden">(abre em outra aba)</span></a>
+            </li>
+          }
+        </ul>
+      }
+      @if (acceptedText(); as accepted) {
+        <p class="terms-note">{{ accepted }}</p>
+      }
+
+      @if (canAccept()) {
+        <label class="terms-check">
+          <input type="checkbox" [checked]="confirmed()" (change)="setConfirmed($event)" />
+          <span>Li e aceito os documentos acima em nome do escritório.</span>
+        </label>
+        @if (acceptError(); as message) {
+          <p class="terms-error-text" role="alert">{{ message }}</p>
+        }
+        <div class="terms-actions">
+          <app-button label="Sair do sistema" variant="text" severity="secondary" (onClick)="logout()"></app-button>
+          <app-button
+            [label]="accepting() ? 'Registrando...' : 'Aceitar e continuar'"
+            [disabled]="!confirmed() || accepting()"
+            (onClick)="accept()"
+          ></app-button>
+        </div>
+      } @else {
+        <div class="terms-admin-only" role="status">
+          <fa-icon [icon]="['fas', 'lock']" aria-hidden="true"></fa-icon>
+          <span>Só o administrador do escritório pode aceitar. Peça a ele que entre no Taxify e aceite; depois, recarregue esta página.</span>
+        </div>
+        <div class="terms-actions">
+          <app-button label="Sair do sistema" variant="outlined" severity="secondary" (onClick)="logout()"></app-button>
+        </div>
+      }
+    }
+  </div>
+}

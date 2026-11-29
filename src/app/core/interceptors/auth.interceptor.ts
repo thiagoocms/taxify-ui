@@ -5,6 +5,7 @@ import { ToastrService } from 'ngx-toastr';
 import { catchError, Observable, switchMap, take, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { FirmAccessService } from '../services/firm-access.service';
+import { TermsAcceptanceService } from '../services/terms-acceptance.service';
 import {
   FIRM_ACCESS_BLOCKED,
   FirmAccessBlockedBody,
@@ -15,12 +16,15 @@ import {
   planLimitMessage,
 } from '../models/api-error.model';
 import { AUTH_ERRORS, SESSION_EXPIRED_MESSAGE } from '../models/password.model';
+import { TERMS_ERRORS, TermsRequiredBody } from '../models/terms-acceptance.model';
 import { SIGNUP_ERRORS } from '../models/signup.model';
 import { USER_ERRORS } from '../models/user.model';
 import { returnUrlToKeep } from '../../shared/utils/return-url';
 
 /** Telas que mostram o erro perto do formulário: o toast seria repetido. */
 const INLINE_ERROR_URLS = [
+  // Calculadora IBS/CBS: a tela mostra os 400 no campo (invalidField / periods) e trata o 404 de desligada.
+  /\/reform\/ibs-cbs-simulations$/,
   /\/signup(\/|$)/,
   /\/platform\/firms\/[^/]+\/(access\/|contact$)/,
   // "Esqueci a senha", redefinição pelo link e Minha conta (troca de senha e avisos por e-mail).
@@ -29,6 +33,11 @@ const INLINE_ERROR_URLS = [
   // Painel de captura (escritório e plataforma): a tela explica cada erro (404 da plataforma = visão desligada;
   // recusas do "Sincronizar agora" com o limite e a hora para tentar de novo).
   /\/capture-panel(\/|$)/,
+  // CT-e: a lista e o detalhe mostram o erro no lugar, com "tentar de novo" (404, filtro inválido).
+  /\/transport-documents(\/|$)/,
+  /\/xmls\/[^/]+\/transport-documents$/,
+  // Novo aceite dos termos: a própria janela mostra o erro (só ADMIN aceita; 409 se a versão mudou).
+  /\/terms-acceptance$/,
   // Alíquotas de IBS/CBS (console): o formulário marca o campo e o 409 recarrega o ano com aviso.
   /\/platform\/ibs-cbs-rates(\/|$)/,
   // Crédito de estoque: a tela explica cada recusa (cooldown com a hora, conflito, encerrado, desligado, bloqueio).
@@ -84,6 +93,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const toastr = inject(ToastrService);
   const firmAccess = inject(FirmAccessService);
+  const terms = inject(TermsAcceptanceService);
 
   const anonymous = ANONYMOUS_URLS.some((pattern) => pattern.test(req.url.split('?')[0]));
   const token = anonymous ? null : authService.token;
@@ -129,6 +139,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const isLoginAttempt = req.url.endsWith('/auth');
       const path = req.url.split('?')[0];
       const code = typeof error.error?.code === 'string' ? (error.error.code as string) : null;
+
+      // Aceite dos termos pendente (NSU-RN-38): a janela do aceite aparece; sem toast (seria um por chamada que falha).
+      if (error.status === 403 && code === TERMS_ERRORS.required) {
+        terms.markRequired(error.error as Partial<TermsRequiredBody>);
+        return throwError(() => error);
+      }
 
       // Sessão vencida volta ao login também nas consultas de fundo e nas telas que tratam o erro sozinhas
       // (antes de qualquer retorno antecipado); o resto dessas URLs a própria tela trata.

@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { anyPermissionGuard, permissionGuard } from './core/guards/permission.guard';
 import { platformAdminGuard } from './core/guards/platform-admin.guard';
-import { stockCreditGuard } from './core/guards/reform-feature.guard';
+import { ibsCbsSimulationGuard, stockCreditGuard } from './core/guards/reform-feature.guard';
 
 export const routes: Routes = [
   // ------------------------------------------------------------------------
@@ -101,6 +101,19 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/capture-panel/capture-panel.component').then((m) => m.CapturePanelComponent),
       },
+      // Paralelo NSU x período e fila de pedidos de período (mesma permissão do painel).
+      {
+        path: 'captura/comparacao',
+        canActivate: [permissionGuard('INVOICES_SYNC')],
+        loadComponent: () =>
+          import('./features/capture-panel/nsu-comparison.component').then((m) => m.NsuComparisonComponent),
+      },
+      {
+        path: 'captura/pedidos',
+        canActivate: [permissionGuard('INVOICES_SYNC')],
+        loadComponent: () =>
+          import('./features/capture-panel/period-requests.component').then((m) => m.PeriodRequestsComponent),
+      },
       {
         path: 'manifestacao',
         canActivate: [permissionGuard('INVOICES_VIEW')],
@@ -114,6 +127,19 @@ export const routes: Routes = [
           import('./features/invoices/invoice-detail/invoice-detail.component').then(
             (m) => m.InvoiceDetailComponent,
           ),
+      },
+      // CT-e da empresa (NSU-RN-32; MENU-RN-09): lista e detalhe; a lista de NF-e não traz CT-e.
+      {
+        path: 'ct-e',
+        canActivate: [permissionGuard('INVOICES_VIEW')],
+        loadComponent: () =>
+          import('./features/transport-documents/cte-list/cte-list.component').then((m) => m.CteListComponent),
+      },
+      {
+        path: 'ct-e/:id',
+        canActivate: [permissionGuard('INVOICES_VIEW')],
+        loadComponent: () =>
+          import('./features/transport-documents/cte-detail/cte-detail.component').then((m) => m.CteDetailComponent),
       },
       {
         path: 'apuracao',
@@ -143,6 +169,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/reform/ibs-cbs-rates-reference/ibs-cbs-rates-reference.component').then(
             (m) => m.IbsCbsRatesReferenceComponent,
+          ),
+      },
+      // Calculadora de IBS/CBS (F-CA-02): simulação de uma operação, só com o recurso ligado.
+      {
+        path: 'reforma/calculadora',
+        canActivate: [anyPermissionGuard('INVOICES_VIEW', 'TAX_ASSESSMENT_VIEW'), ibsCbsSimulationGuard],
+        loadComponent: () =>
+          import('./features/reform/ibs-cbs-calculator/ibs-cbs-calculator.component').then(
+            (m) => m.IbsCbsCalculatorComponent,
           ),
       },
       {

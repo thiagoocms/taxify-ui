@@ -16,6 +16,7 @@ export const CAPTURE_STATUS_ICONS: Record<CaptureStatus, string> = {
   ATRASADA: 'clock',
   COM_ERRO: 'circle-xmark',
   NUNCA_TENTADA: 'circle-pause',
+  NOT_CONFIGURED: 'circle-minus',
   FORA_DO_PLANO: 'ban',
   BLOQUEADA: 'lock',
 };
@@ -102,4 +103,34 @@ export function syncButtonView(row: CapturePanelRowDTO, context: SyncContext): S
     busy: context.busy,
     write,
   };
+}
+
+/** Empresa com SEFAZ ou ADN sem certificado (a empresa pode estar "Em dia" pelo SIEG e ainda precisar do certificado). */
+export function needsCertificate(row: Pick<CapturePanelRowDTO, 'status' | 'channels'>): boolean {
+  return row.status === 'NOT_CONFIGURED' || row.channels?.SEFAZ?.status === 'NOT_CONFIGURED' || row.channels?.ADN?.status === 'NOT_CONFIGURED';
+}
+
+export const CERTIFICATE_GUIDANCE = 'Peça ao administrador do escritório para enviar o certificado A1 desta empresa (ou da matriz).';
+
+export type CertificateActionView =
+  | { kind: 'upload'; disabled: boolean; reason: string | null }
+  | { kind: 'guidance'; text: string }
+  | null;
+
+/**
+ * O que mostrar para quem precisa do certificado: o ADMIN do escritório ganha "Enviar certificado" (desabilitado com o
+ * motivo no somente leitura); o FISCAL, a orientação; a plataforma e quem não precisa do certificado, nada.
+ */
+export function certificateActionView(
+  row: Pick<CapturePanelRowDTO, 'status' | 'channels'>,
+  context: { scope: CaptureScope; isAdmin: boolean; readOnly: boolean },
+): CertificateActionView {
+  if (context.scope !== 'firm' || !needsCertificate(row)) return null;
+  if (!context.isAdmin) return { kind: 'guidance', text: CERTIFICATE_GUIDANCE };
+  return { kind: 'upload', disabled: context.readOnly, reason: context.readOnly ? READ_ONLY_HINT : null };
+}
+
+/** Etapa gravada como `CERT_MISSING`: histórico de "sem certificado", cinza e sem "Falha". */
+export function isMissingCertificateStage(stage: { failureCode: string | null }): boolean {
+  return stage.failureCode === 'CERT_MISSING';
 }

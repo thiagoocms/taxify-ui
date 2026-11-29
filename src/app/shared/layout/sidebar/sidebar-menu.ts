@@ -19,6 +19,7 @@ import {
   faReceipt,
   faSatelliteDish,
   faScaleBalanced,
+  faPercent,
   faTags,
   faTriangleExclamation,
   faTruck,
@@ -39,6 +40,7 @@ export interface MenuContext {
   platformAdmin: boolean;
   capturePanelPlatformEnabled: boolean;
   stockCreditEnabled: boolean;
+  ibsCbsSimulationEnabled: boolean;
   nfceCteMenu: boolean;
 }
 
@@ -163,6 +165,13 @@ export const MENU: readonly MenuEntry[] = [
         faScaleBalanced,
         '/reforma/aliquotas-ibs-cbs',
         (ctx) => ctx.can('INVOICES_VIEW') || ctx.can('TAX_ASSESSMENT_VIEW'),
+      ),
+      item(
+        'ibs-cbs-calculator',
+        'Calculadora',
+        faPercent,
+        '/reforma/calculadora',
+        (ctx) => ctx.ibsCbsSimulationEnabled && (ctx.can('INVOICES_VIEW') || ctx.can('TAX_ASSESSMENT_VIEW')),
       ),
       item(
         'stock-credit',

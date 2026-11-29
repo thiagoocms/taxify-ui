@@ -9,6 +9,7 @@ function context(permissions: Permission[], extra: Partial<MenuContext> = {}): M
     platformAdmin: false,
     capturePanelPlatformEnabled: false,
     stockCreditEnabled: false,
+    ibsCbsSimulationEnabled: false,
     nfceCteMenu: false,
     ...extra,
   };
@@ -63,6 +64,14 @@ describe('menu lateral: visibilidade', () => {
     ]);
   });
 
+  it('F-CA-02: Calculadora só com a flag ligada e INVOICES_VIEW ou TAX_ASSESSMENT_VIEW', () => {
+    const calc = 'Reforma Tributária: Alíquotas IBS/CBS, Calculadora';
+    expect(outline(visibleMenu(context(['INVOICES_VIEW'], { ibsCbsSimulationEnabled: true })))).toContain(calc);
+    expect(outline(visibleMenu(context(['TAX_ASSESSMENT_VIEW'], { ibsCbsSimulationEnabled: true })))).toContain(calc);
+    expect(outline(visibleMenu(context(['INVOICES_VIEW'])))).toContain('Reforma Tributária: Alíquotas IBS/CBS');
+    expect(outline(visibleMenu(context(['COMPANIES_VIEW'], { ibsCbsSimulationEnabled: true })))).not.toContain(calc);
+  });
+
   it('CT-MENU-04: só COMPANIES_VIEW vê Início, Cadastro (Empresas) e Ajuda', () => {
     expect(outline(visibleMenu(context(['COMPANIES_VIEW'])))).toEqual(['Início', 'Cadastro: Empresas', 'Ajuda']);
   });
@@ -100,7 +109,7 @@ describe('menu lateral: visibilidade', () => {
 });
 
 describe('menu lateral: item ativo', () => {
-  const menu = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true, stockCreditEnabled: true }));
+  const menu = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true, stockCreditEnabled: true, ibsCbsSimulationEnabled: true }));
   const activeOf = (url: string, ctx: MenuContext = ADMIN) => findActive(menu, parseMenuLocation(url), ctx)?.itemId ?? null;
 
   it('Início só na rota exata', () => {
@@ -121,6 +130,7 @@ describe('menu lateral: item ativo', () => {
     expect(activeOf('/plataforma/escritorios')).toBe('platform-firms');
     expect(activeOf('/reforma/aliquotas-ibs-cbs')).toBe('ibs-cbs-rates');
     expect(activeOf('/reforma/credito-estoque')).toBe('stock-credit');
+    expect(activeOf('/reforma/calculadora')).toBe('ibs-cbs-calculator');
   });
 
   it('informa o grupo do item ativo; item solto não tem grupo', () => {

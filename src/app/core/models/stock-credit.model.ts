@@ -131,6 +131,8 @@ export interface ReformFeaturesDTO {
     /** "2027-06-30". */
     closesOn: string | null;
   } | null;
+  /** Calculadora de IBS/CBS (CA-RN-01): `enabled` liga o item do menu e a rota. */
+  ibsCbsSimulation?: { enabled: boolean } | null;
 }
 
 // --------------------------------------------------------------- Rótulos --

@@ -29,3 +29,11 @@ export function cfopItemsLine(items: FiscalXmlCfopItemsDTO): string {
   const count = `${items.itemCount} ${items.itemCount === 1 ? 'item' : 'itens'}`;
   return `${formatCurrency(items.itemsAmount)} · ICMS ${formatCurrency(items.icms)} · ${count}`;
 }
+
+/**
+ * O selo "Totais do filtro" só aparece quando o usuário escolheu algum filtro (o texto dos filtros ativos não é vazio).
+ * `filtered` da API também vem `true` só pelo tipo (`documentTypes`, do menu), que não é filtro do usuário.
+ */
+export function showTotalsFilterBadge(apiFiltered: boolean | undefined, activeFiltersLabel: string): boolean {
+  return !!apiFiltered && activeFiltersLabel.trim().length > 0;
+}

@@ -16,6 +16,7 @@ export type CaptureStatus =
   | 'ATRASADA'
   | 'COM_ERRO'
   | 'NUNCA_TENTADA'
+  | 'NOT_CONFIGURED'
   | 'FORA_DO_PLANO'
   | 'BLOQUEADA';
 
@@ -45,8 +46,17 @@ export type CapturePriorityStatus = 'PENDING' | 'RESERVED' | 'SERVED' | 'CANCELE
 
 export type CaptureScope = 'firm' | 'platform';
 
+/** Empresas sem certificado A1 (da empresa ou da matriz): com SEFAZ ou ADN `NOT_CONFIGURED`, e por canal. */
+export interface CaptureMissingCertificateDTO {
+  companies: number;
+  sefaz: number;
+  adn: number;
+}
+
 export interface CapturePanelSummaryDTO {
   byStatus: Partial<Record<CaptureStatus, number>>;
+  /** Ausente em backend sem o "Não configurado": a tela mostra zeros. */
+  missingCertificate?: CaptureMissingCertificateDTO | null;
   /** Maior `last_attempt_at` do escopo: a última empresa atendida. */
   lastAttemptAt: string | null;
 }
@@ -120,6 +130,25 @@ export interface CapturePriorityRequestDTO {
   requestedByLabel?: string | null;
 }
 
+/** Modo da captura SIEG do escritório (NSU spec, seção 6): por período, por NSU ou os dois em paralelo. */
+export type CaptureMode = 'PERIOD' | 'NSU' | 'PARALLEL';
+
+/** NSU do canal SIEG. `lagNsu` é do escritório (o mesmo em todas as empresas do escopo `ACCOUNT`). */
+export interface CaptureNsuDTO {
+  lagNsu: number | null;
+  lastSuccessAt: string | null;
+  gap: { from: number | null; to: number | null } | null;
+  /** Só no detalhe da empresa, no mês corrente. */
+  parallel: CaptureNsuParallelDTO | null;
+}
+
+export interface CaptureNsuParallelDTO {
+  onlyPeriod: number;
+  onlyNsu: number;
+  providerCount: number | null;
+  nsuDelivered: number;
+}
+
 export interface CaptureSiegChannelDTO {
   status: CaptureStatus;
   reason?: string | null;
@@ -134,6 +163,9 @@ export interface CaptureSiegChannelDTO {
   eventsCheckedOn: { received: string | null; issued: string | null } | null;
   serviceInvoicesCheckedOn: string | null;
   priorityRequest: CapturePriorityRequestDTO | null;
+  /** Ausente em backend sem o NSU: a tela trata como `PERIOD`. */
+  mode?: CaptureMode | null;
+  nsu?: CaptureNsuDTO | null;
 }
 
 export interface CaptureCertificateDTO {
@@ -274,18 +306,123 @@ export interface CapturePanelFilter {
   tipo: CaptureDocType | null;
   busca: string;
   incluirInativas: boolean;
+  /** Só empresas sem certificado (`missingCertificate=true`); exclusivo com `situacao` e não vale com `canal=SIEG`. */
+  semCertificado: boolean;
   sort: CaptureSort | null;
   page: number;
   /** Só na plataforma. */
   firmId: string | null;
 }
 
+export type CaptureSyncReason = 'MISSING' | 'COUNT_STALE' | 'NSU_UNAVAILABLE' | 'NSU_NOT_ENABLED';
+
+/** Ciclo do NSU feito dentro do "Sincronizar agora". */
+export interface CaptureSyncNsuDTO {
+  status: 'DONE' | 'BUSY' | 'FAILED';
+  fetched: number;
+  storedNew: number;
+  eventsStored: number;
+  cursorFrom: number | null;
+  cursorTo: number | null;
+  upToDate: boolean;
+  durationMs: number;
+}
+
+export interface CaptureSyncSideDTO {
+  side: 'RECEIVED' | 'ISSUED';
+  providerTotal: number | null;
+  knownGap: number | null;
+  delivered: number | null;
+  missing: number | null;
+  countedAt: string | null;
+}
+
+/**
+ * Resposta do "Sincronizar agora" (NSU-RN-27). 200 `RESOLVED_BY_NSU`: sem pedido na fila (`requestId`, `status`,
+ * `position` e `estimatedAt` nulos). 202 `QUEUED` (ou o 202 antigo, sem `outcome`): na fila, com o `reason` quando o
+ * NSU participou. Os quatro campos de antes continuam com o mesmo significado.
+ */
 export interface CaptureSyncNowResponseDTO {
-  requestId: string;
-  status: CapturePriorityStatus;
+  outcome?: 'RESOLVED_BY_NSU' | 'QUEUED';
+  reason?: CaptureSyncReason | null;
+  requestId: string | null;
+  status: CapturePriorityStatus | null;
   /** Começa em 0. */
   position: number | null;
   estimatedAt: string | null;
+  nsu?: CaptureSyncNsuDTO | null;
+  /** "aaaa-mm". */
+  month?: string | null;
+  sides?: CaptureSyncSideDTO[] | null;
+}
+
+// ------------------------------------------------- Comparação e pedidos --
+
+export type NsuComparisonStatus = 'MATCHING' | 'NSU_MISSING' | 'NSU_EXTRA' | 'NOT_IN_PARALLEL';
+export type NsuDocType = 'NFE' | 'NFCE';
+export type NsuSide = 'RECEIVED' | 'ISSUED';
+export type NsuKeyKind = 'ONLY_PERIOD' | 'ONLY_NSU';
+
+export interface NsuComparisonFilter {
+  /** "aaaa-mm", obrigatório. */
+  period: string;
+  companyId: string | null;
+  documentType: NsuDocType | null;
+  side: NsuSide | null;
+  /** Ordenação (`campo,direção`); padrão da API `onlyPeriod,desc`. */
+  sort: string | null;
+  page: number;
+}
+
+export interface NsuComparisonRowDTO {
+  companyId: string;
+  companyName: string;
+  documentType: NsuDocType;
+  side: NsuSide;
+  period: string;
+  onlyPeriod: number;
+  onlyNsu: number;
+  /** Só NF-e (a contagem do SIEG é de NF-e). */
+  providerCount: number | null;
+  nsuDelivered: number;
+  status: NsuComparisonStatus;
+}
+
+export interface NsuComparisonKeyDTO {
+  documentId: string;
+  accessKey: string;
+  number: string | null;
+  issueDate: string | null;
+  firstSeenAt: string | null;
+}
+
+export type PeriodRequestStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+export type PeriodRequestOrigin = 'NSU_GAP' | 'NEW_COMPANY' | 'MANUAL_PERIOD' | 'BLOCKED_RECOVERY';
+
+export interface PeriodRequestFilter {
+  companyId: string | null;
+  status: PeriodRequestStatus | null;
+  origin: PeriodRequestOrigin | null;
+  page: number;
+}
+
+export interface PeriodRequestDTO {
+  requestId: string;
+  companyId: string;
+  companyName: string | null;
+  /** "aaaa-mm". */
+  month: string;
+  /** Nulo na NFS-e. */
+  side: NsuSide | null;
+  documentType: string;
+  origin: PeriodRequestOrigin | string;
+  status: PeriodRequestStatus;
+  requestedBy: string | null;
+  createdAt: string | null;
+  finishedAt: string | null;
+  /** Hoje sempre nulo no backend. */
+  persistedNew: number | null;
+  failureCode: string | null;
 }
 
 // ------------------------------------------------------------------ Rótulos --
@@ -297,6 +434,7 @@ export const CAPTURE_STATUS_ORDER: CaptureStatus[] = [
   'ATRASADA',
   'PENDENTE',
   'EM_DIA',
+  'NOT_CONFIGURED',
   'FORA_DO_PLANO',
   'BLOQUEADA',
 ];
@@ -307,6 +445,7 @@ export const CAPTURE_STATUS_LABELS: Record<CaptureStatus, string> = {
   ATRASADA: 'Atrasada',
   COM_ERRO: 'Com erro',
   NUNCA_TENTADA: 'Nunca tentada',
+  NOT_CONFIGURED: 'Não configurado',
   FORA_DO_PLANO: 'Fora do plano',
   BLOQUEADA: 'Bloqueada',
 };
@@ -315,6 +454,7 @@ export const CAPTURE_STATUS_LABELS: Record<CaptureStatus, string> = {
 export const CAPTURE_STATUS_HINTS: Record<CaptureStatus, string> = {
   COM_ERRO: 'A última tentativa de alguma etapa falhou. O motivo aparece na linha.',
   NUNCA_TENTADA: 'Tem direito à captura, mas a fila ainda não chegou nela.',
+  NOT_CONFIGURED: 'Falta o certificado A1 da empresa ou da matriz para a SEFAZ e o ADN. Não é erro e não conta como atenção.',
   ATRASADA: 'Sem verificação completa no prazo (SIEG 24 h; SEFAZ e ADN 3 h), ou eventos e NFS-e sem varredura.',
   PENDENTE: 'Verificada, mas o SIEG informa mais notas do que as que estão no Taxify.',
   EM_DIA: 'Verificada no prazo, sem nota faltando e sem falha.',
@@ -328,6 +468,7 @@ export const CAPTURE_STATUS_TONES: Record<CaptureStatus, string> = {
   ATRASADA: 'warn',
   COM_ERRO: 'danger',
   NUNCA_TENTADA: 'info',
+  NOT_CONFIGURED: '',
   FORA_DO_PLANO: '',
   BLOQUEADA: '',
 };
@@ -402,6 +543,13 @@ export const CAPTURE_FAILURE_MESSAGES: Record<string, string> = {
     'A recuperação dos meses bloqueados desistiu depois de várias tentativas; os meses que faltaram não serão buscados de novo automaticamente.',
   LEGACY_ERROR: 'Erro registrado antes do painel. Veja a aba Certificado da empresa.',
 };
+
+/** Codes do NSU e da fila de período (NSU spec, seção 6.2). */
+export const CAPTURE_NSU_ERRORS = {
+  filterInvalid: 'error.capture.filter.invalid',
+  periodLimit: 'error.capture.period.limit',
+  periodRangeInvalid: 'error.capture.period.range.invalid',
+} as const;
 
 /** Codes de erro novos do "Sincronizar agora" (CP-RN-17). O 403 de escritório bloqueado é o da fase 1. */
 export const CAPTURE_ERRORS = {

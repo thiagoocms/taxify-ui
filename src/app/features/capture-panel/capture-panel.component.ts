@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent, FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import {
   faArrowsRotate,
@@ -13,6 +13,7 @@ import {
   faCircleXmark,
   faClock,
   faEye,
+  faCircleMinus,
   faHourglassHalf,
   faLock,
   faPowerOff,
@@ -70,7 +71,8 @@ import {
   theoreticalLapText,
 } from './capture-format';
 import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleStatus } from './capture-url';
-import { CAPTURE_STATUS_ICONS, syncButtonView, SyncButtonView } from './capture-view';
+import { syncOutcomeView } from './capture-nsu';
+import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
 
 /**
  * Painel de controle da captura de XML (spec 2026-11-27-painel-captura-xml, F-CP-1 a F-CP-4). Um componente para as
@@ -86,7 +88,7 @@ import { CAPTURE_STATUS_ICONS, syncButtonView, SyncButtonView } from './capture-
 @Component({
   selector: 'app-capture-panel',
   standalone: true,
-  imports: [ReactiveFormsModule, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent],
+  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent],
   templateUrl: './capture-panel.component.html',
   styleUrl: './capture-panel.component.scss',
 })
@@ -122,10 +124,14 @@ export class CapturePanelComponent implements OnInit {
   readonly formatDateTime = formatLocalDateTime;
   readonly displayPosition = displayPosition;
 
-  readonly channelOptions: SelectOption[] = [
+  private readonly allChannelOptions: SelectOption[] = [
     { value: '', label: 'Todos os canais' },
     ...(Object.keys(CAPTURE_CHANNEL_LABELS) as CaptureChannel[]).map((key) => ({ value: key, label: CAPTURE_CHANNEL_LABELS[key] })),
   ];
+  /** Com "Sem certificado" ligado o SIEG sai da lista (a API recusa canal=SIEG nesse filtro). */
+  readonly channelOptions = computed<SelectOption[]>(() =>
+    this.filter().semCertificado ? this.allChannelOptions.filter((option) => option.value !== 'SIEG') : this.allChannelOptions,
+  );
   readonly typeOptions: SelectOption[] = [
     { value: '', label: 'Todos os tipos' },
     ...(Object.keys(CAPTURE_DOC_TYPE_LABELS) as CaptureDocType[]).map((key) => ({ value: key, label: CAPTURE_DOC_TYPE_LABELS[key] })),
@@ -175,7 +181,18 @@ export class CapturePanelComponent implements OnInit {
       status,
       count: byStatus[status] ?? 0,
       active: active.has(status),
-    }));
+    })).filter((card) => card.status !== 'NOT_CONFIGURED' || card.count > 0 || card.active); // "Não configurado" só com contagem
+  });
+
+  /** Card "Sem certificado": sempre visível, cinza com 0; alterna com os cards de situação. */
+  readonly certificateCard = computed(() => {
+    const missing = this.summary()?.missingCertificate;
+    return {
+      companies: missing?.companies ?? 0,
+      sefaz: missing?.sefaz ?? 0,
+      adn: missing?.adn ?? 0,
+      active: this.filter().semCertificado,
+    };
   });
 
   readonly queueView = computed(() => {
@@ -219,8 +236,8 @@ export class CapturePanelComponent implements OnInit {
 
   constructor() {
     inject(FaIconLibrary).addIcons(
-      faArrowsRotate, faBan, faCircleCheck, faCirclePause, faCirclePlay, faCircleStop, faCircleXmark, faClock, faEye,
-      faHourglassHalf, faLock, faPowerOff, faTriangleExclamation, faXmark,
+      faArrowsRotate, faBan, faCircleCheck, faCircleMinus, faCirclePause, faCirclePlay, faCircleStop, faCircleXmark, faClock, faEye,
+      faHourglassHalf, faLock, faPowerOff, faSatelliteDish, faTriangleExclamation, faXmark,
     );
   }
 
@@ -335,7 +352,21 @@ export class CapturePanelComponent implements OnInit {
   }
 
   toggleStatusFilter(status: CaptureStatus): void {
-    this.navigate({ situacao: toggleStatus(this.filter().situacao, status) });
+    // Situação e "Sem certificado" se alternam: escolher um tira o outro.
+    this.navigate({ situacao: toggleStatus(this.filter().situacao, status), semCertificado: false });
+  }
+
+  toggleCertificateFilter(): void {
+    this.navigate({ semCertificado: !this.filter().semCertificado, situacao: [] });
+  }
+
+  /** "Enviar certificado" abre a ficha da empresa. */
+  sendCertificate(companyId: string): void {
+    this.router.navigate(['/cadastro/empresas'], { queryParams: { empresa: companyId } });
+  }
+
+  certificateView(row: CapturePanelRowDTO): CertificateActionView {
+    return certificateActionView(row, { scope: this.scope, isAdmin: this.canSync && !this.isPlatform, readOnly: this.readOnly() });
   }
 
   clearFilters(): void {
@@ -427,8 +458,8 @@ export class CapturePanelComponent implements OnInit {
     }
     const name = row.establishment ? `${row.companyName} /${row.establishment}` : row.companyName;
     const confirmed = await this.confirmDialog.ask(
-      `${name}\n\nA empresa entra no início da fila do SIEG, depois dos pedidos que já estão na frente. A posição e a estimativa aparecem depois do pedido.\n\nSó o SIEG: as NF-e recebidas e emitidas do mês são contadas de novo. Os pedidos têm um limite por dia por escritório e um intervalo mínimo entre dois atendimentos da mesma empresa.`,
-      { title: 'Sincronizar agora', confirmLabel: 'Colocar no início da fila' },
+      `${name}\n\nO Taxify consulta o SIEG agora. Se o escritório usa o NSU e a consulta resolve, nada entra na fila; senão, a empresa entra no início da fila do SIEG e a posição e a estimativa aparecem depois do pedido.\n\nSó o SIEG: o pedido gasta consultas do SIEG, e há limite de pedidos por escritório e um intervalo mínimo entre dois atendimentos da mesma empresa.`,
+      { title: 'Sincronizar agora', confirmLabel: 'Sincronizar agora' },
     );
     if (!confirmed) {
       return;
@@ -438,12 +469,20 @@ export class CapturePanelComponent implements OnInit {
     this.service.syncNow(this.scope, row.companyId).subscribe({
       next: (response) => {
         this.setSyncing(row.companyId, false);
-        const position = displayPosition(response.position);
-        const when = response.estimatedAt ? `; estimativa ${shortDateTime(response.estimatedAt)}` : '';
-        this.toastr.success(`Na fila: posição ${position ?? 1}${when}.`, name);
+        const outcome = syncOutcomeView(response);
+        if (outcome.kind === 'resolved') {
+          // 200: resolveu pelo NSU, sem pedido na fila. Recarrega a lista e o detalhe com o que chegou.
+          this.toastr.success(outcome.message, `${name}: ${outcome.title}`);
+          this.load();
+          if (this.selected()?.companyId === row.companyId) {
+            this.loadDetail(row.companyId);
+          }
+          return;
+        }
+        this.toastr.success(outcome.message, name);
         const request = {
-          requestId: response.requestId,
-          status: response.status,
+          requestId: response.requestId ?? '',
+          status: response.status ?? 'PENDING',
           requestedAt: null,
           position: response.position,
           estimatedAt: response.estimatedAt,

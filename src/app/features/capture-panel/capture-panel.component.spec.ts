@@ -123,15 +123,103 @@ describe('CapturePanelComponent', () => {
     const confirm = spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
     await component.syncNow(ROW);
     const message = confirm.calls.mostRecent().args[0];
-    expect(message).toContain('A posição e a estimativa aparecem depois do pedido');
+    expect(message).toContain('a posição e a estimativa aparecem depois do pedido');
+    expect(message).toContain('consulta o SIEG agora');
     expect(message).not.toContain('próxima rodada'); // não promete a próxima rodada (QA B-3)
     expect(message).not.toMatch(/10 pedidos|1 hora/);
     const req = controller.expectOne(`${firmBase}/companies/z/sync-now`);
     expect(req.request.method).toBe('POST');
     req.flush({ requestId: 'r1', status: 'PENDING', position: 0, estimatedAt: '2026-11-27T10:05:00-03:00' }, { status: 202, statusText: 'Accepted' });
-    expect(toastr.success).toHaveBeenCalledWith('Na fila: posição 1; estimativa 27/11 10:05.', 'Comércio Teste Ltda /0001');
+    expect(toastr.success).toHaveBeenCalledWith('Na fila do SIEG: posição 1; estimativa 27/11 10:05.', 'Comércio Teste Ltda /0001');
     expect(component.rows()[0].channels.SIEG.priorityRequest?.requestId).toBe('r1');
     expect(component.syncView(component.rows()[0]).queued).toContain('Na fila: posição 1');
+  });
+
+  it('F-NSU-03: 200 RESOLVED_BY_NSU mostra "Resolvido pelo NSU" com as notas que chegaram, sem fila, e recarrega a lista', async () => {
+    setup('firm', true);
+    controller.expectOne((r) => r.url === firmBase).flush(response());
+    spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
+    await component.syncNow(ROW);
+    controller.expectOne(`${firmBase}/companies/z/sync-now`).flush({
+      outcome: 'RESOLVED_BY_NSU',
+      requestId: null,
+      status: null,
+      position: null,
+      estimatedAt: null,
+      nsu: { status: 'DONE', fetched: 12, storedNew: 3, eventsStored: 0, cursorFrom: 10, cursorTo: 22, upToDate: true, durationMs: 800 },
+      month: '2026-11',
+      sides: [{ side: 'RECEIVED', providerTotal: 60, knownGap: 0, delivered: 60, missing: 0, countedAt: '2026-11-28T09:00:00' }],
+    });
+    const [message, title] = toastr.success.calls.mostRecent().args;
+    expect(title).toBe('Comércio Teste Ltda /0001: Resolvido pelo NSU');
+    expect(message).toContain('Chegaram 3 notas novas');
+    expect(component.rows()[0].channels.SIEG.priorityRequest).toBeNull(); // nada na fila
+    controller.expectOne((r) => r.url === firmBase).flush(response()); // recarregou a lista
+    expect(component.syncing().size).toBe(0);
+  });
+
+  it('F-NSU-03: 202 com `reason` explica o motivo e mostra o pedido na fila', async () => {
+    setup('firm', true);
+    controller.expectOne((r) => r.url === firmBase).flush(response());
+    spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
+    await component.syncNow(ROW);
+    controller.expectOne(`${firmBase}/companies/z/sync-now`).flush(
+      {
+        outcome: 'QUEUED',
+        reason: 'MISSING',
+        requestId: 'r2',
+        status: 'PENDING',
+        position: 4,
+        estimatedAt: null,
+        nsu: { status: 'DONE', fetched: 0, storedNew: 0, eventsStored: 0, cursorFrom: 1, cursorTo: 1, upToDate: true, durationMs: 5 },
+        month: '2026-11',
+        sides: null,
+      },
+      { status: 202, statusText: 'Accepted' },
+    );
+    const [message] = toastr.success.calls.mostRecent().args;
+    expect(message).toContain('Ainda faltam notas do mês');
+    expect(message).toContain('posição 5');
+    expect(component.rows()[0].channels.SIEG.priorityRequest?.requestId).toBe('r2');
+  });
+
+  it('o detalhe mostra o modo, o atraso do NSU, a lacuna e o paralelo do mês', () => {
+    setup('firm', true);
+    controller.expectOne((r) => r.url === firmBase).flush(response());
+    component.open(ROW);
+    const detail = {
+      ...ROW,
+      stages: [],
+      lastDocuments: null,
+      recoveringMonths: [],
+      channels: {
+        ...ROW.channels,
+        SIEG: {
+          ...ROW.channels.SIEG,
+          mode: 'PARALLEL',
+          nsu: { lagNsu: 1250, lastSuccessAt: '2026-11-28T09:00:00-03:00', gap: { from: 1200, to: 1250 }, parallel: { onlyPeriod: 2, onlyNsu: 0, providerCount: 100, nsuDelivered: 98 } },
+        },
+      },
+    };
+    controller.expectOne(`${firmBase}/companies/z`).flush(detail);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('NSU em paralelo');
+    expect(text).toContain('1.250 NSU atrás');
+    expect(text).toContain('Lacuna entre os NSU 1.200 e 1.250');
+    expect(text).toContain('98 entregues pelo NSU');
+    expect(text).toContain('2 só pelo período');
+  });
+
+  it('sem `mode` no canal (backend antigo) o detalhe diz "Por período" e não inventa NSU', () => {
+    setup('firm', true);
+    controller.expectOne((r) => r.url === firmBase).flush(response());
+    component.open(ROW);
+    controller.expectOne(`${firmBase}/companies/z`).flush({ ...ROW, stages: [], lastDocuments: null, recoveringMonths: [] });
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Por período');
+    expect(text).not.toContain('Atraso do NSU');
   });
 
   it('cancelar a confirmação não pede nada', async () => {
@@ -299,4 +387,87 @@ describe('CapturePanelComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Escritório Fictício');
   });
+
+  describe('Não configurado e Sem certificado', () => {
+    const NC_ROW: CapturePanelRowDTO = {
+      ...ROW,
+      status: 'EM_DIA',
+      statusReason: null,
+      channels: {
+        ...ROW.channels,
+        SEFAZ: { status: 'NOT_CONFIGURED', reason: 'Sem certificado A1 da empresa ou da matriz' },
+        ADN: { status: 'NOT_CONFIGURED', reason: 'Sem certificado A1 da empresa ou da matriz' },
+      },
+    };
+    const withSummary = (byStatus: Record<string, number>, missingCertificate?: { companies: number; sefaz: number; adn: number }): CapturePanelResponseDTO => ({
+      ...response([NC_ROW]),
+      summary: { byStatus, missingCertificate, lastAttemptAt: null },
+    });
+    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const certButton = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.title).startsWith('Enviar certificado')) as HTMLButtonElement | undefined;
+
+    it('card "Sem certificado" sempre visível, com 0 e cinza; "Não configurado" só com contagem', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(withSummary({ EM_DIA: 3 }));
+      fixture.detectChanges();
+      expect(text()).toContain('Sem certificado');
+      expect(text()).toContain('SEFAZ 0 · ADN 0');
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('.summary-card').length).toBe(8); // 7 situações (sem "Não configurado") + Sem certificado
+      expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('.summary-card')].some((c) => c.textContent?.includes('Não configurado'))).toBeFalse();
+    });
+
+    it('com contagem, mostra os dois cards e as contagens por canal; clicar filtra e tira a situação', () => {
+      setup('firm', true, { situacao: ['COM_ERRO'] });
+      controller.expectOne((r) => r.url === firmBase).flush(withSummary({ EM_DIA: 1, NOT_CONFIGURED: 2 }, { companies: 5, sefaz: 5, adn: 4 }));
+      fixture.detectChanges();
+      expect(text()).toContain('SEFAZ 5 · ADN 4');
+      expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('.summary-card')].some((c) => c.textContent?.includes('Não configurado'))).toBeTrue();
+      component.toggleCertificateFilter();
+      const [, extras] = navigate.calls.mostRecent().args;
+      expect(extras.queryParams.semCertificado).toBe('true');
+      expect(extras.queryParams.situacao).toBeNull();
+    });
+
+    it('com semCertificado na URL: pede missingCertificate=true, tira o SIEG do filtro de canal e escolher situação desliga o filtro', () => {
+      setup('firm', true, { semCertificado: 'true', canal: 'SIEG' });
+      const req = controller.expectOne((r) => r.url === firmBase);
+      expect(req.request.params.get('missingCertificate')).toBe('true');
+      expect(req.request.params.has('canal')).toBeFalse();
+      req.flush(withSummary({ EM_DIA: 1 }, { companies: 1, sefaz: 1, adn: 1 }));
+      fixture.detectChanges();
+      expect(component.channelOptions().some((o) => o.value === 'SIEG')).toBeFalse();
+      expect(text()).toContain('sem certificado A1');
+      component.toggleStatusFilter('COM_ERRO');
+      expect(navigate.calls.mostRecent().args[1].queryParams.semCertificado).toBeNull();
+    });
+
+    it('ADMIN do escritório: "Enviar certificado" na linha abre a ficha da empresa', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(withSummary({ EM_DIA: 1, NOT_CONFIGURED: 1 }, { companies: 1, sefaz: 1, adn: 1 }));
+      fixture.detectChanges();
+      expect(text()).toContain('Não configurado');
+      const button = certButton();
+      expect(button).toBeDefined();
+      button!.click();
+      expect(navigate).toHaveBeenCalledWith(['/cadastro/empresas'], { queryParams: { empresa: 'z' } });
+    });
+
+    it('FISCAL e plataforma não têm o botão; FISCAL vê a orientação no detalhe', () => {
+      setup('firm', false);
+      controller.expectOne((r) => r.url === firmBase).flush(withSummary({ EM_DIA: 1 }, { companies: 1, sefaz: 1, adn: 1 }));
+      fixture.detectChanges();
+      expect(certButton()).toBeUndefined();
+      expect(component.certificateView(NC_ROW)?.kind).toBe('guidance');
+    });
+
+    it('plataforma: sem ação de certificado', () => {
+      setup('platform', true);
+      controller.expectOne((r) => r.url === platformBase).flush(withSummary({ EM_DIA: 1 }, { companies: 1, sefaz: 1, adn: 1 }));
+      fixture.detectChanges();
+      expect(certButton()).toBeUndefined();
+      expect(component.certificateView(NC_ROW)).toBeNull();
+    });
+  });
 });
+

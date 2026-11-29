@@ -11,7 +11,7 @@ import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { Button } from '../../../shared/components/button/button';
 import { ChipsInput } from '../../../shared/components/chips-input/chips-input';
 import { InputComponent, SelectOption } from '../../../shared/components/input/input';
-import { Modal } from '../../../shared/components/modal/modal';
+import { XmlImportModalComponent } from '../xml-import-modal/xml-import-modal.component';
 import { Page, PageButton } from '../../../shared/components/page/page';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { Table, TableColumn, TableConfig } from '../../../shared/components/table/table';
@@ -55,7 +55,14 @@ import {
   parseCfopsParam,
   validateCfop,
 } from '../../../shared/utils/cfop';
-import { cfopItemsLine, describeActiveFilters } from '../invoice-filter-summary';
+import { cfopItemsLine, describeActiveFilters, showTotalsFilterBadge } from '../invoice-filter-summary';
+import {
+  documentTypesFor,
+  INVOICE_TYPE_LABELS,
+  InvoiceTypeParam,
+  invoiceTypeToParam,
+  parseInvoiceType,
+} from '../invoice-type-filter';
 
 type PeriodKey = 'current-month' | 'last-month' | 'last-90' | 'all' | 'custom';
 
@@ -106,7 +113,7 @@ function periodRange(key: PeriodKey): { inicio: string; fim: string } | null {
 @Component({
   selector: 'app-invoice-xml-list',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, Table, HelpTipComponent, ChipsInput],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, XmlImportModalComponent, Page, Pagination, Table, HelpTipComponent, ChipsInput],
   templateUrl: './invoice-xml-list.component.html',
   styleUrl: './invoice-xml-list.component.scss',
 })
@@ -124,6 +131,15 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   private readonly state = inject(InvoiceStateService);
 
   private readonly destroyed$ = new Subject<void>();
+
+  /** Tipo da lista (NF-e, NFC-e ou os dois): vem da URL (`?tipo=`), que o menu usa (MENU-RN-08). */
+  readonly invoiceType = signal<InvoiceTypeParam>(parseInvoiceType(this.route.snapshot.queryParamMap.get('tipo')));
+  readonly invoiceTypeOptions: SelectOption[] = (Object.keys(INVOICE_TYPE_LABELS) as InvoiceTypeParam[]).map((value) => ({
+    value,
+    label: INVOICE_TYPE_LABELS[value],
+  }));
+  /** Título da tela: "NF-e" (padrão), "NFC-e" ou "NF-e e NFC-e". */
+  readonly pageTitle = computed(() => INVOICE_TYPE_LABELS[this.invoiceType()]);
 
   readonly periodOptions = PERIOD_OPTIONS;
   readonly period = signal<PeriodKey>('current-month');
@@ -147,6 +163,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
   /** Filtros que valiam quando os cards foram carregados (tooltip do selo "Totais do filtro"). */
   readonly totalsFilterLabel = signal('');
+  readonly showTotalsBadge = (filtered: boolean | undefined): boolean => showTotalsFilterBadge(filtered, this.totalsFilterLabel());
   private totalsSub?: Subscription;
   private listSub?: Subscription;
 
@@ -195,13 +212,6 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
 
   readonly importModalOpen = signal(false);
-  readonly importing = signal(false);
-  readonly importResult = signal<FiscalXmlDownloadResultDTO | null>(null);
-  readonly importFile = signal<File | null>(null);
-
-  readonly importForm = this.fb.group({
-    company: this.fb.control<CompanyDTO | null>(null, companySelected),
-  });
 
   private readonly noteCell = viewChild.required<TemplateRef<unknown>>('noteCell');
   private readonly partyCell = viewChild.required<TemplateRef<unknown>>('partyCell');
@@ -278,6 +288,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
         participant: saved.participant ?? '',
         cfops: saved.cfops ?? [],
       });
+      this.savedType = saved.invoiceType ?? 'NFE';
       this.onlyDivergent.set(saved.onlyDivergent ?? false);
       this.direction.set(saved.direction ?? null);
       this.totals.set(saved.totals ?? null);
@@ -302,6 +313,19 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       }
     }
     this.syncCfopsToUrl(true);
+
+    // O tipo da URL manda (MENU-RN-08): a busca restaurada de outro tipo não vale, busca de novo.
+    if (!linkedCompanyId && this.hasSearched() && this.savedType !== this.invoiceType()) {
+      this.buscarXmls();
+    }
+    // Clicar em NFC-e (menu) estando em NF-e reaproveita o componente: só o `queryParamMap` avisa.
+    this.route.queryParamMap
+      .pipe(
+        map((params) => parseInvoiceType(params.get('tipo'))),
+        distinctUntilChanged(),
+        takeUntil(this.destroyed$),
+      )
+      .subscribe((type) => this.applyInvoiceType(type));
 
     // Picking a company from the autocomplete searches right away — no extra click.
     // The group's status isn't recalculated yet when a child's valueChanges fires,
@@ -363,6 +387,31 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.pageIndex.set(0);
       this.loadXmls();
     });
+  }
+
+  private savedType: InvoiceTypeParam = 'NFE';
+
+  /** Tipo escolhido no filtro: vai para a URL (sem histórico, preservando os outros parâmetros); a URL dispara a busca. */
+  selectInvoiceType(value: string): void {
+    this.router
+      .navigate([], {
+        relativeTo: this.route,
+        queryParams: { tipo: invoiceTypeToParam(parseInvoiceType(value)) },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      })
+      .catch(() => undefined);
+  }
+
+  private applyInvoiceType(type: InvoiceTypeParam): void {
+    if (type === this.invoiceType()) {
+      return;
+    }
+    this.invoiceType.set(type);
+    if (this.queriedCompany()) {
+      this.pageIndex.set(0);
+      this.loadXmls();
+    }
   }
 
   /** Escreve `cfops` na URL sem criar entrada no histórico, preservando `empresa`, `mes` etc. (CF-RN-30/31/33). */
@@ -494,6 +543,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       numero: numero.trim() || undefined,
       participant: participant.trim() || undefined,
       cfops: cfops.length ? cfops : undefined,
+      documentTypes: documentTypesFor(this.invoiceType()),
       divergencia: this.onlyDivergent() || undefined,
       reviewStatus: this.reviewFilter() ?? undefined,
       origem: ['SIEG', 'SEFAZ_DIST', 'UPLOAD'].includes(source) ? (source as FiscalXmlOrigin) : undefined,
@@ -568,6 +618,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       numero,
       participant,
       cfops,
+      invoiceType: this.invoiceType(),
       onlyDivergent: this.onlyDivergent(),
       direction: this.direction(),
       totals: this.totals(),
@@ -624,9 +675,6 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   }
 
   openImportModal(): void {
-    this.importForm.reset({ company: this.queriedCompany() });
-    this.importFile.set(null);
-    this.importResult.set(null);
     this.importModalOpen.set(true);
   }
 
@@ -634,34 +682,10 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     this.importModalOpen.set(false);
   }
 
-  onImportFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.importFile.set(input.files?.[0] ?? null);
-  }
-
-  importarXml(): void {
-    if (this.importForm.invalid || !this.importFile()) {
-      this.importForm.markAllAsTouched();
-      return;
+  /** Importou na empresa que a tela mostra: busca de novo. */
+  onImported(event: { company: CompanyDTO; result: FiscalXmlDownloadResultDTO }): void {
+    if (event.company.id === this.queriedCompany()?.id && event.result.totalPersistedNew) {
+      this.loadXmls();
     }
-
-    const company = this.importForm.getRawValue().company!;
-    const file = this.importFile()!;
-
-    this.importing.set(true);
-    this.fiscalXmlService
-      .importarManual(company.id!, file)
-      .pipe(takeUntil(this.destroyed$))
-      .subscribe({
-        next: (result) => {
-          this.importing.set(false);
-          this.importResult.set(result);
-          // Refresh the list when the import landed in the company being viewed.
-          if (company.id === this.queriedCompany()?.id && result.totalPersistedNew) {
-            this.loadXmls();
-          }
-        },
-        error: () => this.importing.set(false),
-      });
   }
 }

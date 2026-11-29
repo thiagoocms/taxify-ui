@@ -1,0 +1,76 @@
+<app-page
+  pageTitle="Pedidos de período"
+  pageDescription="Meses que entraram na fila do SIEG por período: lacunas do NSU, empresas novas e pedidos manuais, do mais novo para o mais antigo."
+>
+  <a class="back-link" routerLink="/captura"><fa-icon [icon]="['fas', 'arrow-left']" aria-hidden="true"></fa-icon> Voltar para Captura de XML</a>
+
+  <div class="nsu-filters">
+    <div class="nsu-company">
+      <app-input
+        [formControl]="companyControl"
+        label="Empresa (opcional)"
+        type="autocomplete"
+        [searchFn]="searchCompanies"
+        [displayFn]="companyLabel"
+        displayField="name"
+        displayFieldTooltip="documentNumber"
+      ></app-input>
+    </div>
+    <div class="nsu-select"><app-input type="select" label="Situação" [options]="statusOptions" [formControl]="statusControl"></app-input></div>
+    <div class="nsu-select wide"><app-input type="select" label="Origem" [options]="originOptions" [formControl]="originControl"></app-input></div>
+    @if (hasRefinement()) {
+      <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearFilters()"></app-button>
+    }
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="state-box error" role="alert">
+      <h6>Não foi possível carregar os pedidos</h6>
+      <p>{{ message }}</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando os pedidos..."></app-loader>
+  } @else if (!rows().length && !loading()) {
+    <div class="state-box">
+      <h6>Nenhum pedido encontrado</h6>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else {
+    <div class="table-wrapper" [class.is-loading]="loading()">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+      @if (loading()) {
+        <app-loader variant="overlay" message="Carregando..."></app-loader>
+      }
+    </div>
+    <p class="count-line" aria-live="polite">{{ totalElements() }} {{ totalElements() === 1 ? 'pedido' : 'pedidos' }}</p>
+    <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+  }
+</app-page>
+
+<ng-template #companyCell let-row="row">
+  <div class="company-name" [title]="row.companyName || ''">{{ row.companyName || 'Empresa' }}</div>
+</ng-template>
+
+<ng-template #taskCell let-row="row">
+  <div><strong>{{ shortMonth(row.month) }}</strong></div>
+  <div class="cell-sub">{{ taskLabel(row) }}</div>
+</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <span [class]="'state-badge ' + statusTones[row.status]">
+    <fa-icon [icon]="['fas', statusIcons[row.status]]" aria-hidden="true"></fa-icon>
+    {{ statusLabels[row.status] }}
+  </span>
+  @if (failureText(row.failureCode); as failure) {
+    <div class="cell-sub failure">{{ failure }}</div>
+  }
+  @if (row.finishedAt) {
+    <div class="cell-sub">Em {{ formatDateTime(row.finishedAt) }}</div>
+  }
+</ng-template>
+
+<ng-template #whenCell let-row="row">
+  <div>{{ row.createdAt ? formatDateTime(row.createdAt) : '—' }}</div>
+  <div class="cell-sub">{{ row.requestedBy ? 'Por ' + row.requestedBy : 'Pelo sistema' }}</div>
+</ng-template>

@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { CompanyDTO } from '../../core/models/company.model';
+import { InvoiceTypeParam } from './invoice-type-filter';
 import { FiscalDirection, FiscalXmlSummaryDTO, FiscalXmlTotalsDTO } from '../../core/models/fiscal-xml.model';
 
 export interface InvoiceSearchState {
@@ -9,6 +10,8 @@ export interface InvoiceSearchState {
   numero: string;
   participant: string;
   cfops?: string[];
+  /** Tipo da lista quando a busca foi feita (a URL manda: outro tipo = busca de novo). */
+  invoiceType?: InvoiceTypeParam;
   onlyDivergent?: boolean;
   direction: FiscalDirection | null;
   totals: FiscalXmlTotalsDTO | null;
