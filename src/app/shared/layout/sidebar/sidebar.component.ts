@@ -5,21 +5,10 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { filter } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
-import { FirmAccessService } from '../../../core/services/firm-access.service';
-import { ReformFeaturesService } from '../../../core/services/reform-features.service';
+import { MenuContextService } from './menu-context.service';
 import { GroupStates, readGroupStates, writeGroupStates } from './sidebar-groups-storage';
-import {
-  findActive,
-  MENU,
-  MenuContext,
-  MenuGroup,
-  MenuGroupId,
-  MenuItem,
-  parseMenuLocation,
-  visibleMenu,
-} from './sidebar-menu';
+import { findActive, MenuGroup, MenuGroupId, MenuItem, parseMenuLocation } from './sidebar-menu';
 
 /**
  * Menu lateral agrupado e recolhível (spec 2026-11-28-menu-lateral-agrupado). O que aparece e o que está ativo vem de
@@ -37,8 +26,7 @@ import {
 })
 export class SidebarComponent {
   private readonly authService = inject(AuthService);
-  private readonly firmAccess = inject(FirmAccessService);
-  private readonly reformFeatures = inject(ReformFeaturesService);
+  private readonly menuContext = inject(MenuContextService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -53,17 +41,9 @@ export class SidebarComponent {
   private readonly currentUrl = signal(this.router.url);
   private readonly navigations = signal(0);
 
-  private readonly context = computed<MenuContext>(() => ({
-    can: (permission) => this.authService.can(permission),
-    isAdmin: this.authService.isAdmin,
-    platformAdmin: this.firmAccess.platformAdmin(),
-    capturePanelPlatformEnabled: this.firmAccess.capturePanelPlatformEnabled() === true,
-    stockCreditEnabled: this.reformFeatures.stockCreditEnabled(),
-    ibsCbsSimulationEnabled: this.reformFeatures.ibsCbsSimulationEnabled(),
-    nfceCteMenu: environment.features.nfceCteMenu,
-  }));
+  private readonly context = this.menuContext.context;
 
-  readonly menu = computed(() => visibleMenu(this.context(), MENU));
+  readonly menu = this.menuContext.menu;
   private readonly active = computed(() =>
     findActive(this.menu(), parseMenuLocation(this.currentUrl()), this.context()),
   );
