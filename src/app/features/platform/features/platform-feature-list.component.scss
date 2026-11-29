@@ -1,0 +1,26 @@
+@use '../../../shared/styles/list-patterns' as *;
+@use '../../../shared/styles/page-patterns' as *;
+
+.status-field {
+  width: 220px;
+}
+
+.feature-col {
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}

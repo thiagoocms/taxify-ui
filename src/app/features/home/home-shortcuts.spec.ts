@@ -45,7 +45,7 @@ describe('Início: atalhos do menu', () => {
     );
     expect(all).toContain('Documentos fiscais: NF-e, NFC-e, CT-e, NFS-e, Manifestação, Captura de XML');
     expect(all).toContain('Reforma Tributária: Alíquotas IBS/CBS, Calculadora, Crédito de estoque');
-    expect(all).toContain('Plataforma: Escritórios, Captura (plataforma), Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
+    expect(all).toContain('Plataforma: Escritórios, Captura (plataforma), Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição), Funcionalidades');
   });
 
   it('item escondido no menu não aparece (flag desligada e perfil sem permissão)', () => {

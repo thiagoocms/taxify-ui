@@ -926,7 +926,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
     ],
-    related: ['captura', 'reforma-aliquotas', 'planos', 'plataforma-planos'],
+    related: ['captura', 'reforma-aliquotas', 'planos', 'plataforma-planos', 'plataforma-funcionalidades'],
   },
   {
     id: 'plataforma-planos',
@@ -968,6 +968,41 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     related: ['plataforma', 'assinatura'],
+  },
+  {
+    id: 'plataforma-funcionalidades',
+    title: 'Funcionalidades (console da plataforma)',
+    group: 'Plataforma',
+    route: '/plataforma/funcionalidades',
+    summary: 'Libera uma funcionalidade por estágio e por escritório, e a desliga em segundos com o kill switch.',
+    sections: [
+      {
+        title: 'Estágios',
+        items: [
+          'Em desenvolvimento: só os administradores da plataforma. Interna: todos os usuários do escritório da plataforma (CS Hub). Piloto: o CS Hub e os escritórios da lista. Beta: nesta versão, igual ao piloto. Geral: todos os escritórios. Descontinuada: ninguém.',
+          'A lista de escritórios é guardada em todos os estágios, mas só vale em Piloto e Beta. O catálogo é fixo no código: o console muda só o estágio, o kill switch e a lista.',
+          'Tudo é por escritório (e, em Em desenvolvimento, por usuário): não há recorte por empresa cliente.',
+        ],
+      },
+      {
+        title: 'Quem muda o quê',
+        items: [
+          'Qualquer administrador da plataforma muda o estágio entre Em desenvolvimento, Interna, Piloto, Beta e Descontinuada, edita a lista de escritórios e aciona o kill switch.',
+          'Só o dono da plataforma leva uma funcionalidade para Geral, tira de Geral e solta o kill switch das funcionalidades marcadas "Exige dono". Para quem não é dono, esses botões ficam desabilitados com a explicação.',
+          'Toda mudança pede o motivo (de 10 a 500 caracteres, sem dado de empresa cliente) e fica no histórico com quem fez e quando.',
+        ],
+      },
+      {
+        title: 'Variável de ambiente, kill switch e módulo desligado',
+        items: [
+          'A variável de ambiente continua como teto: com ela desligada, a funcionalidade fica desligada para todos, seja qual for o estágio. O selo da lista mostra o resultado real: ligada para todos, para o piloto, só para a plataforma, ou desligada e por quê.',
+          'O kill switch desliga a funcionalidade para todos, sem mexer no estágio nem na lista; soltá-lo volta ao que o estágio manda. O efeito chega em até cerca de 30 segundos.',
+          'Com o módulo desligado no servidor, a tela mostra a faixa "Módulo desligado no servidor": as mudanças não têm efeito até ligar, e as gravações são recusadas.',
+          'Se outra pessoa alterar a funcionalidade antes de você gravar, a tela avisa, recarrega os dados e é preciso refazer a mudança.',
+        ],
+      },
+    ],
+    related: ['plataforma', 'plataforma-planos'],
   },
 ];
 

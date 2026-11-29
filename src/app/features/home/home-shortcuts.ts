@@ -41,6 +41,7 @@ export const HOME_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'platform-plans': 'Planos da vitrine: versões, preços, publicação e pré-visualização',
   'platform-contact-requests': 'Escritórios que pediram para contratar o Taxify',
   'platform-rates': 'Edição das alíquotas do IBS e da CBS da plataforma',
+  'platform-features': 'Libera funcionalidades por estágio e por escritório, e as desliga com o kill switch',
   subscription: 'Os planos do Taxify, o valor para o seu escritório e o pedido de contratação',
   help: 'Passo a passo dos fluxos principais e como cada tela funciona',
 };

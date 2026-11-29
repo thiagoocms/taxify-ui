@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { FeatureFlagsService } from '../services/feature-flags.service';
 import { FirmAccessService } from '../services/firm-access.service';
 import { TermsAcceptanceService } from '../services/terms-acceptance.service';
 import { authInterceptor } from './auth.interceptor';
@@ -32,6 +33,24 @@ describe('authInterceptor', () => {
   });
 
   afterEach(() => controller.verify());
+
+  it('404 de rota de funcionalidade desligada: relê o mapa de funcionalidades', () => {
+    const flags = TestBed.inject(FeatureFlagsService);
+    spyOn(flags, 'reload');
+    http.get('/api/reform/ibs-cbs-simulations/x').subscribe({ error: () => undefined });
+    controller.expectOne('/api/reform/ibs-cbs-simulations/x').flush(
+      { status: 404, code: 'error.reform.simulation.disabled', message: 'Recurso não disponível.' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    expect(flags.reload).toHaveBeenCalled();
+  });
+
+  it('o mapa /features/me falhando não gera toast', () => {
+    http.get('/api/features/me').subscribe({ error: () => undefined });
+    controller.expectOne('/api/features/me').flush({}, { status: 500, statusText: 'Server Error' });
+    expect(toastr.error).not.toHaveBeenCalled();
+    expect(toastr.warning).not.toHaveBeenCalled();
+  });
 
   it('403 de escrita bloqueada: toast de somente leitura e atualiza a situação', () => {
     http.post('/api/companies', {}).subscribe({ error: () => undefined });

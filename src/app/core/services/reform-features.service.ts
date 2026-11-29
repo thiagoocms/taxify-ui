@@ -2,16 +2,18 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { catchError, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { FEATURE_KEYS } from '../models/feature-flag.model';
 import { ReformFeaturesDTO } from '../models/stock-credit.model';
+import { FeatureFlagsService } from './feature-flags.service';
 
 /**
- * Recursos da Reforma Tributária ligados no ambiente (`GET /reform/features`, CE-RN-15): o menu "Reforma Tributária"
- * e o guard das rotas seguem o que o backend diz. Falha na leitura = nada ligado (o item não aparece). Limpo no
- * logout, como o {@link FirmAccessService}.
+ * Dados de calendário da Reforma (`GET /reform/features`: `closed`, `closesOn`). O liga/desliga das telas não vem mais
+ * daqui: é do {@link FeatureFlagsService} (`GET /features/me`). Limpo no logout, como o {@link FirmAccessService}.
  */
 @Injectable({ providedIn: 'root' })
 export class ReformFeaturesService {
   private readonly injector = inject(Injector);
+  private readonly flags = inject(FeatureFlagsService);
   private readonly url = `${environment.apiUrl}/reform/features`;
 
   private readonly state = signal<ReformFeaturesDTO | null>(null);
@@ -19,12 +21,12 @@ export class ReformFeaturesService {
   private generation = 0;
 
   readonly features = this.state.asReadonly();
-  readonly stockCreditEnabled = computed(() => this.state()?.stockCredit?.enabled === true);
+  readonly stockCreditEnabled = computed(() => this.flags.isEnabled(FEATURE_KEYS.stockCredit));
   /** A partir de 01/07/2027 (CE-RN-12): só consulta. */
   readonly stockCreditClosed = computed(() => this.state()?.stockCredit?.closed === true);
   readonly stockCreditClosesOn = computed(() => this.state()?.stockCredit?.closesOn ?? null);
   /** Calculadora de IBS/CBS ligada no ambiente (CA-RN-01). */
-  readonly ibsCbsSimulationEnabled = computed(() => this.state()?.ibsCbsSimulation?.enabled === true);
+  readonly ibsCbsSimulationEnabled = computed(() => this.flags.isEnabled(FEATURE_KEYS.ibsCbsCalculator));
   /** Algum recurso da Reforma ligado: o grupo do menu aparece. */
   readonly anyEnabled = computed(() => this.stockCreditEnabled() || this.ibsCbsSimulationEnabled());
 

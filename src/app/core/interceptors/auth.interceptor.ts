@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, Observable, switchMap, take, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { FeatureFlagsService } from '../services/feature-flags.service';
 import { FirmAccessService } from '../services/firm-access.service';
 import { TermsAcceptanceService } from '../services/terms-acceptance.service';
 import {
@@ -20,6 +21,7 @@ import { AUTH_ERRORS, SESSION_EXPIRED_MESSAGE } from '../models/password.model';
 import { TERMS_ERRORS, TermsRequiredBody } from '../models/terms-acceptance.model';
 import { SIGNUP_ERRORS } from '../models/signup.model';
 import { USER_ERRORS } from '../models/user.model';
+import { FEATURE_DISABLED_CODES } from '../models/feature-flag.model';
 import { QUIET_ERRORS } from '../http/quiet-errors';
 import { returnUrlToKeep } from '../../shared/utils/return-url';
 
@@ -50,6 +52,8 @@ const INLINE_ERROR_URLS = [
   /\/platform\/plans(\/|$)/,
   /\/platform\/billing\/contact-requests(\/|$)/,
   /\/billing-taxify(\/|$)/,
+  // Funcionalidades (console): a tela mostra cada recusa no lugar (motivo, dono, versão, módulo desligado).
+  /\/platform\/features(\/|$)/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;
@@ -63,6 +67,8 @@ const SILENT_URLS = [
   /\/firm-access$/,
   // Recursos da Reforma (menu) e referência de alíquotas (aviso da conferência): sem eles a tela só não mostra o item.
   /\/reform\/features$/,
+  // Mapa de funcionalidades do usuário (menu e guards): sem ele vale o padrão seguro.
+  /\/features\/me$/,
   /\/reform\/ibs-cbs-rates$/,
 ];
 
@@ -96,12 +102,17 @@ function describeError(status: number): ErrorDescription {
   }
 }
 
+/** Releitura do mapa por 404 de feature desligada: no máximo uma por janela de 30 s, não uma por falha. */
+const FEATURE_RELOAD_THROTTLE_MS = 30_000;
+let lastFeatureReload = 0;
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const toastr = inject(ToastrService);
   const firmAccess = inject(FirmAccessService);
   const terms = inject(TermsAcceptanceService);
+  const featureFlags = inject(FeatureFlagsService);
 
   const anonymous = ANONYMOUS_URLS.some((pattern) => pattern.test(req.url.split('?')[0]));
   const token = anonymous ? null : authService.token;
@@ -152,6 +163,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (error.status === 403 && code === TERMS_ERRORS.required) {
         terms.markRequired(error.error as Partial<TermsRequiredBody>);
         return throwError(() => error);
+      }
+
+      // Rota de funcionalidade desligada (404): o mapa mudou desde a última leitura; relê (ROM-RN-12).
+      if (error.status === 404 && code && FEATURE_DISABLED_CODES.includes(code)) {
+        if (Date.now() - lastFeatureReload >= FEATURE_RELOAD_THROTTLE_MS) {
+          lastFeatureReload = Date.now();
+          featureFlags.reload();
+        }
       }
 
       // Sessão vencida volta ao login também nas consultas de fundo e nas telas que tratam o erro sozinhas

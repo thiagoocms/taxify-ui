@@ -1,28 +1,20 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { ReformFeaturesService } from '../services/reform-features.service';
+import { FEATURE_KEYS } from '../models/feature-flag.model';
+import { FeatureFlagsService } from '../services/feature-flags.service';
 
-/**
- * Crédito de estoque só com o recurso ligado no ambiente (`stockCredit.enabled` de `GET /reform/features`). Desligado
- * ou sem resposta: volta para o início (o menu já esconde o item; o backend responde 404 de qualquer jeito).
- */
-export const stockCreditGuard: CanActivateFn = () => {
-  const features = inject(ReformFeaturesService);
-  const router = inject(Router);
-  return features
-    .ensureLoaded()
-    .pipe(map((loaded) => (loaded?.stockCredit?.enabled === true ? true : router.createUrlTree(['/home']))));
-};
+/** Guard de uma funcionalidade: lê o mapa de `GET /features/me`; desligada volta ao início (o backend responde 404 de qualquer jeito). */
+function featureGuard(key: string): CanActivateFn {
+  return () => {
+    const flags = inject(FeatureFlagsService);
+    const router = inject(Router);
+    return flags.ensureLoaded().pipe(map(() => (flags.isEnabled(key) ? true : router.createUrlTree(['/home']))));
+  };
+}
 
-/**
- * Calculadora de IBS/CBS só com o recurso ligado (`ibsCbsSimulation.enabled`, CA-RN-01). Desligado ou sem resposta:
- * volta para o início (o menu já esconde o item; o backend responde 404 de qualquer jeito).
- */
-export const ibsCbsSimulationGuard: CanActivateFn = () => {
-  const features = inject(ReformFeaturesService);
-  const router = inject(Router);
-  return features
-    .ensureLoaded()
-    .pipe(map((loaded) => (loaded?.ibsCbsSimulation?.enabled === true ? true : router.createUrlTree(['/home']))));
-};
+/** Crédito de estoque só com a funcionalidade `taxify.reform.stock-credit` ligada para o usuário. */
+export const stockCreditGuard: CanActivateFn = featureGuard(FEATURE_KEYS.stockCredit);
+
+/** Calculadora de IBS/CBS só com a funcionalidade `taxify.reform.ibs-cbs-calculator` ligada para o usuário. */
+export const ibsCbsSimulationGuard: CanActivateFn = featureGuard(FEATURE_KEYS.ibsCbsCalculator);

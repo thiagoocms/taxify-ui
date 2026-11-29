@@ -7,6 +7,8 @@ import { Component } from '@angular/core';
 import { Permission } from '../../../core/models/access.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
+import { FEATURE_FALLBACK } from '../../../core/models/feature-flag.model';
+import { FeatureFlagsService } from '../../../core/services/feature-flags.service';
 import { ReformFeaturesService } from '../../../core/services/reform-features.service';
 import { sidebarStorageKey } from './sidebar-groups-storage';
 import { SidebarComponent } from './sidebar.component';
@@ -44,6 +46,7 @@ describe('SidebarComponent', () => {
           },
         },
         { provide: FirmAccessService, useValue: { platformAdmin: signal(false), capturePanelPlatformEnabled: signal(false) } },
+        { provide: FeatureFlagsService, useValue: { isEnabled: (key: string) => FEATURE_FALLBACK[key] ?? false } },
         { provide: ReformFeaturesService, useValue: { stockCreditEnabled: signal(false), ibsCbsSimulationEnabled: signal(false) } },
       ],
     });

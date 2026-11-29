@@ -249,6 +249,19 @@ export const routes: Routes = [
             (m) => m.ContactRequestListComponent,
           ),
       },
+      // Rollout de funcionalidades: catálogo, estágio, kill switch, escritórios do piloto e histórico.
+      {
+        path: 'plataforma/funcionalidades',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/features/platform-feature-list.component').then((m) => m.PlatformFeatureListComponent),
+      },
+      {
+        path: 'plataforma/funcionalidades/:key',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/features/platform-feature-detail.component').then((m) => m.PlatformFeatureDetailComponent),
+      },
       // Compatibilidade com links antigos.
       { path: 'companies', redirectTo: 'cadastro/empresas' },
       { path: 'planos', redirectTo: 'cadastro/planos' },

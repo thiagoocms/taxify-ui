@@ -9,6 +9,7 @@ import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
 import { AuthService } from '../../core/services/auth.service';
 import { FirmAccessService } from '../../core/services/firm-access.service';
+import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { ReformFeaturesService } from '../../core/services/reform-features.service';
 import { ShellComponent } from './shell.component';
 
@@ -47,6 +48,7 @@ describe('ShellComponent: gaveta do menu', () => {
             clear: () => {},
           },
         },
+        { provide: FeatureFlagsService, useValue: { isEnabled: () => false, reload: () => {}, clear: () => {} } },
         { provide: ReformFeaturesService, useValue: { stockCreditEnabled: signal(false), ibsCbsSimulationEnabled: signal(false), reload: () => {}, clear: () => {} } },
       ],
     });

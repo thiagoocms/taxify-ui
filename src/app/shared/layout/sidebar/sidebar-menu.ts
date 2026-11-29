@@ -24,6 +24,7 @@ import {
   faScaleBalanced,
   faPercent,
   faTags,
+  faToggleOn,
   faTriangleExclamation,
   faTruck,
   faTruckFast,
@@ -44,9 +45,9 @@ export interface MenuContext {
   capturePanelPlatformEnabled: boolean;
   stockCreditEnabled: boolean;
   ibsCbsSimulationEnabled: boolean;
-  /** Item NFC-e do menu (flag de build). */
+  /** Item NFC-e do menu (funcionalidade `taxify.menu.nfce`). */
   nfceMenu: boolean;
-  /** Item CT-e do menu (flag de build própria desde a captura pela SEFAZ, P-CTD-04). */
+  /** Item CT-e do menu (funcionalidade `taxify.menu.cte`). */
   cteMenu: boolean;
 }
 
@@ -229,6 +230,7 @@ export const MENU: readonly MenuEntry[] = [
         '/plataforma/aliquotas-ibs-cbs',
         (ctx) => ctx.platformAdmin,
       ),
+      item('platform-features', 'Funcionalidades', faToggleOn, '/plataforma/funcionalidades', (ctx) => ctx.platformAdmin),
     ],
   },
   item('subscription', 'Assinatura', faCreditCard, '/assinatura', always),

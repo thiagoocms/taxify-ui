@@ -23,7 +23,7 @@ function setup(platformAdmin: boolean, id: string | null = null) {
 describe('HelpCenterComponent: tópico da Plataforma', () => {
   it('admin da plataforma vê na lista, na busca e por URL', () => {
     const component = setup(true, 'plataforma');
-    expect(component.articlesOf('Plataforma').length).toBe(2);
+    expect(component.articlesOf('Plataforma').length).toBe(3);
     component.search.setValue('suspender');
     expect(component.articles().some((a) => a.id === 'plataforma')).toBeTrue();
     expect(component.view()).toEqual({ kind: 'article', id: 'plataforma' });

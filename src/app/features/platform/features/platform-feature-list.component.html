@@ -1,0 +1,97 @@
+<app-page
+  helpId="plataforma-funcionalidades"
+  pageTitle="Plataforma: funcionalidades"
+  pageDescription="Libera uma funcionalidade por estágio e por escritório, e a desliga com o kill switch. Toda mudança pede o motivo e fica no histórico."
+>
+  @if (loaded() && !moduleEnabled()) {
+    <app-feature-module-notice></app-feature-module-notice>
+  }
+
+  <div class="toolbar" role="search">
+    <div class="search-field">
+      <app-input label="Buscar por chave ou nome" inputId="feature-search" [formControl]="searchControl"></app-input>
+    </div>
+    <div class="status-field">
+      <app-input label="Aplicação" inputId="feature-application" type="select" [options]="applicationOptions" [formControl]="applicationControl"></app-input>
+    </div>
+    <div class="status-field">
+      <app-input label="Estágio" inputId="feature-stage" type="select" [options]="stageOptions" [formControl]="stageControl"></app-input>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="errorIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir as funcionalidades</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando as funcionalidades..."></app-loader>
+  } @else if (loaded() && !rows().length) {
+    <div class="empty-hero">
+      <fa-icon [icon]="emptyIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      @if (hasFilter()) {
+        <h6>Nenhuma funcionalidade com esses filtros</h6>
+        <app-button class="mt-2" label="Limpar filtros" variant="text" (onClick)="clearFilters()"></app-button>
+      } @else if (state().page > 0) {
+        <h6>Esta página não existe</h6>
+        <app-button class="mt-2" label="Voltar à primeira página" variant="text" (onClick)="clearFilters()"></app-button>
+      } @else {
+        <h6>O catálogo está vazio</h6>
+        <p>As funcionalidades são cadastradas pelo código e semeadas pela migration.</p>
+      }
+    </div>
+  } @else if (loaded()) {
+    <p class="cell-sub mb-2" aria-live="polite">{{ totalElements() }} funcionalidade(s)</p>
+    <div class="table-wrapper" [class.is-loading]="loading()">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig" (rowClick)="open($event)"></app-table>
+      @if (loading()) {
+        <app-loader variant="overlay" message="Atualizando..."></app-loader>
+      }
+    </div>
+    <app-pagination [pageIndex]="state().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+  }
+</app-page>
+
+<ng-template #featureCell let-row="row">
+  <div class="feature-col">
+    <strong>{{ row.name }}</strong>
+    <div class="cell-sub mono">{{ row.key }}</div>
+    @if (!row.inCode) {
+      <span class="state-badge warn">Sem uso no código</span>
+    }
+    @if (row.requiresOwner) {
+      <span class="state-badge info">Exige dono</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #stageCell let-row="row">
+  <span class="state-badge">{{ stageLabel(row.stage) }}</span>
+  @if (row.killSwitch) {
+    <div class="mt-1"><span class="state-badge danger">Kill switch ligado</span></div>
+  }
+</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <app-feature-status [summary]="row.effectiveSummary"></app-feature-status>
+  @if (row.ceiling; as ceiling) {
+    <div class="cell-sub mono">{{ ceiling.variable }}: {{ ceiling.enabled ? 'ligada' : 'desligada' }}</div>
+  }
+</ng-template>
+
+<ng-template #updatedCell let-row="row">
+  @if (row.updatedAt) {
+    <div>{{ formatDateTime(row.updatedAt) }}</div>
+    <div class="cell-sub">{{ row.updatedBy }}</div>
+  } @else {
+    <span class="cell-sub">—</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row="row">
+  <div class="row-actions">
+    <app-button label="Abrir" variant="outlined" [tooltip]="'Abrir ' + row.name" (onClick)="open(row)"></app-button>
+  </div>
+</ng-template>

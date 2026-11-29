@@ -1,0 +1,170 @@
+<app-page
+  helpId="plataforma-funcionalidades"
+  [pageTitle]="feature()?.name ?? 'Plataforma: funcionalidade'"
+  pageDescription="Estágio, kill switch e escritórios do piloto. Toda mudança pede o motivo e fica no histórico."
+  [pageButtons]="pageButtons"
+>
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="errorIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir a funcionalidade</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (!feature()) {
+    <app-loader message="Carregando a funcionalidade..."></app-loader>
+  } @else {
+    @let f = feature()!;
+    @if (!moduleEnabled()) {
+      <app-feature-module-notice></app-feature-module-notice>
+    }
+    @if (notice()) {
+      <div class="notice" role="alert">
+        <fa-icon [icon]="errorIcon" aria-hidden="true"></fa-icon>
+        <span>{{ notice() }}</span>
+      </div>
+    }
+    @if (!f.inCode) {
+      <div class="notice" role="status">
+        <fa-icon [icon]="errorIcon" aria-hidden="true"></fa-icon>
+        <span>Sem uso no código: esta linha do banco não é mais declarada pelo código e é sempre avaliada como desligada.</span>
+      </div>
+    }
+
+    <section class="block" aria-labelledby="sec-summary">
+      <h2 id="sec-summary">Situação</h2>
+      <div class="summary-line">
+        <app-feature-status [summary]="f.effectiveSummary"></app-feature-status>
+        <span class="state-badge">{{ stageLabel(f.stage) }}</span>
+        @if (f.killSwitch) {
+          <span class="state-badge danger">Kill switch ligado</span>
+        }
+        @if (f.requiresOwner) {
+          <span class="state-badge info">Exige dono</span>
+        }
+      </div>
+      <dl class="facts">
+        <div><dt>Chave</dt><dd class="mono">{{ f.key }}</dd></div>
+        @if (f.description) {
+          <div><dt>Descrição</dt><dd>{{ f.description }}</dd></div>
+        }
+        @if (f.specRef) {
+          <div><dt>Especificação</dt><dd>{{ f.specRef }}</dd></div>
+        }
+        <div>
+          <dt>Variável de ambiente (teto)</dt>
+          <dd>
+            @if (f.ceiling; as ceiling) {
+              <span class="mono">{{ ceiling.variable }}</span>: {{ ceiling.enabled ? 'ligada' : 'desligada' }}
+              @if (!ceiling.enabled) { (a funcionalidade fica desligada para todos, seja qual for o estágio) }
+            } @else {
+              Sem variável: o teto é sempre ligado.
+            }
+          </dd>
+        </div>
+        <div><dt>Se a leitura falhar</dt><dd>{{ f.failValue ? 'Fica ligada' : 'Fica desligada' }}</dd></div>
+        <div>
+          <dt>Última mudança</dt>
+          <dd>{{ f.updatedAt ? formatDateTime(f.updatedAt) + ' · ' + f.updatedBy : '—' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="block" aria-labelledby="sec-stage">
+      <h2 id="sec-stage">Estágio</h2>
+      <div class="stage-row">
+        <div class="stage-field">
+          <app-input label="Estágio" inputId="feature-stage-select" type="select" [options]="stageOptions" [formControl]="stageControl"></app-input>
+        </div>
+        <app-button
+          label="Alterar estágio..."
+          [write]="true"
+          [disabled]="!canChangeStage()"
+          [tooltip]="stageRestriction().reason ?? ''"
+          (onClick)="askStage()"
+        ></app-button>
+      </div>
+      @if (targetStage(); as target) {
+        <p class="hint">{{ stageHints[target] }}</p>
+      }
+      @if (stageRestriction().blocked) {
+        <p class="restriction" role="note">{{ stageRestriction().reason }}</p>
+      }
+      @if (!moduleEnabled()) {
+        <p class="restriction" role="note">{{ moduleOffNotice }}</p>
+      }
+    </section>
+
+    <section class="block" aria-labelledby="sec-kill">
+      <h2 id="sec-kill">Kill switch</h2>
+      <p class="hint">
+        @if (f.killSwitch) {
+          Ligado: a funcionalidade está desligada para todos os escritórios, sem mexer no estágio nem na lista. Soltar volta ao que o estágio manda.
+        } @else {
+          Desligado. Acionar desliga a funcionalidade para todos os escritórios em segundos, sem mexer no estágio nem na lista.
+        }
+      </p>
+      <app-button
+        [label]="f.killSwitch ? 'Soltar kill switch...' : 'Acionar kill switch...'"
+        [severity]="f.killSwitch ? 'primary' : 'danger'"
+        [write]="true"
+        [disabled]="killRestriction().blocked || !moduleEnabled()"
+        [tooltip]="killRestriction().reason ?? ''"
+        (onClick)="askKillSwitch()"
+      ></app-button>
+      @if (killRestriction().blocked) {
+        <p class="restriction" role="note">{{ killRestriction().reason }}</p>
+      }
+    </section>
+
+    <section class="block" aria-labelledby="sec-firms">
+      <h2 id="sec-firms">Escritórios do piloto</h2>
+      <app-feature-firms-editor
+        [firms]="f.firms"
+        [applies]="firmsListApplies()"
+        [blocked]="!moduleEnabled()"
+        [blockedReason]="moduleOffNotice"
+        [invalidIds]="invalidFirmIds()"
+        (saveRequested)="askFirms($event)"
+      ></app-feature-firms-editor>
+    </section>
+
+    <section class="block" aria-labelledby="sec-history">
+      <h2 id="sec-history">Histórico</h2>
+      <app-feature-history [featureKey]="f.key" [reloadToken]="historyToken()"></app-feature-history>
+    </section>
+  }
+</app-page>
+
+@if (pending(); as change) {
+  <app-feature-reason-dialog
+    [title]="dialogTitle()"
+    [subtitle]="feature()?.name ?? ''"
+    [confirmLabel]="change.kind === 'kill-switch' && change.active ? 'Acionar kill switch' : 'Gravar'"
+    [danger]="change.kind === 'kill-switch' && change.active"
+    [busy]="saving()"
+    [error]="dialogError()"
+    (confirmed)="confirm($event)"
+    (closed)="closeDialog()"
+  >
+    @switch (change.kind) {
+      @case ('stage') {
+        <p>De <strong>{{ stageLabel(feature()?.stage) }}</strong> para <strong>{{ stageLabel(change.stage) }}</strong>.</p>
+        <p class="hint">{{ stageHints[change.stage] }}</p>
+      }
+      @case ('kill-switch') {
+        @if (change.active) {
+          <p>Desliga a funcionalidade para <strong>todos</strong> os escritórios, seja qual for o estágio. O efeito chega às instâncias em instantes.</p>
+        } @else {
+          <p>Volta a funcionalidade ao que o estágio atual manda.</p>
+        }
+      }
+      @case ('firms') {
+        <p>A lista passa a ter <strong>{{ change.firmIds.length }}</strong> {{ change.firmIds.length === 1 ? 'escritório' : 'escritórios' }}. A lista inteira é trocada.</p>
+        @if (!firmsListApplies()) {
+          <p class="hint">A lista é guardada, mas só vale nos estágios Piloto e Beta.</p>
+        }
+      }
+    }
+  </app-feature-reason-dialog>
+}

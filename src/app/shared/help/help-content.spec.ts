@@ -4,7 +4,7 @@ import { helpIdForInvoiceType } from '../../features/invoices/invoice-type-filte
 /** Os `helpId` que as telas usam (templates em features/**). Uma tela nova entra aqui e no help-content. */
 const SCREEN_HELP_IDS = [
   'apuracao', 'assinatura', 'auditoria', 'captura', 'captura-nsu', 'cte', 'empresas', 'fronteira', 'manifestacao', 'minha-conta',
-  'nfce', 'notas-fiscais', 'notas-servico', 'pendencias', 'planos', 'plataforma', 'plataforma-planos', 'reforma-aliquotas',
+  'nfce', 'notas-fiscais', 'notas-servico', 'pendencias', 'planos', 'plataforma', 'plataforma-funcionalidades', 'plataforma-planos', 'reforma-aliquotas',
   'reforma-calculadora', 'reforma-credito-estoque', 'relatorios', 'retencoes', 'usuarios',
 ];
 
