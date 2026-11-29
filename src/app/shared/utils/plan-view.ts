@@ -71,13 +71,13 @@ export function cardPrice(card: PlanCardDTO, cycle: PlanCycle): CardPrice {
     return { kind: 'tiers-only', main: 'Veja as faixas abaixo', unit: '', note: null };
   }
   const annual = effectiveCycle(card, cycle) === 'ANNUAL' && quote.annualAmount != null;
-  const discount = card.annualDiscountPercent ? ` (desconto de ${formatPlanPercent(card.annualDiscountPercent)})` : '';
+  const discount = card.annualDiscountPercent ? ` (com ${formatPlanPercent(card.annualDiscountPercent)} de desconto)` : '';
   return {
     kind: 'priced',
     main: formatCurrency(annual ? quote.annualAmount : quote.monthlyAmount),
     unit: annual ? '/ ano' : '/ mês',
     note: annual
-      ? `Equivale a ${formatCurrency(quote.monthlyAmount)} por mês, sem desconto${discount}`
+      ? `Equivale a ${formatCurrency((quote.annualAmount as number) / 12)} por mês${card.annualDiscountPercent ? `, com ${formatPlanPercent(card.annualDiscountPercent)} de desconto` : ''}`
       : card.annualEnabled && quote.annualAmount != null
         ? `ou ${formatCurrency(quote.annualAmount)} por ano${discount}`
         : null,
@@ -256,8 +256,12 @@ const FIELD_LABELS: Record<string, string> = {
   code: 'Código', name: 'Nome', description: 'Descrição', displayOrder: 'Ordem na vitrine', visibility: 'Visibilidade', active: 'Ativo',
   status: 'Status', priceStatus: 'Status do preço', pricingModel: 'Modelo de preço', monthlyAmount: 'Valor mensal', tiers: 'Faixas',
   annualEnabled: 'Ciclo anual', annualDiscountPercent: 'Desconto anual', limits: 'Limites', modules: 'Módulos', firmIds: 'Escritórios',
-  maxCompanies: 'Máximo de empresas', maxUsers: 'Máximo de usuários', version: 'Versão',
+  maxCompanies: 'Máximo de empresas', maxUsers: 'Máximo de usuários', version: 'Versão', number: 'Número da versão', publishedAt: 'Publicada em', publishedBy: 'Publicada por',
+  supersededAt: 'Substituída em', reason: 'Motivo',
 };
+
+/** Chaves técnicas que não dizem nada ao usuário. */
+const HIDDEN_KEYS = new Set(['id', 'planId']);
 
 const ENUM_LABELS: Record<string, string> = {
   ...PLAN_VISIBILITY_LABELS, ...PLAN_PRICE_STATUS_LABELS, ...PLAN_PRICING_MODEL_LABELS, ...PLAN_VERSION_STATUS_LABELS,
@@ -273,6 +277,7 @@ export function eventChangeLines(
   const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
   const lines: string[] = [];
   for (const key of keys) {
+    if (HIDDEN_KEYS.has(key)) continue;
     const was = display(key, before[key], moduleLabels);
     const now = display(key, after[key], moduleLabels);
     if (was === now) continue;
@@ -287,15 +292,20 @@ function money(value: unknown): string {
   return Number.isFinite(n) ? formatCurrency(n) : String(value);
 }
 
+function percent(value: unknown): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? formatPlanPercent(n) : String(value);
+}
+
 function display(key: string, value: unknown, moduleLabels: Record<string, string>): string {
   if (value == null || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (typeof value === 'boolean') return value ? 'sim' : 'não';
   if (key === 'monthlyAmount') return money(value);
-  if (key === 'annualDiscountPercent') return `${value}%`;
+  if (key === 'annualDiscountPercent') return percent(value);
   if (key === 'tiers' && Array.isArray(value)) {
-    return value
-      .map((t: any) => `${t.fromCompanies}–${t.toCompanies ?? 'sem teto'}: ${money(t.monthlyAmount)}`)
-      .join('; ') || '—';
+    return (
+      value.map((t: any) => `${t.fromCompanies}–${t.toCompanies ?? 'sem teto'}: ${money(t.monthlyAmount)}`).join('; ') || '—'
+    );
   }
   if (key === 'limits' && typeof value === 'object') {
     const l = value as Record<string, unknown>;
@@ -304,9 +314,14 @@ function display(key: string, value: unknown, moduleLabels: Record<string, strin
   if (key === 'modules' && Array.isArray(value)) {
     return value.map((c) => moduleLabels[String(c)] ?? String(c)).join(', ') || '—';
   }
-  if (Array.isArray(value)) return value.join(', ') || '—';
+  if (Array.isArray(value)) return value.map((v) => ENUM_LABELS[String(v)] ?? String(v)).join(', ') || '—';
   if (typeof value === 'object') {
-    return Object.entries(value as Record<string, unknown>).map(([k, v]) => `${FIELD_LABELS[k] ?? k}: ${v ?? '—'}`).join(', ');
+    return (
+      Object.entries(value as Record<string, unknown>)
+        .filter(([k]) => !HIDDEN_KEYS.has(k))
+        .map(([k, v]) => `${FIELD_LABELS[k] ?? k}: ${display(k, v, moduleLabels)}`)
+        .join('; ') || '—'
+    );
   }
   return ENUM_LABELS[String(value)] ?? String(value);
 }

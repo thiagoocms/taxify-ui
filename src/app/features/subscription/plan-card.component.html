@@ -30,12 +30,8 @@
     }
   </div>
 
-  @if (card().priceStatus !== 'TO_DEFINE') {
-    @if (card().fitsUsage) {
-      <p class="fits"><fa-icon [icon]="okIcon" aria-hidden="true"></fa-icon> Cabe no seu uso</p>
-    } @else {
-      <p class="fits over-text" role="note"><fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon> Seu uso passa do limite deste plano</p>
-    }
+  @if (card().priceStatus !== 'TO_DEFINE' && card().fitsUsage) {
+    <p class="fits"><fa-icon [icon]="okIcon" aria-hidden="true"></fa-icon> Cabe no seu uso</p>
   }
 
   <ul class="includes" aria-label="O que o plano inclui">

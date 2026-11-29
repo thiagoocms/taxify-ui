@@ -45,14 +45,14 @@ describe('plan-view: preço do card', () => {
     expect(price.kind).toBe('priced');
     expect(price.main.replace(/\s/g, ' ')).toBe('R$ 250,00');
     expect(price.unit).toBe('/ mês');
-    expect(price.note?.replace(/\s/g, ' ')).toBe('ou R$ 2.700,00 por ano (desconto de 10%)');
+    expect(price.note?.replace(/\s/g, ' ')).toBe('ou R$ 2.700,00 por ano (com 10% de desconto)');
   });
 
   it('anual: valor anual do backend e o equivalente mensal sem desconto', () => {
     const price = cardPrice(card(), 'ANNUAL');
     expect(price.main.replace(/\s/g, ' ')).toBe('R$ 2.700,00');
     expect(price.unit).toBe('/ ano');
-    expect(price.note).toContain('Equivale a R$');
+    expect(price.note?.replace(/\s/g, ' ')).toBe('Equivale a R$ 225,00 por mês, com 10% de desconto');
   });
 
   it('plano sem anual continua mensal mesmo com o ciclo anual escolhido', () => {
@@ -194,6 +194,24 @@ describe('plan-view: quem pode contratar', () => {
     expect(view.canRequest).toBeFalse();
     expect(view.showWhatsapp).toBeTrue();
     expect(view.blockedText).toContain('suspenso');
+  });
+});
+
+describe('plan-view: histórico (versão aninhada e normalização)', () => {
+  it('traduz chaves e enums aninhados e esconde ids', () => {
+    const lines = eventChangeLines({
+      before: null,
+      after: { version: { id: 'x', number: 1, status: 'DRAFT', priceStatus: 'TO_DEFINE', pricingModel: 'FIXED', annualEnabled: false } },
+    });
+    expect(lines).toEqual(['Versão: Número da versão: 1; Status: Rascunho; Status do preço: Preço a definir; Modelo de preço: Valor fixo mensal; Ciclo anual: não']);
+  });
+
+  it('não mostra linha quando só muda a formatação do número', () => {
+    expect(eventChangeLines({ before: { annualDiscountPercent: '10.00' }, after: { annualDiscountPercent: 10 } })).toEqual([]);
+    expect(eventChangeLines({ before: { number: 1, status: 'PUBLISHED' }, after: { number: 2, status: 'DRAFT' } })).toEqual([
+      'Número da versão: 1 → 2',
+      'Status: Publicada → Rascunho',
+    ]);
   });
 });
 
