@@ -42,6 +42,10 @@ const INLINE_ERROR_URLS = [
   /\/platform\/ibs-cbs-rates(\/|$)/,
   // Crédito de estoque: a tela explica cada recusa (cooldown com a hora, conflito, encerrado, desligado, bloqueio).
   /\/reform\/stock-credit(\/|$)/,
+  // Catálogo de planos (console), pedidos de contratação e vitrine do escritório: cada tela mostra o erro no lugar.
+  /\/platform\/plans(\/|$)/,
+  /\/platform\/billing\/contact-requests(\/|$)/,
+  /\/billing-taxify(\/|$)/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;
@@ -174,7 +178,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Limite do teste grátis: a mensagem com o limite e o uso; atualiza a faixa e os botões.
       if (error.status === 409 && (code === PLAN_LIMIT_COMPANIES || code === PLAN_LIMIT_USERS)) {
-        toastr.warning(planLimitMessage(error.error as PlanLimitBody), 'Limite do teste grátis');
+        // Tocar no aviso leva à vitrine de planos (CC-RN-05).
+        toastr
+          .warning(`${planLimitMessage(error.error as PlanLimitBody)} Toque aqui para ver os planos.`, 'Limite do teste grátis')
+          ?.onTap?.pipe(take(1))
+          .subscribe(() => router.navigate(['/assinatura']));
         firmAccess.reload();
         return throwError(() => error);
       }

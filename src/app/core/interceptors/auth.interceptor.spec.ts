@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { Subject } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { FirmAccessService } from '../services/firm-access.service';
 import { TermsAcceptanceService } from '../services/terms-acceptance.service';
@@ -57,10 +58,36 @@ describe('authInterceptor', () => {
       { status: 409, statusText: 'Conflict' },
     );
     expect(toastr.warning).toHaveBeenCalledWith(
-      'O teste grátis permite 5 empresas e o escritório já tem 5. Fale com a CS Hub para contratar.',
+      'O teste grátis permite 5 empresas e o escritório já tem 5. Fale com a CS Hub para contratar. Toque aqui para ver os planos.',
       'Limite do teste grátis',
     );
     expect(firmAccess.reload).toHaveBeenCalled();
+  });
+
+  it('erros do catálogo de planos, da vitrine e dos pedidos de contratação ficam com a tela (sem toast)', () => {
+    http.put('/api/platform/plans/p1/versions/v1', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/platform/plans/p1/versions/v1').flush({ code: 'error.platform.plan.price.invalid', invalidField: 'monthlyAmount' }, { status: 400, statusText: 'Bad Request' });
+    http.post('/api/billing-taxify/contact-request', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/billing-taxify/contact-request').flush({ code: 'error.billing.admin.only' }, { status: 403, statusText: 'Forbidden' });
+    http.post('/api/platform/billing/contact-requests/r1/handle', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/platform/billing/contact-requests/r1/handle').flush({ code: 'error.platform.contact.request.not.found' }, { status: 404, statusText: 'Not Found' });
+    expect(toastr.warning).not.toHaveBeenCalled();
+    expect(toastr.error).not.toHaveBeenCalled();
+  });
+
+  it('tocar no aviso do limite do teste leva à vitrine de planos (/assinatura)', () => {
+    const tap = new Subject<void>();
+    toastr.warning.and.returnValue({ onTap: tap.asObservable() } as unknown as ReturnType<ToastrService['warning']>);
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    http.post('/api/companies', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/companies').flush(
+      { status: 409, code: 'error.plan.limit.companies', kind: 'COMPANY', limit: 5, inUse: 5, planName: 'Teste grátis' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    tap.next();
+    expect(navigate).toHaveBeenCalledWith(['/assinatura']);
   });
 
   it('erros do cadastro e o login não verificado ficam com a tela (sem toast)', () => {
@@ -135,7 +162,7 @@ describe('authInterceptor', () => {
       { status: 409, statusText: 'Conflict' },
     );
     expect(toastr.warning).toHaveBeenCalledWith(
-      'O teste grátis permite 2 usuários e o escritório já tem 2. Fale com a CS Hub para contratar.',
+      'O teste grátis permite 2 usuários e o escritório já tem 2. Fale com a CS Hub para contratar. Toque aqui para ver os planos.',
       'Limite do teste grátis',
     );
     expect(firmAccess.reload).toHaveBeenCalled();
@@ -148,7 +175,7 @@ describe('authInterceptor', () => {
       { status: 409, statusText: 'Conflict' },
     );
     expect(toastr.warning).toHaveBeenCalledWith(
-      'O teste grátis permite 5 empresas e o escritório já tem 5. Fale com a CS Hub para contratar.',
+      'O teste grátis permite 5 empresas e o escritório já tem 5. Fale com a CS Hub para contratar. Toque aqui para ver os planos.',
       'Limite do teste grátis',
     );
   });

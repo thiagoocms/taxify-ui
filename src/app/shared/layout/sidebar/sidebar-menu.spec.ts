@@ -27,7 +27,7 @@ function links(menu: MenuEntry[]): number {
 }
 
 describe('menu lateral: visibilidade', () => {
-  it('CT-MENU-01: ADMIN do escritório vê a estrutura aprovada, sem Plataforma, NFC-e, CT-e e estoque (16 links)', () => {
+  it('CT-MENU-01: ADMIN do escritório vê a estrutura aprovada, sem Plataforma, NFC-e, CT-e e estoque (17 links)', () => {
     const menu = visibleMenu(ADMIN);
     expect(outline(menu)).toEqual([
       'Início',
@@ -36,9 +36,10 @@ describe('menu lateral: visibilidade', () => {
       'Conferência e apuração: Auditoria, Fronteira PE, Retenções, Apuração, Relatórios',
       'Reforma Tributária: Alíquotas IBS/CBS',
       'Cadastro: Empresas, Planos, Usuários',
+      'Assinatura',
       'Ajuda',
     ]);
-    expect(links(menu)).toBe(16);
+    expect(links(menu)).toBe(17);
   });
 
   it('CT-MENU-02: FISCAL só com INVOICES_VIEW não vê Cadastro (nem o cabeçalho), Captura, Apuração e Relatórios', () => {
@@ -49,9 +50,10 @@ describe('menu lateral: visibilidade', () => {
       'Documentos fiscais: NF-e, NFS-e, Manifestação',
       'Conferência e apuração: Auditoria, Fronteira PE, Retenções',
       'Reforma Tributária: Alíquotas IBS/CBS',
+      'Assinatura',
       'Ajuda',
     ]);
-    expect(links(menu)).toBe(10);
+    expect(links(menu)).toBe(11);
   });
 
   it('CT-MENU-03: só TAX_ASSESSMENT_VIEW com estoque ligado', () => {
@@ -60,6 +62,7 @@ describe('menu lateral: visibilidade', () => {
       'Início',
       'Conferência e apuração: Apuração, Relatórios',
       'Reforma Tributária: Alíquotas IBS/CBS, Crédito de estoque',
+      'Assinatura',
       'Ajuda',
     ]);
   });
@@ -73,7 +76,7 @@ describe('menu lateral: visibilidade', () => {
   });
 
   it('CT-MENU-04: só COMPANIES_VIEW vê Início, Cadastro (Empresas) e Ajuda', () => {
-    expect(outline(visibleMenu(context(['COMPANIES_VIEW'])))).toEqual(['Início', 'Cadastro: Empresas', 'Ajuda']);
+    expect(outline(visibleMenu(context(['COMPANIES_VIEW'])))).toEqual(['Início', 'Cadastro: Empresas', 'Assinatura', 'Ajuda']);
   });
 
   it('CA-MENU-03: sem permissões de notas e apuração, os três grupos somem', () => {
@@ -88,9 +91,9 @@ describe('menu lateral: visibilidade', () => {
 
   it('CA-MENU-04: admin da plataforma vê Escritórios e edição; Captura só com o painel ligado', () => {
     const off = visibleMenu(context([], { isAdmin: true, platformAdmin: true }));
-    expect(outline(off)).toContain('Plataforma: Escritórios, Alíquotas IBS/CBS (edição)');
+    expect(outline(off)).toContain('Plataforma: Escritórios, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
     const on = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true }));
-    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Alíquotas IBS/CBS (edição)');
+    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
   });
 
   it('MENU-RN-07: NFC-e e CT-e só aparecem com a flag ligada', () => {

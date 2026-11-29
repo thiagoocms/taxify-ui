@@ -68,7 +68,7 @@ describe('CapturePanelComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: toastr },
-        { provide: AuthService, useValue: { isAdmin: admin, can: () => true } },
+        { provide: AuthService, useValue: { isAdmin: admin, can: () => true, isAuthenticated: () => true } },
         { provide: ActivatedRoute, useValue: { snapshot: { data: { scope } }, queryParamMap: queryParams } },
       ],
     });

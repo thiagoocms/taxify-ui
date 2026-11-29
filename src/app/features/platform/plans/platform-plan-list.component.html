@@ -1,0 +1,92 @@
+<app-page helpId="plataforma-planos" pageTitle="Plataforma: planos do Taxify" pageDescription="Catálogo da vitrine de planos. O preço, os limites e os módulos ficam na versão; só a versão publicada é vendida." [pageButtons]="pageButtons">
+  <div class="filters">
+    <div class="filters-main">
+      <div class="search-field">
+        <app-input [formControl]="activeControl" type="select" label="Situação" inputId="plan-active" [options]="activeOptions"></app-input>
+      </div>
+      <div class="search-field">
+        <app-input [formControl]="visibilityControl" type="select" label="Visibilidade" inputId="plan-visibility" [options]="visibilityOptions"></app-input>
+      </div>
+    </div>
+  </div>
+
+  @if (deleteError()) {
+    <div class="notice" role="alert">
+      <fa-icon [icon]="errorIcon" aria-hidden="true"></fa-icon>
+      <span>{{ deleteError() }}</span>
+    </div>
+  }
+
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="errorIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir os planos</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando os planos..."></app-loader>
+  } @else if (loaded() && !rows().length) {
+    <div class="empty-hero">
+      <fa-icon [icon]="emptyIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      @if (hasFilter()) {
+        <h6>Nenhum plano com este filtro</h6>
+        <p>Mude a situação ou a visibilidade para ver os outros planos.</p>
+      } @else {
+        <h6>O catálogo está vazio</h6>
+        <p>Enquanto não houver plano publicado, a vitrine mostra "Planos em definição". Use "Novo plano".</p>
+      }
+    </div>
+  } @else if (loaded()) {
+    <div class="table-wrapper" [class.is-loading]="loading()">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+      @if (loading()) {
+        <app-loader variant="overlay" message="Atualizando..."></app-loader>
+      }
+    </div>
+  }
+</app-page>
+
+<ng-template #planCell let-row="row">
+  <div class="plan-col">
+    <strong>{{ row.name }}</strong>
+    <div class="cell-sub mono">{{ row.code }}</div>
+    @if (!row.active) {
+      <span class="state-badge">Inativo</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #visibilityCell let-row="row">
+  <span class="state-badge" [class.info]="row.visibility === 'PRIVATE'">{{ visibilityLabels[row.visibility] }}</span>
+  @if (row.visibility === 'PRIVATE') {
+    <div class="cell-sub">{{ row.privateFirmsCount }} {{ row.privateFirmsCount === 1 ? 'escritório' : 'escritórios' }}</div>
+  }
+</ng-template>
+
+<ng-template #publishedCell let-row="row">
+  @if (row.publishedVersion; as v) {
+    <div class="published-col">
+      <strong>v{{ v.number }}</strong>
+      <span [class]="'state-badge ' + priceBadge(v.priceStatus).tone">{{ priceLabels[v.priceStatus] }}</span>
+      <div class="cell-sub">{{ v.publishedAt ? formatDateTime(v.publishedAt) : '' }}</div>
+    </div>
+  } @else {
+    <span class="cell-sub">Sem versão publicada: fora da vitrine</span>
+  }
+</ng-template>
+
+<ng-template #draftCell let-row="row">
+  @if (row.draftVersion; as d) {
+    <span class="state-badge warn">Rascunho v{{ d.number }}</span>
+  } @else {
+    <span class="cell-sub">—</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row="row">
+  <div class="row-actions">
+    <app-button label="Abrir" variant="outlined" [tooltip]="'Abrir o plano ' + row.name" (onClick)="open(row)"></app-button>
+    <app-button icon="trash" variant="outlined" severity="danger" [write]="true" [tooltip]="'Excluir o plano ' + row.name" (onClick)="remove(row)"></app-button>
+  </div>
+</ng-template>

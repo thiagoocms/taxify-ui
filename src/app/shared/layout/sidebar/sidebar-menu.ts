@@ -7,6 +7,8 @@ import {
   faChartColumn,
   faCircleQuestion,
   faClipboardCheck,
+  faCreditCard,
+  faInbox,
   faFileContract,
   faFileInvoice,
   faFileSignature,
@@ -207,6 +209,14 @@ export const MENU: readonly MenuEntry[] = [
         '/plataforma/captura',
         (ctx) => ctx.platformAdmin && ctx.capturePanelPlatformEnabled,
       ),
+      item('platform-plans', 'Planos do Taxify', faTags, '/plataforma/planos', (ctx) => ctx.platformAdmin),
+      item(
+        'platform-contact-requests',
+        'Pedidos de contratação',
+        faInbox,
+        '/plataforma/pedidos-contratacao',
+        (ctx) => ctx.platformAdmin,
+      ),
       item(
         'platform-rates',
         'Alíquotas IBS/CBS (edição)',
@@ -216,6 +226,7 @@ export const MENU: readonly MenuEntry[] = [
       ),
     ],
   },
+  item('subscription', 'Assinatura', faCreditCard, '/assinatura', always),
   item('help', 'Ajuda', faCircleQuestion, '/ajuda', always),
 ];
 

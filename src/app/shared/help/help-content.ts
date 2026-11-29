@@ -796,6 +796,39 @@ export const HELP_ARTICLES: HelpArticle[] = [
     related: ['empresas'],
   },
   {
+    id: 'assinatura',
+    title: 'Assinatura e planos do Taxify',
+    group: 'Configuração',
+    route: '/assinatura',
+    summary: 'Veja os planos do Taxify, simule o valor para o número de empresas e peça a contratação.',
+    sections: [
+      {
+        title: 'O que a tela mostra',
+        items: [
+          'A situação do escritório (teste grátis, somente leitura, liberado), o que está em uso (empresas e usuários) e as formas de pagamento previstas.',
+          'Um card por plano disponível: limites, módulos incluídos, faixas de preço e o valor para o seu uso, mensal ou anual (quando o plano oferece anual).',
+          '"Preço a definir" e "Preço provisório" aparecem como tal: o valor ainda não é final e a CS Hub confirma na contratação.',
+          '"Como chegamos neste valor" abre a memória de cálculo: a faixa em que o número de empresas caiu e, no anual, o desconto.',
+        ],
+      },
+      {
+        title: 'Simular outro número de empresas',
+        paragraphs: ['Digite uma quantidade (de 1 a 100.000) para ver os valores como se o escritório tivesse esse número de empresas. Limpe o campo para voltar ao uso atual. O valor da faixa é o da faixa inteira, não um valor por empresa.'],
+      },
+      {
+        title: 'Pedir a contratação',
+        items: [
+          'Só o administrador do escritório pede. Os demais perfis veem os planos e são orientados a falar com o administrador.',
+          'Escolha o plano e o ciclo e use "Quero contratar". Nesta etapa a contratação online ainda não está disponível: nada é cobrado e nenhum dado de pagamento é pedido. A CS Hub recebe o pedido e entra em contato pelo e-mail ou telefone cadastrados.',
+          'Se o escritório já tem um pedido aberto, pedir de novo troca a sua escolha, sem novo aviso à CS Hub.',
+          'Sem escolher plano, "Quero conversar com a CS Hub" registra o interesse. O WhatsApp da CS Hub continua como segunda opção.',
+          'Escritório suspenso pela CS Hub não contrata por aqui: contratar não tira a suspensão. Fale com a CS Hub.',
+        ],
+      },
+    ],
+    related: ['planos', 'minha-conta'],
+  },
+  {
     id: 'plataforma',
     title: 'Plataforma (administração da CS Hub)',
     group: 'Plataforma',
@@ -837,7 +870,48 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
     ],
-    related: ['captura', 'reforma-aliquotas', 'planos'],
+    related: ['captura', 'reforma-aliquotas', 'planos', 'plataforma-planos'],
+  },
+  {
+    id: 'plataforma-planos',
+    title: 'Planos do Taxify (console da plataforma)',
+    group: 'Plataforma',
+    route: '/plataforma/planos',
+    summary: 'Cadastro dos planos da vitrine, versões, publicação, pré-visualização por escritório e pedidos de contratação.',
+    sections: [
+      {
+        title: 'Plano e versão',
+        items: [
+          'O plano guarda código (não muda), nome, descrição, ordem, visibilidade e se está ativo. Pública aparece para todos os escritórios; privada só para os escritórios escolhidos. Inativo sai da venda.',
+          'Preço, limites e módulos ficam na versão. A versão nasce em rascunho (editável), é publicada (vendida e imutável) e depois fica substituída pela seguinte. Cada plano tem no máximo uma publicada e um rascunho.',
+          'Para mudar o que está publicado, use "Nova versão" (cópia da publicada), edite e publique.',
+        ],
+      },
+      {
+        title: 'Preço',
+        items: [
+          'Status: Preço a definir (sem valores), Provisório (com valores e selo) ou Final (o único vendável no pagamento online, em entrega futura).',
+          'Modelo: valor fixo mensal ou faixas por número de empresas. A faixa vale inteira (não é valor por empresa), começa em 1, não tem buraco nem sobreposição, e a última termina no limite de empresas ou fica sem teto.',
+          'Valores em reais, maiores que zero, com até 2 casas decimais: a tela recusa mais casas, nunca arredonda. O anual é opcional, com desconto de 0 a 100%.',
+        ],
+      },
+      {
+        title: 'Módulos e limites',
+        paragraphs: ['A lista é fechada no sistema: o console liga ou desliga módulos e ajusta os números, mas não cria regra. Nesta entrega o catálogo é só vitrine e contrato: nada aqui muda o acesso de um escritório.'],
+      },
+      {
+        title: 'Publicar, histórico e pré-visualização',
+        items: [
+          'Publicar pede o motivo e o registra. O histórico do plano mostra quem fez cada alteração, quando, o motivo e o antes e depois.',
+          'A pré-visualização mostra a vitrine como um escritório a veria, com ou sem rascunhos e para um número de empresas simulado.',
+        ],
+      },
+      {
+        title: 'Pedidos de contratação',
+        paragraphs: ['Lista dos escritórios que pediram para contratar (mais novos primeiro, abertos por padrão). "Marcar como tratado" guarda quem tratou e uma nota curta; não libera o escritório: use as ações da tela de Escritórios.'],
+      },
+    ],
+    related: ['plataforma', 'assinatura'],
   },
 ];
 

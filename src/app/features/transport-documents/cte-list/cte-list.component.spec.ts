@@ -55,7 +55,7 @@ describe('CteListComponent (F-NSU-05)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
-        { provide: AuthService, useValue: { can: () => true, isAdmin: true } },
+        { provide: AuthService, useValue: { can: () => true, isAdmin: true, isAuthenticated: () => true } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
       ],
     });

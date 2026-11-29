@@ -1,0 +1,52 @@
+<app-page helpId="plataforma-planos" pageTitle="Plataforma: pré-visualização da vitrine" pageDescription="Os planos como um escritório os veria, com os valores para o número de empresas escolhido." [pageButtons]="pageButtons">
+  <div class="preview-badge" role="note"><fa-icon [icon]="eyeIcon" aria-hidden="true"></fa-icon> Pré-visualização: o escritório só vê planos ativos com versão publicada.</div>
+
+  <section class="controls" aria-label="Opções da pré-visualização">
+    <form [formGroup]="firmForm" class="firm-field">
+      @if (firm(); as f) {
+        <div class="chosen">Como o escritório <strong>{{ f.name }}</strong> vê
+          <app-button label="Limpar" variant="text" (onClick)="clearFirm()"></app-button>
+        </div>
+      } @else {
+        <app-input formControlName="search" type="autocomplete" label="Escritório (vazio = um escritório qualquer)" inputId="preview-firm"
+          [searchFn]="searchFirms" displayField="name" [minRequired]="2" (itemSelected)="selectFirm($event)"></app-input>
+      }
+    </form>
+    <div class="companies-field">
+      <app-input [formControl]="companiesControl" type="number" label="Número de empresas (vazio = uso do escritório)" inputId="preview-companies" [min]="1" step="1"></app-input>
+    </div>
+    <app-toggle [formControl]="draftsControl" label="Incluir rascunhos" idInput="preview-drafts"></app-toggle>
+    <div class="cycle" role="group" aria-label="Ciclo de cobrança">
+      @for (item of cycles; track item) {
+        <button type="button" class="cycle-btn" [class.active]="cycle() === item" [attr.aria-pressed]="cycle() === item" (click)="cycle.set(item)">{{ cycleLabels[item] }}</button>
+      }
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="notice" role="alert">
+      <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+      <span>{{ error() }} <app-button label="Tentar de novo" variant="text" (onClick)="load()"></app-button></span>
+    </div>
+  }
+
+  @if (loading() && !showcase()) {
+    <app-loader message="Carregando a pré-visualização..."></app-loader>
+  } @else if (showcase()) {
+    @let s = showcase()!;
+    <p class="usage" aria-live="polite">Valores para <strong>{{ s.usage.companiesInUse }} empresas</strong>.</p>
+    @if (!s.plans.length) {
+      <div class="empty-hero">
+        <fa-icon [icon]="eyeIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+        <h6>Planos em definição</h6>
+        <p>Nenhum plano aparece para este escritório. Publique uma versão (ou inclua os rascunhos) para ver o card.</p>
+      </div>
+    } @else {
+      <div class="cards" [class.is-loading]="loading()">
+        @for (plan of s.plans; track plan.id) {
+          <app-plan-card [card]="plan" [cycle]="cycle()"></app-plan-card>
+        }
+      </div>
+    }
+  }
+</app-page>

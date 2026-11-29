@@ -1,0 +1,137 @@
+<app-page helpId="assinatura" pageTitle="Assinatura" pageDescription="Planos do Taxify, com o valor para o uso do seu escritório.">
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir os planos</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading()) {
+    <app-loader message="Carregando os planos..."></app-loader>
+  } @else if (billing()) {
+    @let b = billing()!;
+    <!-- Situação do escritório -->
+    <section class="situation" aria-label="Situação do escritório">
+      <dl>
+        <div><dt>Situação</dt><dd>{{ statusText() }}</dd></div>
+        <div><dt>Em uso</dt><dd>{{ showcase()?.usage?.companiesInUse }} empresas · {{ showcase()?.usage?.usersInUse }} usuários</dd></div>
+        <div><dt>Formas de pagamento</dt><dd>{{ methodsText() }}</dd></div>
+      </dl>
+    </section>
+
+    @if (view(); as v) {
+      @if (v.blockedText) {
+        <div class="notice" role="note">
+          <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+          <span>{{ v.blockedText }}
+            @if (v.showWhatsapp) {
+              <a [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">Falar com a CS Hub<span class="visually-hidden"> (abre o WhatsApp em outra aba)</span></a>
+            }
+          </span>
+        </div>
+      }
+    }
+
+    @if (openRequestText(); as text) {
+      <div class="notice info" role="note">
+        <fa-icon [icon]="chatIcon" aria-hidden="true"></fa-icon>
+        <span>{{ text }}</span>
+      </div>
+    }
+
+    @if (!plans().length) {
+      <div class="empty-hero">
+        <fa-icon [icon]="chatIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+        <h6>Planos em definição</h6>
+        <p>Ainda não há plano disponível para o seu escritório. Fale com a CS Hub.</p>
+      </div>
+    } @else {
+      <!-- Ciclo e simulação -->
+      <section class="controls" aria-label="Ciclo e simulação">
+        @if (anyAnnual()) {
+          <div class="cycle" role="group" aria-label="Ciclo de cobrança">
+            @for (item of cycles; track item) {
+              <button type="button" class="cycle-btn" [class.active]="cycle() === item" [attr.aria-pressed]="cycle() === item"
+                (click)="setCycle(item)">{{ cycleLabels[item] }}</button>
+            }
+          </div>
+        }
+        <div class="simulation">
+          <app-input [formControl]="companiesControl" type="number" label="Simular nº de empresas" inputId="sim-companies"
+            [min]="1" step="1"></app-input>
+          @if (simulatedCompanies() !== null) {
+            <app-button label="Voltar ao uso atual" variant="text" (onClick)="resetSimulation()"></app-button>
+          }
+        </div>
+        @if (simulationError()) {
+          <p class="field-error" role="alert">{{ simulationError() }}</p>
+        }
+        <p class="sim-note" aria-live="polite">
+          @if (simulatedCompanies() !== null) {
+            Valores para <strong>{{ simulatedCompanies() }} empresas</strong> (simulação).
+          } @else {
+            Valores para as <strong>{{ showcase()?.usage?.companiesInUse }} empresas</strong> em uso agora.
+          }
+        </p>
+      </section>
+
+      <div class="cards" [class.is-loading]="refreshing()" aria-live="polite">
+        @for (plan of plans(); track plan.id) {
+          <app-plan-card [card]="plan" [cycle]="cycle()" [selected]="selectedId() === plan.id"
+            [selectable]="!!view()?.canRequest" (chosen)="choose($event)"></app-plan-card>
+        }
+      </div>
+    }
+
+    <!-- Resumo e botão final -->
+    @if (requestDone(); as done) {
+      <section class="summary done" role="status" aria-live="polite">
+        <h2><fa-icon [icon]="okIcon" aria-hidden="true"></fa-icon> {{ done.alreadyOpen ? 'Pedido atualizado' : 'Pedido recebido' }}</h2>
+        <p>
+          @if (done.alreadyOpen) {
+            Você já tinha um pedido aberto: ele agora está com a sua nova escolha. A CS Hub não recebe um aviso novo.
+          } @else {
+            Recebemos o seu pedido.
+          }
+          A contratação online chega em breve; a CS Hub vai entrar em contato pelo e-mail ou telefone cadastrados.
+        </p>
+        <a [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">Falar agora pelo WhatsApp<span class="visually-hidden"> (abre em outra aba)</span></a>
+      </section>
+    } @else if (view()?.canRequest) {
+      <section class="summary" aria-label="Resumo da contratação">
+        <h2>Resumo</h2>
+        @if (summary(); as s) {
+          <dl>
+            <div><dt>Plano</dt><dd>{{ s.plan.name }} (versão {{ s.plan.versionNumber }})</dd></div>
+            <div><dt>Ciclo</dt><dd>{{ cycleLabels[s.cycle] }}</dd></div>
+            <div><dt>Valor</dt><dd>{{ s.priceText }}@if (s.provisional) { <span class="state-badge warn">Preço provisório</span> }</dd></div>
+            @if (b.billingData; as data) {
+              <div><dt>Dados de cobrança</dt>
+                <dd>{{ data.documentNumberMasked || '—' }} · {{ data.billingEmail || '—' }} · {{ data.contactPhoneMasked || '—' }}
+                  @if (missingText()) { <span class="missing">Faltam: {{ missingText() }}</span> }
+                </dd>
+              </div>
+            }
+          </dl>
+          <p class="legal">Nesta etapa nada é cobrado nem pedimos dado de pagamento: a CS Hub entra em contato para fechar a contratação.</p>
+        } @else {
+          <p>Escolha um plano acima ou fale com a CS Hub sem escolher.</p>
+        }
+        @if (requestError()) {
+          <p class="field-error" role="alert">{{ requestError() }}</p>
+        }
+        <div class="actions">
+          @if (summary()) {
+            <app-button [label]="requesting() ? 'Enviando...' : 'Quero contratar'" [disabled]="requesting()" (onClick)="request(true)"></app-button>
+            <app-button label="Limpar escolha" variant="text" severity="secondary" (onClick)="clearChoice()"></app-button>
+          } @else {
+            <app-button label="Quero conversar com a CS Hub" variant="outlined" [disabled]="requesting()" (onClick)="request(false)"></app-button>
+          }
+          <a class="alt" [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">ou fale pelo WhatsApp<span class="visually-hidden"> (abre em outra aba)</span></a>
+        </div>
+      </section>
+    } @else if (!view()?.blockedText) {
+      <p class="muted">Peça ao administrador do escritório para contratar.</p>
+    }
+  }
+</app-page>

@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faClock, faLock, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
@@ -35,7 +36,7 @@ function daysText(days: number): string {
 @Component({
   selector: 'app-access-banner',
   standalone: true,
-  imports: [FaIconComponent],
+  imports: [FaIconComponent, RouterLink],
   templateUrl: './access-banner.component.html',
   styleUrl: './access-banner.component.scss',
 })
@@ -56,6 +57,12 @@ export class AccessBannerComponent {
     if (access.status === 'TRIAL') return 'trial';
     if (access.status === 'PAST_DUE') return 'past-due';
     return null;
+  });
+
+  /** Suspensão manual da CS Hub: contratar não tira o bloqueio (CC-RN-05), então o botão segue sendo o WhatsApp. */
+  readonly manualBlock = computed(() => {
+    const access = this.access();
+    return access?.reason === 'MANUAL' || access?.status === 'SUSPENDED';
   });
 
   readonly blockedTitle = computed(() => {

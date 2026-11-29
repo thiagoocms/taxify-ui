@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { FirmAccessDTO } from '../../../core/models/firm-access.model';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
 import { AccessBannerComponent } from './access-banner.component';
@@ -36,7 +37,7 @@ describe('AccessBannerComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [AccessBannerComponent],
-      providers: [{ provide: FirmAccessService, useValue: { access: state.asReadonly() } }],
+      providers: [provideRouter([]), { provide: FirmAccessService, useValue: { access: state.asReadonly() } }],
     });
   });
 
@@ -67,7 +68,7 @@ describe('AccessBannerComponent', () => {
     expect(text).toContain('Somente leitura: o teste grátis terminou desde 10/12/2026.');
     expect(text).toContain('As capturas automáticas estão paradas há 10 dias.');
     expect(text).toContain('A SEFAZ disponibiliza as notas por cerca de 90 dias.');
-    expect(text).toContain('Fale com a CS Hub');
+    expect(text).toContain('Contratar');
   });
 
   it('liberado ou isento: sem faixa', () => {
@@ -113,7 +114,7 @@ describe('AccessBannerComponent: motivos e extremos', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [AccessBannerComponent],
-      providers: [{ provide: FirmAccessService, useValue: { access: state.asReadonly() } }],
+      providers: [provideRouter([]), { provide: FirmAccessService, useValue: { access: state.asReadonly() } }],
     });
   });
 
@@ -131,7 +132,8 @@ describe('AccessBannerComponent: motivos e extremos', () => {
       expect(out).toContain(expected);
       expect(out).toContain('As capturas automáticas estão paradas há 10 dias.');
       expect(out).toContain('A SEFAZ disponibiliza as notas por cerca de 90 dias.');
-      expect(out).toContain('Fale com a CS Hub');
+      // Suspensão manual: contratar não tira o bloqueio, o botão segue sendo o contato com a CS Hub (CC-RN-05).
+      expect(out).toContain(partial.reason === 'MANUAL' ? 'Fale com a CS Hub' : 'Contratar');
     });
   });
 
@@ -164,8 +166,19 @@ describe('AccessBannerComponent: motivos e extremos', () => {
     expect(out).not.toContain('Somente leitura');
   });
 
-  it('a faixa é uma região com nome acessível e o link externo avisa que abre em outra aba', () => {
-    state.set(blocked({}));
+  it('Contratar leva à vitrine /assinatura (rota interna), no teste e no bloqueio', () => {
+    for (const value of [blocked({}), blocked({ status: 'TRIAL', readOnly: false, reason: null, trialDaysLeft: 5 })]) {
+      state.set(value);
+      const fixture = TestBed.createComponent(AccessBannerComponent);
+      fixture.detectChanges();
+      const link = (fixture.nativeElement as HTMLElement).querySelector('a.banner-action') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('/assinatura');
+      expect(link.getAttribute('target')).toBeNull();
+    }
+  });
+
+  it('a faixa é uma região com nome acessível e o link externo (suspensão manual) avisa que abre em outra aba', () => {
+    state.set(blocked({ status: 'SUSPENDED', reason: 'MANUAL' }));
     const fixture = TestBed.createComponent(AccessBannerComponent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;

@@ -1,0 +1,88 @@
+@use '../../../shared/styles/page-patterns' as *;
+
+.editor {
+  max-width: 900px;
+}
+
+fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.hint {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 12px;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.tier-row {
+  padding: 8px 0;
+  border-top: 1px solid #eef1f6;
+}
+
+.tier-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tier-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.last-to {
+  margin: 0;
+  padding-top: 12px;
+  font-size: 14px;
+}
+
+.hint-inline {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 16px;
+  font-size: 14px;
+
+  .form-check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+}
+
+.form-error {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #b42318;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 576px) {
+  .tier-fields {
+    grid-template-columns: 1fr;
+  }
+}

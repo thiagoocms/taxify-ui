@@ -47,7 +47,7 @@ describe('StockCreditComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
-        { provide: AuthService, useValue: { isAdmin: false, can: (p: string) => p !== 'TAX_ASSESSMENT_CLOSE' || canClose } },
+        { provide: AuthService, useValue: { isAdmin: false, isAuthenticated: () => true, can: (p: string) => p !== 'TAX_ASSESSMENT_CLOSE' || canClose } },
         { provide: ReformFeaturesService, useValue: { stockCreditClosed: signal(false), reload: featuresReload } },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} }, queryParamMap: new BehaviorSubject<ParamMap>(convertToParamMap(params)) } },
       ],

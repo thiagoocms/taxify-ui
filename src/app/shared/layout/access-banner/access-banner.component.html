@@ -13,9 +13,13 @@
           {{ sefazText() }}
         </p>
       </div>
-      <a class="banner-action" [href]="whatsappUrl" target="_blank" rel="noopener">
-        Fale com a CS Hub<span class="visually-hidden"> (abre o WhatsApp em outra aba)</span>
-      </a>
+      @if (manualBlock()) {
+        <a class="banner-action" [href]="whatsappUrl" target="_blank" rel="noopener">
+          Fale com a CS Hub<span class="visually-hidden"> (abre o WhatsApp em outra aba)</span>
+        </a>
+      } @else {
+        <a class="banner-action" routerLink="/assinatura">Contratar<span class="visually-hidden"> - ver os planos</span></a>
+      }
     </section>
   }
   @case ('trial') {
@@ -27,9 +31,7 @@
           <p class="banner-limits">{{ limitsText() }}</p>
         }
       </div>
-      <a class="banner-action" [href]="whatsappUrl" target="_blank" rel="noopener">
-        Contratar<span class="visually-hidden"> - fale com a CS Hub pelo WhatsApp (abre em outra aba)</span>
-      </a>
+      <a class="banner-action" routerLink="/assinatura">Contratar<span class="visually-hidden"> - ver os planos</span></a>
     </section>
   }
   @case ('past-due') {
@@ -38,9 +40,7 @@
       <div class="banner-body inline">
         <p class="banner-title">Pagamento em atraso: o acesso continua liberado por enquanto.</p>
       </div>
-      <a class="banner-action" [href]="whatsappUrl" target="_blank" rel="noopener">
-        Fale com a CS Hub<span class="visually-hidden"> (abre o WhatsApp em outra aba)</span>
-      </a>
+      <a class="banner-action" routerLink="/assinatura">Ver a assinatura</a>
     </section>
   }
 }

@@ -1,0 +1,94 @@
+<app-page helpId="plataforma-planos" pageTitle="Plataforma: pedidos de contratação" pageDescription="Escritórios que pediram para contratar o Taxify. Depois de falar com o escritório, marque o pedido como tratado.">
+  <div class="filters">
+    <div class="filters-main">
+      <div class="search-field">
+        <app-input [formControl]="statusControl" type="select" label="Situação do pedido" inputId="cr-status" [options]="statusOptions"></app-input>
+      </div>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="errorIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir os pedidos</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando os pedidos..."></app-loader>
+  } @else if (loaded() && !rows().length) {
+    <div class="empty-hero">
+      <fa-icon [icon]="emptyIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>{{ filter().page > 0 && totalElements() > 0 ? 'Página fora do intervalo' : 'Nada por aqui' }}</h6>
+      <p>{{ emptyText() }}</p>
+      @if (filter().page > 0) {
+        <app-button class="mt-2" label="Ir para a primeira página" variant="outlined" (onClick)="goToPage(0)"></app-button>
+      }
+    </div>
+  } @else if (loaded()) {
+    <p class="results-count" aria-live="polite">{{ totalElements() }} {{ totalElements() === 1 ? 'pedido' : 'pedidos' }}</p>
+    <div class="table-wrapper" [class.is-loading]="loading()">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+      @if (loading()) {
+        <app-loader variant="overlay" message="Atualizando..."></app-loader>
+      }
+    </div>
+    <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="goToPage($event)"></app-pagination>
+  }
+</app-page>
+
+<app-modal [open]="!!handling()" title="Marcar pedido como tratado" (closed)="closeHandle()">
+  @if (handling(); as row) {
+    <p>Pedido de <strong>{{ row.firmName }}</strong>{{ row.planName ? ' (' + row.planName + ')' : '' }}. Isto não libera o escritório: use as ações da tela de Escritórios para isso.</p>
+    <app-input [formControl]="noteControl" type="textarea" label="Nota (opcional)" inputId="cr-note" [maxLength]="noteMax"></app-input>
+    @if (handleError()) {
+      <p class="form-error" role="alert">{{ handleError() }}</p>
+    }
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="closeHandle()"></app-button>
+      <app-button [label]="saving() ? 'Salvando...' : 'Marcar como tratado'" [disabled]="saving()" [write]="true" (onClick)="confirmHandle()"></app-button>
+    </div>
+  }
+</app-modal>
+
+<ng-template #firmCell let-row="row">
+  <div class="firm-col">
+    <strong>{{ row.firmName }}</strong>
+    <div class="cell-sub">{{ firmStatusLabels[row.firmStatus] }} no pedido</div>
+    @if (row.requestedBy) {
+      <div class="cell-sub">Pedido por {{ row.requestedBy }}</div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #planCell let-row="row">
+  <div>
+    @if (row.planName) {
+      <strong>{{ row.planName }}</strong>
+      <div class="cell-sub">{{ row.cycle ? cycleLabels[row.cycle] : 'Mensal' }}</div>
+    } @else {
+      <span class="cell-sub">Sem plano: quer conversar</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <div class="status-col">
+    <span class="state-badge" [class.warn]="row.status === 'OPEN'" [class.ok]="row.status === 'HANDLED'">{{ statusLabels[row.status] }}</span>
+    <div class="cell-sub">{{ formatDateTime(row.createdAt) }}</div>
+    @if (row.status === 'HANDLED') {
+      <div class="cell-sub">Tratado por {{ row.handledBy }} em {{ formatDateTime(row.handledAt) }}</div>
+      @if (row.note) {
+        <div class="cell-sub note">{{ row.note }}</div>
+      }
+    }
+  </div>
+</ng-template>
+
+<ng-template #actionsCell let-row="row">
+  <div class="row-actions">
+    @if (row.status === 'OPEN') {
+      <app-button label="Marcar como tratado" variant="outlined" [write]="true" (onClick)="openHandle(row)"></app-button>
+    }
+  </div>
+</ng-template>

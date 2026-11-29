@@ -35,7 +35,7 @@ describe('XmlImportModalComponent (F-NSU-04)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
-        { provide: AuthService, useValue: { can: () => true } },
+        { provide: AuthService, useValue: { can: () => true, isAuthenticated: () => true } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);

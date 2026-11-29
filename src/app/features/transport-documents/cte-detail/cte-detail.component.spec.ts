@@ -71,7 +71,7 @@ describe('CteDetailComponent (F-NSU-05)', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
-        { provide: AuthService, useValue: { can: () => true } },
+        { provide: AuthService, useValue: { can: () => true, isAuthenticated: () => true } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => id } } } },
       ],
     });

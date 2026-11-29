@@ -1,0 +1,86 @@
+<article class="plan-card" [class.selected]="selected()" [class.over]="!card().fitsUsage" [attr.aria-label]="'Plano ' + card().name">
+  <header>
+    <div class="title-row">
+      <h3>{{ card().name }}</h3>
+      @if (card().visibility) {
+        <span class="state-badge" [class.info]="card().visibility === 'PRIVATE'">{{ visibilityLabels[card().visibility!] }}</span>
+      }
+      @if (card().versionStatus; as vs) {
+        <span class="state-badge" [class.warn]="vs === 'DRAFT'">{{ versionLabels[vs] }} v{{ card().versionNumber }}</span>
+      }
+    </div>
+    @if (card().description) {
+      <p class="description">{{ card().description }}</p>
+    }
+  </header>
+
+  <div class="price" [class.muted]="price().kind !== 'priced'">
+    <span class="price-main" [class.small]="price().kind !== 'priced'">{{ price().main }}</span>
+    @if (price().unit) {
+      <span class="price-unit">{{ price().unit }}</span>
+    }
+    @if (showPriceBadge()) {
+      <span class="state-badge warn" title="O valor ainda pode mudar até a contratação.">{{ badge().label }}</span>
+    }
+    @if (price().note) {
+      <p class="price-note">{{ price().note }}</p>
+    }
+    @if (cycleFallbackNote()) {
+      <p class="price-note">Este plano não tem opção anual: o valor é mensal.</p>
+    }
+  </div>
+
+  @if (card().priceStatus !== 'TO_DEFINE') {
+    @if (card().fitsUsage) {
+      <p class="fits"><fa-icon [icon]="okIcon" aria-hidden="true"></fa-icon> Cabe no seu uso</p>
+    } @else {
+      <p class="fits over-text" role="note"><fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon> Seu uso passa do limite deste plano</p>
+    }
+  }
+
+  <ul class="includes" aria-label="O que o plano inclui">
+    <li><fa-icon [icon]="checkIcon" aria-hidden="true"></fa-icon> {{ companiesLimit() }}</li>
+    <li><fa-icon [icon]="checkIcon" aria-hidden="true"></fa-icon> {{ usersLimit() }}</li>
+    @for (module of card().modules; track module.code) {
+      <li><fa-icon [icon]="checkIcon" aria-hidden="true"></fa-icon> {{ module.label }}</li>
+    }
+  </ul>
+
+  @if (card().tiers?.length && card().priceStatus !== 'TO_DEFINE') {
+    <table class="tiers">
+      <caption>Valor mensal por faixa de empresas (o valor da faixa inteira)</caption>
+      <tbody>
+        @for (tier of card().tiers; track tier.fromCompanies) {
+          <tr [class.quoted]="quoted(tier)">
+            <th scope="row">{{ tierRangeLabel(tier.fromCompanies, tier.toCompanies) }}</th>
+            <td>{{ formatCurrency(tier.monthlyAmount) }}</td>
+            <td class="here">@if (quoted(tier)) { <span class="state-badge info">Sua faixa</span> }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (card().quote?.memory?.length) {
+    <details class="memory">
+      <summary>Como chegamos neste valor</summary>
+      <ol>
+        @for (line of card().quote!.memory; track $index) {
+          <li>{{ line }}</li>
+        }
+      </ol>
+    </details>
+  }
+
+  @if (selectable()) {
+    <footer>
+      <app-button
+        [label]="selected() ? 'Plano escolhido' : 'Escolher este plano'"
+        [variant]="selected() ? undefined : 'outlined'"
+        [disabled]="!card().fitsUsage"
+        [tooltip]="card().fitsUsage ? '' : 'O uso do escritório passa do limite deste plano.'"
+        (onClick)="choose()"
+      ></app-button>
+    </footer>
+  }
+</article>

@@ -27,7 +27,7 @@ describe('Início: atalhos do menu', () => {
       'Conferência e apuração: Auditoria, Fronteira PE, Retenções, Apuração, Relatórios',
       'Reforma Tributária: Alíquotas IBS/CBS',
       'Cadastro: Empresas, Planos, Usuários',
-      'Ajuda: Ajuda',
+      'Assinatura e ajuda: Assinatura, Ajuda',
     ]);
   });
 
@@ -44,7 +44,7 @@ describe('Início: atalhos do menu', () => {
     );
     expect(all).toContain('Documentos fiscais: NF-e, NFC-e, CT-e, NFS-e, Manifestação, Captura de XML');
     expect(all).toContain('Reforma Tributária: Alíquotas IBS/CBS, Calculadora, Crédito de estoque');
-    expect(all).toContain('Plataforma: Escritórios, Captura (plataforma), Alíquotas IBS/CBS (edição)');
+    expect(all).toContain('Plataforma: Escritórios, Captura (plataforma), Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
   });
 
   it('item escondido no menu não aparece (flag desligada e perfil sem permissão)', () => {

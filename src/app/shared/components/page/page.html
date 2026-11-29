@@ -41,5 +41,7 @@
 </main>
 
 @if (helpOpen) {
-  <app-help-panel [open]="true" [articleId]="helpId" (closed)="helpOpen = false"></app-help-panel>
+  @defer (on immediate) {
+    <app-help-panel [open]="true" [articleId]="helpId" (closed)="helpOpen = false"></app-help-panel>
+  }
 }

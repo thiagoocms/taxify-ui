@@ -65,6 +65,12 @@ export const routes: Routes = [
         path: 'minha-conta',
         loadComponent: () => import('./features/my-account/my-account.component').then((m) => m.MyAccountComponent),
       },
+      // Vitrine de planos e pedido de contratação: qualquer usuário do escritório (também em somente leitura).
+      {
+        path: 'assinatura',
+        loadComponent: () =>
+          import('./features/subscription/subscription.component').then((m) => m.SubscriptionComponent),
+      },
       {
         path: 'ajuda',
         loadComponent: () => import('./features/help/help-center.component').then((m) => m.HelpCenterComponent),
@@ -208,6 +214,33 @@ export const routes: Routes = [
         canActivate: [platformAdminGuard],
         loadComponent: () =>
           import('./features/platform/ibs-cbs-rates/ibs-cbs-rate-list.component').then((m) => m.IbsCbsRateListComponent),
+      },
+      // Catálogo de planos do Taxify (vitrine, versões, publicação, pré-visualização) e pedidos de contratação.
+      {
+        path: 'plataforma/planos',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/plans/platform-plan-list.component').then((m) => m.PlatformPlanListComponent),
+      },
+      {
+        path: 'plataforma/planos/pre-visualizacao',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/plans/platform-plan-preview.component').then((m) => m.PlatformPlanPreviewComponent),
+      },
+      {
+        path: 'plataforma/planos/:id',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/plans/platform-plan-detail.component').then((m) => m.PlatformPlanDetailComponent),
+      },
+      {
+        path: 'plataforma/pedidos-contratacao',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/contact-requests/contact-request-list.component').then(
+            (m) => m.ContactRequestListComponent,
+          ),
       },
       // Compatibilidade com links antigos.
       { path: 'companies', redirectTo: 'cadastro/empresas' },

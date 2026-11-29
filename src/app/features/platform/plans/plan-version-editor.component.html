@@ -1,0 +1,97 @@
+<form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate aria-label="Editar rascunho da versão">
+  <fieldset>
+    <legend>Preço</legend>
+    <div class="row">
+      <div class="col-md-5 col-sm-12">
+        <app-input formControlName="priceStatus" type="select" label="Status do preço" inputId="v-price-status" [options]="statusOptions" [ariaRequired]="true"></app-input>
+      </div>
+      @if (showValues()) {
+        <div class="col-md-7 col-sm-12">
+          <app-input formControlName="pricingModel" type="select" label="Modelo de preço" inputId="v-model" [options]="modelOptions" [ariaRequired]="true"></app-input>
+        </div>
+      }
+    </div>
+
+    @if (!showValues()) {
+      <p class="hint"><fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon> Sem valores: a vitrine mostra "Preço a definir". Escolha Provisório ou Final para informar os valores.</p>
+    } @else {
+      <p class="hint"><fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon> Provisório aparece na vitrine com o selo "Preço provisório". Só Final poderá ser vendido no pagamento online.</p>
+
+      @if (!isTiered()) {
+        <div class="row">
+          <div class="col-md-4 col-sm-12">
+            <app-input formControlName="monthlyAmount" label="Valor mensal (R$)" inputId="v-monthly" [ariaRequired]="true" [maxLength]="16"></app-input>
+          </div>
+        </div>
+      } @else {
+        <div class="tiers" formArrayName="tiers" role="group" aria-label="Faixas por número de empresas">
+          <p class="hint">O valor é o da faixa inteira onde cai o número de empresas (não é valor por empresa). A primeira faixa começa em 1; cada uma começa onde a anterior termina. A última termina no limite de empresas ou fica sem teto.</p>
+          @for (group of tiers.controls; track group; let i = $index) {
+            <div class="tier-row" [formGroupName]="i">
+              <span class="tier-label" aria-live="polite">Faixa {{ i + 1 }}: {{ rangeText(i) }}</span>
+              <div class="tier-fields">
+                @if (isLastTier(i)) {
+                  <p class="last-to">Até: {{ maxCompanies() ?? 'sem teto' }} <span class="hint-inline">(o limite de empresas)</span></p>
+                } @else {
+                  <app-input formControlName="to" type="number" label="Até (empresas)" [inputId]="'v-tier-to-' + i" [min]="fromOf(i)" step="1"></app-input>
+                }
+                <app-input formControlName="amount" label="Valor mensal da faixa (R$)" [inputId]="'v-tier-amount-' + i" [ariaRequired]="true" [maxLength]="16"></app-input>
+                <app-button icon="trash" variant="text" severity="danger" [tooltip]="'Remover a faixa ' + (i + 1)" (onClick)="removeTier(i)"></app-button>
+              </div>
+            </div>
+          }
+          <app-button label="Adicionar faixa" icon="plus" variant="outlined" (onClick)="addTier()"></app-button>
+        </div>
+      }
+
+      <div class="row mt-2">
+        <div class="col-md-4 col-sm-12 align-self-center">
+          <app-toggle formControlName="annualEnabled" label="Oferecer ciclo anual" idInput="v-annual"></app-toggle>
+        </div>
+        @if (annualEnabled()) {
+          <div class="col-md-4 col-sm-12">
+            <app-input formControlName="annualDiscount" label="Desconto anual (%)" inputId="v-discount" [maxLength]="6"></app-input>
+          </div>
+          <p class="hint col-12">Anual = mensal da faixa x 12 x (1 - desconto). O backend calcula e mostra a memória de cálculo na vitrine.</p>
+        }
+      </div>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Limites (vazio = ilimitado)</legend>
+    <div class="row">
+      <div class="col-md-4 col-sm-6">
+        <app-input formControlName="maxCompanies" type="number" label="Máximo de empresas" inputId="v-max-companies" [min]="1" step="1"></app-input>
+      </div>
+      <div class="col-md-4 col-sm-6">
+        <app-input formControlName="maxUsers" type="number" label="Máximo de usuários" inputId="v-max-users" [min]="1" step="1"></app-input>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Módulos incluídos</legend>
+    <div class="modules">
+      @for (module of moduleOptions(); track module.code) {
+        <label class="form-check">
+          <input class="form-check-input" type="checkbox" [checked]="modules().has(module.code)"
+            (change)="toggleModule(module.code, $any($event.target).checked)" />
+          <span class="form-check-label">{{ module.label }}</span>
+        </label>
+      }
+    </div>
+    <p class="hint"><fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon> Nesta entrega o catálogo é só vitrine e contrato: ligar ou desligar um módulo aqui não muda o acesso de nenhum escritório.</p>
+  </fieldset>
+
+  @if (formError()) {
+    <p class="form-error" role="alert">{{ formError() }}</p>
+  }
+
+  <div class="editor-actions">
+    <app-button label="Descartar alterações" variant="text" severity="secondary" [disabled]="saving() || !dirty()" (onClick)="cancelEdit()"></app-button>
+    <app-button type="submit" [label]="saving() ? 'Salvando...' : 'Salvar rascunho'" [disabled]="saving() || !dirty()" [write]="true"></app-button>
+    <app-button label="Publicar versão" severity="success" [disabled]="saving() || dirty()" [write]="true"
+      [tooltip]="dirty() ? 'Salve o rascunho antes de publicar.' : ''" (onClick)="requestPublish()"></app-button>
+  </div>
+</form>

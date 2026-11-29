@@ -3,8 +3,8 @@ import { helpIdForInvoiceType } from '../../features/invoices/invoice-type-filte
 
 /** Os `helpId` que as telas usam (templates em features/**). Uma tela nova entra aqui e no help-content. */
 const SCREEN_HELP_IDS = [
-  'apuracao', 'auditoria', 'captura', 'captura-nsu', 'cte', 'empresas', 'fronteira', 'manifestacao', 'minha-conta',
-  'nfce', 'notas-fiscais', 'notas-servico', 'pendencias', 'planos', 'plataforma', 'reforma-aliquotas',
+  'apuracao', 'assinatura', 'auditoria', 'captura', 'captura-nsu', 'cte', 'empresas', 'fronteira', 'manifestacao', 'minha-conta',
+  'nfce', 'notas-fiscais', 'notas-servico', 'pendencias', 'planos', 'plataforma', 'plataforma-planos', 'reforma-aliquotas',
   'reforma-calculadora', 'reforma-credito-estoque', 'relatorios', 'retencoes', 'usuarios',
 ];
 
@@ -29,6 +29,11 @@ describe('help-content', () => {
         expect(ids).withContext(`${tutorial.id} -> ${related}`).toContain(related);
       }
     }
+  });
+
+  it('o tópico dos planos do console é só do admin da plataforma; o da vitrine é de todos', () => {
+    expect(findArticle('plataforma-planos')?.group).toBe('Plataforma');
+    expect(findArticle('assinatura')?.group).not.toBe('Plataforma');
   });
 
   it('a lista de NFC-e abre o artigo próprio; NF-e e "NF-e e NFC-e" usam o de NF-e', () => {

@@ -37,13 +37,16 @@ export const HOME_DESCRIPTIONS: Readonly<Record<string, string>> = {
   users: 'Usuários, perfis de acesso e carteira de empresas',
   'platform-firms': 'Escritórios assinantes, situação e limites',
   'platform-capture': 'Painel da captura de XML de todos os escritórios',
+  'platform-plans': 'Planos da vitrine: versões, preços, publicação e pré-visualização',
+  'platform-contact-requests': 'Escritórios que pediram para contratar o Taxify',
   'platform-rates': 'Edição das alíquotas do IBS e da CBS da plataforma',
+  subscription: 'Os planos do Taxify, o valor para o seu escritório e o pedido de contratação',
   help: 'Passo a passo dos fluxos principais e como cada tela funciona',
 };
 
 /**
  * Cards da Início a partir do menu já filtrado pela visibilidade (mesma fonte do menu lateral): um grupo do menu vira uma
- * seção; itens soltos antes do primeiro grupo ficam em "Principal" e depois do último em "Ajuda". "Início" não vira card.
+ * seção; itens soltos antes do primeiro grupo ficam em "Principal" e depois do último em "Assinatura e ajuda". "Início" não vira card.
  */
 export function buildHomeSections(visibleMenu: readonly MenuEntry[]): HomeSection[] {
   const sections: HomeSection[] = [];
@@ -62,7 +65,7 @@ export function buildHomeSections(visibleMenu: readonly MenuEntry[]): HomeSectio
     }
     if (entry.id === 'home') continue;
     if (!loose) {
-      loose = { title: seenGroup ? 'Ajuda' : 'Principal', shortcuts: [] };
+      loose = { title: seenGroup ? 'Assinatura e ajuda' : 'Principal', shortcuts: [] };
       sections.push(loose);
     }
     loose.shortcuts.push(toShortcut(entry));

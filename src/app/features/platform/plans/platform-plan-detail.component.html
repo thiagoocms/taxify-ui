@@ -1,0 +1,162 @@
+<app-page helpId="plataforma-planos" [pageTitle]="pageTitle()" pageDescription="Dados do plano, escritórios, versões e publicação. Só a versão publicada é vendida." [pageButtons]="pageButtons()">
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir o plano</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading()) {
+    <app-loader message="Carregando o plano..."></app-loader>
+  } @else {
+    <!-- Dados do plano -->
+    <section class="block" aria-labelledby="sec-plan">
+      <h2 id="sec-plan">Dados do plano</h2>
+      <form [formGroup]="form" (ngSubmit)="savePlan()" novalidate>
+        <div class="row">
+          <div class="col-md-3 col-sm-12">
+            <app-input formControlName="code" label="Código" inputId="plan-code" [ariaRequired]="true" [maxLength]="40"></app-input>
+            @if (!isNew()) {
+              <p class="field-help">O código não muda.</p>
+            } @else {
+              <p class="field-help">Letras, números, _ e -. Não muda depois.</p>
+            }
+          </div>
+          <div class="col-md-6 col-sm-12">
+            <app-input formControlName="name" label="Nome na vitrine" inputId="plan-name" [ariaRequired]="true" [maxLength]="150"></app-input>
+          </div>
+          <div class="col-md-3 col-sm-12">
+            <app-input formControlName="displayOrder" type="number" label="Ordem na vitrine" inputId="plan-order" step="1"></app-input>
+          </div>
+          <div class="col-12">
+            <app-input formControlName="description" type="textarea" label="Descrição" inputId="plan-description" [maxLength]="1000"></app-input>
+          </div>
+          <div class="col-md-6 col-sm-12">
+            <app-input formControlName="visibility" type="select" label="Visibilidade" inputId="plan-visibility" [options]="visibilityOptions"></app-input>
+          </div>
+          @if (!isNew()) {
+            <div class="col-md-6 col-sm-12">
+              <app-input formControlName="active" type="select" label="Situação" inputId="plan-active" [options]="activeOptions"></app-input>
+            </div>
+          }
+        </div>
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="block-actions">
+          <app-button type="submit" [label]="saving() ? 'Salvando...' : isNew() ? 'Criar plano' : 'Salvar plano'" [disabled]="saving()" [write]="true"></app-button>
+        </div>
+      </form>
+    </section>
+
+    @if (!isNew()) {
+      <!-- Escritórios do plano privado -->
+      @if (visibility() === 'PRIVATE') {
+        <section class="block" aria-labelledby="sec-firms">
+          <h2 id="sec-firms">Escritórios que veem este plano</h2>
+          <p class="field-help">Plano privado só aparece na vitrine destes escritórios (ex.: uma proposta para um escritório). A lista abaixo substitui a anterior ao salvar.</p>
+          @if (firmIds().length) {
+            <ul class="firm-chips" aria-label="Escritórios escolhidos">
+              @for (id of firmIds(); track id) {
+                <li class="chip">{{ firmLabel(id) }}
+                  <button type="button" class="chip-remove" [attr.aria-label]="'Remover ' + firmLabel(id)" (click)="removeFirm(id)">
+                    <fa-icon [icon]="removeIcon" aria-hidden="true"></fa-icon>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">Nenhum escritório escolhido: ninguém vê este plano.</p>
+          }
+          <form [formGroup]="firmSearch" class="firm-search">
+            <app-input formControlName="search" type="autocomplete" label="Buscar escritório por nome ou CNPJ" inputId="plan-firm-search"
+              [searchFn]="searchFirms" displayField="name" [minRequired]="2" (itemSelected)="addFirm($event)"></app-input>
+          </form>
+          @if (firmsError()) {
+            <p class="form-error" role="alert">{{ firmsError() }}</p>
+          }
+          <div class="block-actions">
+            <app-button [label]="firmsSaving() ? 'Salvando...' : 'Salvar escritórios'" [disabled]="firmsSaving() || !firmsDirty()" [write]="true" (onClick)="saveFirms()"></app-button>
+          </div>
+        </section>
+      }
+
+      <!-- Versões -->
+      <section class="block" aria-labelledby="sec-versions">
+        <div class="block-head">
+          <h2 id="sec-versions">Versões</h2>
+          @if (!draft() && published()) {
+            <app-button label="Nova versão (cópia da publicada)" icon="plus" variant="outlined" [write]="true" [disabled]="creatingVersion()" (onClick)="newVersion()"></app-button>
+          }
+        </div>
+        @if (versionError()) {
+          <div class="notice" role="alert"><fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon><span>{{ versionError() }}</span></div>
+        }
+        <ul class="versions">
+          @for (version of versions(); track version.id) {
+            <li class="version" [class.current]="version.id === editingVersionId()">
+              <div class="version-head">
+                <strong>v{{ version.number }}</strong>
+                <span class="state-badge" [class.ok]="version.status === 'PUBLISHED'" [class.warn]="version.status === 'DRAFT'">{{ versionLabels[version.status] }}</span>
+                <span [class]="'state-badge ' + priceBadge(version.priceStatus).tone">{{ priceLabels[version.priceStatus] }}</span>
+                @if (version.status === 'DRAFT') {
+                  <app-button class="ms-auto" [label]="version.id === editingVersionId() ? 'Editando' : 'Editar rascunho'" variant="outlined"
+                    [disabled]="version.id === editingVersionId()" (onClick)="editVersion(version)"></app-button>
+                }
+              </div>
+              <p class="version-line">
+                @if (version.priceStatus === 'TO_DEFINE') {
+                  Sem valores (a vitrine mostra "Preço a definir").
+                } @else if (version.pricingModel === 'FIXED') {
+                  {{ formatCurrency(version.monthlyAmount) }} por mês.
+                } @else {
+                  {{ tiersText(version) }}.
+                }
+                @if (version.annualEnabled) {
+                  Anual{{ version.annualDiscountPercent ? ' com ' + version.annualDiscountPercent + '% de desconto' : '' }}.
+                }
+              </p>
+              <p class="version-line">
+                {{ limitLabel(version.limits.maxCompanies, 'empresas') }} · {{ limitLabel(version.limits.maxUsers, 'usuários') }}
+                @if (version.modules.length) {
+                  · {{ version.modules.length }} {{ version.modules.length === 1 ? 'módulo' : 'módulos' }}
+                }
+              </p>
+              @if (version.publishedAt) {
+                <p class="version-line muted">Publicada em {{ formatDateTime(version.publishedAt) }}{{ version.publishedBy ? ' por ' + version.publishedBy : '' }}</p>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (editingVersion(); as version) {
+          <h3 class="editor-title">Editar rascunho v{{ version.number }}</h3>
+          <app-plan-version-editor [planId]="plan()!.id" [version]="version" [features]="features()" (saved)="onVersionSaved($event)" (publishRequested)="askPublish($event)"></app-plan-version-editor>
+        } @else if (published() && !draft()) {
+          <p class="muted">A versão publicada não pode ser alterada. Para mudar preço, limite ou módulo, crie uma nova versão e publique.</p>
+        }
+      </section>
+    }
+  }
+</app-page>
+
+<app-modal [open]="!!publishTarget()" [title]="'Publicar a versão ' + (publishTarget()?.number ?? '')" (closed)="closePublish()">
+  @if (publishTarget(); as version) {
+    <p>
+      Ao publicar, a versão {{ version.number }} passa a ser a vendida na vitrine e não poderá mais ser editada; a versão publicada hoje, se houver, fica como substituída.
+      O motivo fica no histórico do plano.
+    </p>
+    <app-input [formControl]="reasonControl" type="textarea" label="Motivo da publicação" inputId="publish-reason" [ariaRequired]="true" [maxLength]="300"></app-input>
+    @if (publishError()) {
+      <p class="form-error" role="alert">{{ publishError() }}</p>
+    }
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="closePublish()"></app-button>
+      <app-button [label]="publishing() ? 'Publicando...' : 'Publicar'" severity="success" [disabled]="publishing()" [write]="true" (onClick)="confirmPublish()"></app-button>
+    </div>
+  }
+</app-modal>
+
+@if (historyOpen() && plan(); as p) {
+  <app-plan-history [planId]="p.id" [planName]="p.name" [moduleLabels]="moduleLabels()" (closed)="historyOpen.set(false)"></app-plan-history>
+}

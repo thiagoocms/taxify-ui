@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localePt from '@angular/common/locales/pt';
 import { ApplicationConfig, DEFAULT_CURRENCY_CODE, LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
 import { provideToastr } from 'ngx-toastr';
 
@@ -42,7 +42,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withViewTransitions(), withNavigationErrorHandler(reloadOnStaleChunk)),
     provideHttpClient(withInterceptors([ngrokInterceptor, authInterceptor, actionLoadingInterceptor])),
-    provideAnimations(),
+    provideAnimationsAsync(),
     provideToastr({
       timeOut: 5000,
       positionClass: 'toast-top-right',
