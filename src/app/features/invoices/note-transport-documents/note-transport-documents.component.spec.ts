@@ -69,3 +69,27 @@ describe('NoteTransportDocumentsComponent ("CT-e desta nota")', () => {
     expect(el.textContent).toContain('CT-e desta nota (1)');
   });
 });
+
+describe('NoteTransportDocumentsComponent: origem do CT-e (F-CTD-03)', () => {
+  it('mostra os selos de origem em texto, com a dica de como e quando chegou', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const controller = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NoteTransportDocumentsComponent);
+    fixture.componentRef.setInput('documentId', 'n1');
+    fixture.detectChanges();
+    controller.expectOne(url).flush([
+      {
+        ...CTE,
+        sources: [
+          { source: 'SIEG', mode: 'NSU', firstSeenAt: '2026-11-20T10:00:00-03:00' },
+          { source: 'SEFAZ_DFE', mode: 'CURSOR', firstSeenAt: '2026-11-29T09:30:00-03:00' },
+        ],
+      },
+    ]);
+    fixture.detectChanges();
+    const badges = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.source-badge')];
+    expect(badges.map((b) => b.textContent?.trim())).toEqual(['SIEG', 'SEFAZ']);
+    expect(badges[1].getAttribute('title')).toContain('29/11/2026');
+    controller.verify();
+  });
+});

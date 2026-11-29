@@ -61,3 +61,18 @@ describe('CapturePanelService: filtro "Sem certificado"', () => {
     controller.verify();
   });
 });
+
+describe('canal SEFAZ CT-e (CTD-RN-21)', () => {
+  const withCte = (cte: string) =>
+    ({ status: 'EM_DIA', channels: { SIEG: { status: 'EM_DIA' }, SEFAZ: { status: 'EM_DIA' }, ADN: { status: 'EM_DIA' }, SEFAZ_CTE: { status: cte } } }) as unknown as CapturePanelRowDTO;
+
+  it('SEFAZ CT-e não configurado também pede o certificado; certificado vencido (erro) não', () => {
+    expect(needsCertificate(withCte('NOT_CONFIGURED'))).toBeTrue();
+    expect(needsCertificate(withCte('COM_ERRO'))).toBeFalse();
+    expect(needsCertificate(withCte('FORA_DO_PLANO'))).toBeFalse();
+  });
+
+  it('backend sem o canal (SEFAZ_CTE ausente) continua valendo', () => {
+    expect(needsCertificate(row('EM_DIA', 'EM_DIA', 'EM_DIA'))).toBeFalse();
+  });
+});

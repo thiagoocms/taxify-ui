@@ -10,7 +10,8 @@ function context(permissions: Permission[], extra: Partial<MenuContext> = {}): M
     capturePanelPlatformEnabled: false,
     stockCreditEnabled: false,
     ibsCbsSimulationEnabled: false,
-    nfceCteMenu: false,
+    nfceMenu: false,
+    cteMenu: false,
     ...extra,
   };
 }
@@ -96,8 +97,15 @@ describe('menu lateral: visibilidade', () => {
     expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição)');
   });
 
+  it('P-CTD-04: CT-e e NFC-e têm flags próprias (CT-e aparece sem a do NFC-e)', () => {
+    const cteOnly = visibleMenu(context([], { isAdmin: true, cteMenu: true }));
+    expect(outline(cteOnly)[2]).toBe('Documentos fiscais: NF-e, CT-e, NFS-e, Manifestação, Captura de XML');
+    const nfceOnly = visibleMenu(context([], { isAdmin: true, nfceMenu: true }));
+    expect(outline(nfceOnly)[2]).toBe('Documentos fiscais: NF-e, NFC-e, NFS-e, Manifestação, Captura de XML');
+  });
+
   it('MENU-RN-07: NFC-e e CT-e só aparecem com a flag ligada', () => {
-    const on = visibleMenu(context([], { isAdmin: true, nfceCteMenu: true }));
+    const on = visibleMenu(context([], { isAdmin: true, nfceMenu: true, cteMenu: true }));
     expect(outline(on)[2]).toBe('Documentos fiscais: NF-e, NFC-e, CT-e, NFS-e, Manifestação, Captura de XML');
   });
 
@@ -146,7 +154,7 @@ describe('menu lateral: item ativo', () => {
   });
 
   it('MENU-RN-11: com a flag ligada, tipo=NFCE ativa só NFC-e e o detalhe da nota ativa NF-e', () => {
-    const on = context([], { isAdmin: true, nfceCteMenu: true });
+    const on = context([], { isAdmin: true, nfceMenu: true, cteMenu: true });
     const withFlag = visibleMenu(on);
     const find = (url: string) => findActive(withFlag, parseMenuLocation(url), on)?.itemId;
     expect(find('/notas-fiscais')).toBe('nfe');

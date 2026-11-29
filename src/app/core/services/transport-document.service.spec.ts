@@ -38,11 +38,13 @@ describe('TransportDocumentService', () => {
         page: 2,
         size: 20,
         sort: 'serviceTotal,desc',
+        source: 'SEFAZ_DFE',
       })
       .subscribe();
     const req = controller.expectOne((r) => r.url === base);
     expect(req.request.params.getAll('roles')).toEqual(['TAKER', 'ISSUER']);
     expect(req.request.params.get('status')).toBe('CANCELED');
+    expect(req.request.params.get('source')).toBe('SEFAZ_DFE');
     expect(req.request.params.get('nfeAccessKey')).toBe('1'.repeat(44));
     expect(req.request.params.get('search')).toBe('alfa');
     expect(req.request.params.get('sort')).toBe('serviceTotal,desc');

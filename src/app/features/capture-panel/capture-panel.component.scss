@@ -225,5 +225,9 @@
   .card-sub {
     font-size: 11px;
     color: #6c757d;
+
+    .nw {
+      white-space: nowrap;
+    }
   }
 }

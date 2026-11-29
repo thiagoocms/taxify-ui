@@ -2,13 +2,17 @@ import { apiErrorCode, apiErrorMessage, httpStatusOf } from '../../core/models/a
 import { FiscalDocumentStatus } from '../../core/models/fiscal-xml.model';
 import {
   CTE_ROLE_LABELS,
+  CTE_SOURCE_LABELS,
+  CTE_SOURCE_MODE_LABELS,
   CTE_STATUS_LABELS,
   CteRole,
   TRANSPORT_ERROR_FALLBACKS,
   TransportDocumentSummaryDTO,
   TransportParticipantDTO,
+  TransportSourceDTO,
 } from '../../core/models/transport-document.model';
 import { formatDocument } from '../../shared/utils/document-mask';
+import { formatLocalDate } from '../../shared/utils/format';
 
 /** Regras de exibição do CT-e (funções puras). Nada de regra fiscal: só texto e ordem do que o backend mandou. */
 
@@ -53,6 +57,29 @@ export function participantLine(participant: TransportParticipantDTO | null | un
 /** Descrição pronta do backend; sem ela, o próprio código; sem nenhum dos dois, traço. Nada é montado no front. */
 export function describedCode(label: string | null | undefined, code: string | null | undefined): string {
   return label?.trim() || code?.trim() || '—';
+}
+
+export interface SourceBadgeView {
+  label: string;
+  /** Dica do selo: "SEFAZ · pela distribuição da SEFAZ · primeira vez em 29/11/2026". */
+  title: string;
+}
+
+/** Selos de origem do CT-e, na ordem do backend, sem repetir a origem. Sem origens, lista vazia (nada é inventado). */
+export function sourceBadges(sources: readonly TransportSourceDTO[] | null | undefined): SourceBadgeView[] {
+  const seen = new Set<string>();
+  const badges: SourceBadgeView[] = [];
+  for (const item of sources ?? []) {
+    if (!item?.source || seen.has(item.source)) continue;
+    seen.add(item.source);
+    const label = (CTE_SOURCE_LABELS as Record<string, string>)[item.source] ?? item.source;
+    const parts = [label];
+    const mode = item.mode ? CTE_SOURCE_MODE_LABELS[item.mode] : null;
+    if (mode) parts.push(mode);
+    if (item.firstSeenAt) parts.push(`primeira vez em ${formatLocalDate(item.firstSeenAt)}`);
+    badges.push({ label, title: parts.join(' · ') });
+  }
+  return badges;
 }
 
 /** Aviso de "dados resumidos" (CT-e copiado sem a leitura completa do XML). */

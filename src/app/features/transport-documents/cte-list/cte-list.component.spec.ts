@@ -238,3 +238,59 @@ describe('CteListComponent (F-NSU-05)', () => {
     });
   });
 });
+
+describe('CteListComponent: origem (F-CTD-03)', () => {
+  let controller: HttpTestingController;
+  let navigate: jasmine.Spy;
+
+  function create(params: Record<string, string>): ComponentFixture<CteListComponent> {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [CteListComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
+        { provide: AuthService, useValue: { can: () => true, isAdmin: true, isAuthenticated: () => true, userId: () => 'u1', tenantId: () => 't1', sessionReset$: EMPTY } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(params) }, queryParamMap: new BehaviorSubject(convertToParamMap(params)) } },
+      ],
+    });
+    TestBed.inject(FaIconLibrary).addIconPacks(fas);
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    controller = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(CteListComponent);
+    fixture.detectChanges();
+    controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'Comércio Teste Ltda' }));
+    return fixture;
+  }
+
+  afterEach(() => {
+    controller.match(() => true);
+    sessionStorage.clear();
+  });
+
+  it('escolher "SEFAZ" no seletor Origem manda origem=SEFAZ_DFE para a URL, na página 0', () => {
+    const fixture = create({ empresa: 'c1' });
+    controller.match((r) => r.url === base).forEach((r) => r.flush(page([ROW])));
+    fixture.detectChanges();
+    const select = (fixture.nativeElement as HTMLElement).querySelector('select[aria-label="Origem"], select#cte-source, .status-field + .status-field select') as HTMLSelectElement;
+    expect(select).not.toBeNull();
+    expect([...select.options].map((o) => o.textContent?.trim())).toEqual(['Toda origem', 'SIEG', 'SEFAZ', 'Upload']);
+    select.value = 'SEFAZ_DFE';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const [, extras] = navigate.calls.mostRecent().args;
+    expect(extras.queryParams.origem).toBe('SEFAZ_DFE');
+    expect(extras.queryParams.page).toBeNull();
+  });
+
+  it('origem da URL vai na consulta como source e a linha mostra os selos', () => {
+    const fixture = create({ empresa: 'c1', origem: 'SEFAZ_DFE' });
+    const [req] = controller.match((r) => r.url === base);
+    expect(req.request.params.get('source')).toBe('SEFAZ_DFE');
+    req.flush(page([{ ...ROW, sources: [{ source: 'SIEG', mode: 'NSU', firstSeenAt: null }, { source: 'SEFAZ_DFE', mode: 'CURSOR', firstSeenAt: null }] }]));
+    fixture.detectChanges();
+    const badges = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.source-badge')].map((b) => b.textContent?.trim());
+    expect(badges).toEqual(['SIEG', 'SEFAZ']);
+  });
+});

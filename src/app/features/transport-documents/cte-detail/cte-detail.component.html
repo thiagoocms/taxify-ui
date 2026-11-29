@@ -34,6 +34,7 @@
           @for (role of orderedRoles(c.roles, c.primaryRole); track role) {
             <span class="role-badge" [class.primary]="role === c.primaryRole">{{ roleLabel(role) }}{{ role === c.primaryRole ? ' (principal)' : '' }}</span>
           }
+          <app-cte-source-badges [sources]="c.sources"></app-cte-source-badges>
         </div>
         <div class="parties">
           <div class="party">

@@ -115,7 +115,9 @@
   gap: 6px;
 }
 
-.role-badges {
+.role-badges,
+.source-badges {
+  display: flex;
   margin-top: 4px;
 }
 

@@ -65,3 +65,11 @@ describe('capture-url (filtros na URL, CP-RN-13)', () => {
     expect(filterFromParams(convertToParamMap({ situacao: 'not_configured' }), 'firm').situacao).toEqual(['NOT_CONFIGURED']);
   });
 });
+
+describe('capture-url: canal SEFAZ_CTE (F-CTD-01)', () => {
+  it('canal=SEFAZ_CTE vem da URL (também em minúsculas) e volta para ela', () => {
+    const filter = filterFromParams(convertToParamMap({ canal: 'sefaz_cte' }), 'firm');
+    expect(filter.canal).toBe('SEFAZ_CTE');
+    expect(paramsFromFilter(filter)['canal']).toBe('SEFAZ_CTE');
+  });
+});

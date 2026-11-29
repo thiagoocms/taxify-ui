@@ -26,6 +26,7 @@ import { debounceTime, distinctUntilChanged, map, Subscription } from 'rxjs';
 import { httpStatusOf } from '../../core/models/api-error.model';
 import {
   CAPTURE_CHANNEL_LABELS,
+  CAPTURE_CHANNEL_SHORT,
   CAPTURE_DOC_TYPE_LABELS,
   CAPTURE_SORT_LABELS,
   CAPTURE_STATUS_HINTS,
@@ -117,7 +118,8 @@ export class CapturePanelComponent implements OnInit {
   readonly statusHints: Record<string, string> = CAPTURE_STATUS_HINTS;
   readonly statusTones: Record<string, string> = CAPTURE_STATUS_TONES;
   readonly statusIcons: Record<string, string> = CAPTURE_STATUS_ICONS;
-  readonly channelKeys: CaptureChannel[] = ['SIEG', 'SEFAZ', 'ADN'];
+  readonly channelKeys: CaptureChannel[] = ['SIEG', 'SEFAZ', 'ADN', 'SEFAZ_CTE'];
+  readonly channelShort = CAPTURE_CHANNEL_SHORT;
   readonly theoreticalNote = THEORETICAL_LAP_NOTE;
   readonly emptyIcon = faSatelliteDish;
   readonly errorIcon = faTriangleExclamation;
@@ -195,6 +197,7 @@ export class CapturePanelComponent implements OnInit {
       companies: missing?.companies ?? 0,
       sefaz: missing?.sefaz ?? 0,
       adn: missing?.adn ?? 0,
+      sefazCte: missing?.sefazCte ?? 0,
       active: this.filter().semCertificado,
     };
   });

@@ -53,7 +53,7 @@
           class="summary-card cert-card"
           [class.active]="certificateCard().active"
           [attr.aria-pressed]="certificateCard().active"
-          title="Empresas sem certificado A1 (da empresa ou da matriz): SEFAZ e ADN ainda não configurados. Não é erro."
+          title="Empresas sem certificado A1 (da empresa ou da matriz): SEFAZ, ADN e SEFAZ CT-e ainda não configurados. Não é erro."
           (click)="toggleCertificateFilter()"
         >
           <span class="card-value">{{ certificateCard().companies }}</span>
@@ -61,7 +61,7 @@
             <fa-icon [icon]="['fas', 'circle-minus']" aria-hidden="true"></fa-icon>
             Sem certificado
           </span>
-          <span class="card-sub">SEFAZ {{ certificateCard().sefaz }} · ADN {{ certificateCard().adn }}</span>
+          <span class="card-sub"><span class="nw">SEFAZ {{ certificateCard().sefaz }}</span> · <span class="nw">ADN {{ certificateCard().adn }}</span> · <span class="nw">CT-e {{ certificateCard().sefazCte }}</span></span>
         </button>
       </div>
     }
@@ -194,7 +194,7 @@
         }
       </dl>
       <p class="cell-sub mb-0">
-        A situação geral é a pior entre os canais com direito (SIEG, SEFAZ e ADN). NF-e: notas vindas do SIEG / total
+        A situação geral é a pior entre os canais com direito (SIEG, SEFAZ, ADN e SEFAZ CT-e). NF-e: notas vindas do SIEG / total
         informado pelo SIEG (é o que define o que falta); o detalhe mostra também as notas no Taxify de qualquer origem
         (SIEG, SEFAZ ou upload). A posição na fila 1 é a próxima a ser atendida.
       </p>
@@ -240,7 +240,7 @@
     @for (channel of channelKeys; track channel) {
       @if (channelStatus(row, channel); as status) {
         <li>
-          <span class="channel-key">{{ channel }}</span>
+          <span class="channel-key">{{ channelShort[channel] }}</span>
           <span [class]="'mini-status ' + statusTones[status]">{{ statusLabels[status] }}</span>
         </li>
       }

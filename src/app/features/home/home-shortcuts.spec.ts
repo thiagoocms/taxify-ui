@@ -11,7 +11,8 @@ function context(permissions: Permission[], extra: Partial<MenuContext> = {}): M
     capturePanelPlatformEnabled: false,
     stockCreditEnabled: false,
     ibsCbsSimulationEnabled: false,
-    nfceCteMenu: false,
+    nfceMenu: false,
+    cteMenu: false,
     ...extra,
   };
 }
@@ -39,7 +40,7 @@ describe('Início: atalhos do menu', () => {
         capturePanelPlatformEnabled: true,
         stockCreditEnabled: true,
         ibsCbsSimulationEnabled: true,
-        nfceCteMenu: true,
+        nfceMenu: true, cteMenu: true,
       }),
     );
     expect(all).toContain('Documentos fiscais: NF-e, NFC-e, CT-e, NFS-e, Manifestação, Captura de XML');
@@ -53,7 +54,7 @@ describe('Início: atalhos do menu', () => {
   });
 
   it('NFC-e leva o filtro de tipo e todo item do menu tem descrição', () => {
-    const sections = buildHomeSections(visibleMenu(context([], { isAdmin: true, nfceCteMenu: true }), MENU));
+    const sections = buildHomeSections(visibleMenu(context([], { isAdmin: true, nfceMenu: true, cteMenu: true }), MENU));
     const nfce = sections.flatMap((s) => s.shortcuts).find((s) => s.id === 'nfce');
     expect(nfce?.queryParams).toEqual({ tipo: 'NFCE' });
     for (const entry of MENU) {

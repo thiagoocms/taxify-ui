@@ -7,6 +7,7 @@ import { CompanyService } from '../../../core/services/company.service';
 import { Button } from '../../../shared/components/button/button';
 import { InputComponent } from '../../../shared/components/input/input';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { CteSefazStatusComponent } from './cte-sefaz-status.component';
 
 /**
  * Certificado A1 da empresa e captura de XML direto da SEFAZ (NFeDistribuicaoDFe). O .pfx
@@ -16,13 +17,13 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
 @Component({
   selector: 'app-company-certificate',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, Button, InputComponent],
+  imports: [LoaderComponent, CommonModule, FormsModule, Button, InputComponent, CteSefazStatusComponent],
   template: `
     <section class="mt-4">
-      <h6 class="section-title">Certificado A1 e captura pela SEFAZ</h6>
+      <h6 class="section-title">Certificado A1 e captura pela SEFAZ (NF-e e CT-e)</h6>
       <p class="section-hint">
-        Com o certificado (e-CNPJ) da empresa e a "Integração SEFAZ" no plano, as notas são buscadas direto na SEFAZ
-        de hora em hora — junto com o SIEG se o plano tiver os dois.
+        Com o certificado (e-CNPJ) da empresa e a "Integração SEFAZ" no plano, as NF-e e os CT-e são buscados direto na SEFAZ,
+        junto com o SIEG se o plano tiver os dois. A SEFAZ limita a frequência das consultas.
         Uma filial usa o certificado da matriz (mesma raiz de CNPJ).
       </p>
 
@@ -72,6 +73,10 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
               <div class="muted">Próxima consulta liberada pela SEFAZ às {{ sefaz.nextQueryAt | date: 'HH:mm' }}.</div>
             }
           </div>
+        }
+
+        @if (s.cte; as cte) {
+          <app-cte-sefaz-status [cte]="cte"></app-cte-sefaz-status>
         }
 
         @if (adn(); as a) {

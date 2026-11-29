@@ -13,6 +13,7 @@ import { Page, PageButton } from '../../../shared/components/page/page';
 import { downloadBlob } from '../../../shared/utils/download-blob';
 import { formatCurrency, formatLocalDateTime, formatPercent } from '../../../shared/utils/format';
 import { formatAccessKey, formatDocument } from '../../invoices/invoice-format';
+import { CteSourceBadgesComponent } from '../cte-source-badges/cte-source-badges.component';
 import {
   describedCode,
   orderedRoles,
@@ -37,7 +38,7 @@ interface ParticipantBlock {
 @Component({
   selector: 'app-cte-detail',
   standalone: true,
-  imports: [RouterLink, FaIconComponent, Button, LoaderComponent, Page],
+  imports: [RouterLink, FaIconComponent, Button, LoaderComponent, Page, CteSourceBadgesComponent],
   templateUrl: './cte-detail.component.html',
   styleUrl: './cte-detail.component.scss',
 })

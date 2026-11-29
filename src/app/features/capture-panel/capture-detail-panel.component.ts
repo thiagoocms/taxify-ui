@@ -67,7 +67,7 @@ export class CaptureDetailPanelComponent {
   readonly statusIcons: Record<string, string> = CAPTURE_STATUS_ICONS;
   readonly channelLabels = CAPTURE_CHANNEL_LABELS;
   readonly directLabels = CAPTURE_DIRECT_LAST_STATUS_LABELS;
-  readonly channels: CaptureChannel[] = ['SIEG', 'SEFAZ', 'ADN'];
+  readonly channels: CaptureChannel[] = ['SIEG', 'SEFAZ', 'ADN', 'SEFAZ_CTE'];
   readonly formatDate = formatLocalDate;
   readonly formatDateTime = formatLocalDateTime;
   readonly orNever = dateTimeOrNever;
@@ -125,7 +125,7 @@ export class CaptureDetailPanelComponent {
     return request ? priorityRequestText(request, this.scope()) : null;
   });
 
-  readonly lastDocuments = computed<{ nfe: DocLine[]; nfse: DocLine[] } | null>(() => {
+  readonly lastDocuments = computed<{ nfe: DocLine[]; nfse: DocLine[]; cte: DocLine[] } | null>(() => {
     const docs = this.detail()?.lastDocuments;
     if (!docs) return null;
     return {
@@ -139,6 +139,13 @@ export class CaptureDetailPanelComponent {
         { label: 'NFS-e pelo ADN', at: docs.nfse.ADN },
         { label: 'NFS-e por upload', at: docs.nfse.UPLOAD },
       ],
+      cte: docs.cte
+        ? [
+            { label: 'CT-e pelo SIEG', at: docs.cte.SIEG },
+            { label: 'CT-e pela SEFAZ', at: docs.cte.SEFAZ_DFE },
+            { label: 'CT-e por upload', at: docs.cte.UPLOAD },
+          ]
+        : [],
     };
   });
 

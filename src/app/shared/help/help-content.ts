@@ -105,15 +105,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: 'CT-e (conhecimento de transporte)',
     group: 'Notas e documentos',
     route: '/ct-e',
-    summary: 'Os CT-e em que a empresa participa, com valores, rota, ICMS, participantes e as NF-e transportadas.',
+    summary: 'Os CT-e em que a empresa participa, com origem (SIEG, SEFAZ ou upload), valores, rota, ICMS, participantes e as NF-e transportadas.',
     sections: [
       {
         title: 'Lista',
         items: [
           'Escolha a empresa e o período (até 366 dias). Atalhos: este mês, mês anterior, últimos 90 dias ou personalizado.',
           'A empresa entra na lista quando participa do CT-e em algum papel: emitente, remetente, expedidor, recebedor, destinatário ou tomador. O filtro "Papel" aceita mais de um.',
-          'Outros filtros: situação (autorizado ou cancelado), chave de uma NF-e transportada e busca por número, nome ou documento de participante. A ordem pode ser por emissão, valor do frete ou número.',
+          'Outros filtros: situação (autorizado ou cancelado), origem (SIEG, SEFAZ ou upload), chave de uma NF-e transportada e busca por número, nome ou documento de participante. A ordem pode ser por emissão, valor do frete ou número.',
           'Cada linha mostra o CT-e, a emissão, a transportadora e o tomador, a rota e o valor do frete. "Importar XML" envia um CT-e por upload.',
+        ],
+      },
+      {
+        title: 'Origem do CT-e',
+        items: [
+          'Cada CT-e mostra de onde veio: SIEG, SEFAZ (captura direta com o certificado da empresa) e/ou Upload. O mesmo CT-e pode ter mais de uma origem e aparece uma vez só; passe o mouse no selo para ver como e quando chegou.',
+          'O CT-e que a SEFAZ entrega só aparece se a empresa participa dele (emitente, remetente, expedidor, recebedor, destinatário ou tomador). Outros modelos de transporte não são gravados.',
+          'O CT-e não entra em apuração, auditoria, totais de notas nem relatórios.',
         ],
       },
       {
@@ -143,10 +151,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           'Em dia: verificada no prazo, sem nota faltando e sem falha.',
           'Pendente: verificada, mas o SIEG informa mais notas do que as que estão no Taxify.',
-          'Atrasada: sem verificação completa no prazo (SIEG 24 h; SEFAZ e ADN 3 h), ou eventos e NFS-e sem varredura.',
+          'Atrasada: sem verificação completa no prazo (SIEG 24 h; SEFAZ, SEFAZ CT-e e ADN 3 h), ou eventos e NFS-e sem varredura.',
           'Com erro: a última tentativa de alguma etapa falhou; o motivo aparece na linha. Só falha real entra aqui.',
           'Nunca tentada: tem direito à captura, mas a fila ainda não chegou na empresa.',
-          'Não configurado: falta o certificado A1 da empresa ou da matriz para a SEFAZ e o ADN. Não é erro e não conta como atenção; uma empresa com o SIEG em dia continua "Em dia".',
+          'Não configurado: falta o certificado A1 da empresa ou da matriz para a SEFAZ, a SEFAZ CT-e e o ADN. Não é erro e não conta como atenção; uma empresa com o SIEG em dia continua "Em dia".',
           'Fora do plano: o plano vigente não tem a captura do canal. Bloqueada: escritório em somente leitura, com as capturas paradas.',
           'Toda situação aparece com cor e texto.',
         ],
@@ -154,7 +162,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'Sem certificado',
         items: [
-          'O cartão "Sem certificado" conta as empresas sem certificado A1 (com a contagem da SEFAZ e do ADN) e filtra a lista. Ele se alterna com o filtro por situação.',
+          'O cartão "Sem certificado" conta as empresas sem certificado A1 (com a contagem da SEFAZ, do ADN e do CT-e) e filtra a lista. Ele se alterna com o filtro por situação.',
           'O administrador do escritório vê "Enviar certificado", que abre o cadastro da empresa. Quem tem só o perfil Fiscal vê o aviso para pedir ao administrador.',
           'Uma filial usa o certificado da matriz (mesma raiz de CNPJ). Um certificado vencido é erro, não "Não configurado".',
         ],
@@ -162,7 +170,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'Canais e fila SIEG',
         items: [
-          'SIEG: NF-e e NFS-e; SEFAZ: Distribuição DF-e das entradas; ADN: NFS-e pelo Ambiente Nacional. A situação da empresa é a pior entre os canais configurados.',
+          'SIEG: NF-e e NFS-e; SEFAZ: Distribuição DF-e das entradas; SEFAZ CT-e: CT-e em que a empresa participa, pela distribuição da SEFAZ (quando a captura de CT-e está ligada no ambiente; desligada, aparece como "Fora do plano"); ADN: NFS-e pelo Ambiente Nacional. A situação da empresa é a pior entre os canais configurados.',
           'O detalhe da empresa mostra as etapas, a última e a próxima tentativa da fila SIEG, as notas recebidas e emitidas do mês (vindas do SIEG × informadas pelo SIEG) e a última falha.',
           'A faixa da fila diz se ela está rodando, parada ou desligada neste ambiente. A volta teórica é uma estimativa; a volta observada só aparece depois que todas as empresas foram tentadas.',
         ],
@@ -189,7 +197,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           'No detalhe da empresa, "Sincronizar agora" pede a captura do SIEG para ela. Com o NSU ligado, o sistema roda um ciclo do NSU na hora e avisa quantas notas chegaram; se ainda faltar nota no mês, o pedido entra na fila por período e o aviso mostra o motivo e a posição estimada.',
           'Só administrador e quem tem a permissão de sincronizar notas veem o botão. Com o escritório em somente leitura ele fica desabilitado, com o motivo. O sistema pode recusar pedidos repetidos em seguida; o aviso diz o motivo.',
-          'A SEFAZ tem o "Capturar agora" no cadastro da empresa, na seção do certificado.',
+          'A SEFAZ tem o "Capturar agora" no cadastro da empresa, na seção do certificado; ele consulta também os CT-e. O filtro "Canal" aceita SEFAZ CT-e e o detalhe mostra a última consulta e o CT-e mais recente por origem.',
         ],
       },
       {
@@ -691,7 +699,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         title: 'Captura pela SEFAZ',
         items: [
-          'Roda de hora em hora para as empresas com certificado e "Integração SEFAZ" no plano, de qualquer estado. "Capturar agora" roda na hora, respeitando a pausa de 1h que a SEFAZ exige.',
+          'Roda de hora em hora para as empresas com certificado e "Integração SEFAZ" no plano, de qualquer estado. "Capturar agora" roda na hora, respeitando a espera que a SEFAZ exige entre consultas.',
+          'CT-e pela SEFAZ: com o mesmo certificado, a captura também busca os CT-e em que a empresa participa. O bloco "CT-e pela SEFAZ" mostra a última consulta, a situação, os CT-e e eventos novos e quando a próxima consulta é liberada; um aviso aparece se a SEFAZ pedir para aguardar.',
           'O painel "Entradas que a SEFAZ entregou só como resumo" mostra as notas ainda sem XML e a situação da Ciência de cada uma; "Reenviar ciência" recoloca na fila uma ciência recusada.',
           'Captura de NFS-e pelo Ambiente Nacional: com "Integração NFS-e Nacional" no plano, roda de hora em hora com o mesmo certificado; o status e o botão "Capturar NFS-e agora" ficam na mesma seção.',
         ],

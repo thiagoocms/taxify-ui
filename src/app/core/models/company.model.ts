@@ -121,6 +121,23 @@ export interface SefazDistStatusDTO {
   maxNsu?: string | null;
 }
 
+/** CT-e pela SEFAZ (CTD-RN-18): horas em Recife (-03:00); mensagens vêm do i18n do backend, nunca texto da SEFAZ. */
+export interface CteSefazStatusDTO {
+  /** Captura de CT-e ligada neste ambiente (`TAXIFY_SEFAZ_CTE_ENABLED`). */
+  enabled: boolean;
+  lastRunAt?: string | null;
+  lastStatus?: 'OK' | 'SEM_MOVIMENTO' | 'ERRO' | null;
+  lastNewDocuments?: number | null;
+  lastEvents?: number | null;
+  nextQueryAt?: string | null;
+  failureCode?: string | null;
+  failureMessage?: string | null;
+  warningCode?: string | null;
+  warningMessage?: string | null;
+  /** A SEFAZ moveu o NSU na última rodada (aviso `SEFAZ_CONSUMO_INDEVIDO`). */
+  nsuJumped?: boolean;
+}
+
 /** Certificado A1 usado na captura da SEFAZ: o da empresa ou, numa filial, o da mesma raiz de CNPJ. */
 export interface CompanyCertificateDTO {
   present: boolean;
@@ -136,4 +153,6 @@ export interface CompanyCertificateDTO {
   /** O plano de hoje tem "Importação de XML fiscal" + "Integração SEFAZ". */
   sefazInPlan: boolean;
   sefaz?: SefazDistStatusDTO | null;
+  /** CT-e pela SEFAZ; ausente em backend sem o canal. */
+  cte?: CteSefazStatusDTO | null;
 }

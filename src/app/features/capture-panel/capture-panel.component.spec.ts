@@ -388,6 +388,46 @@ describe('CapturePanelComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Escritório Fictício');
   });
 
+  it('F-CTD-01: a linha mostra o canal "SEFAZ CT-e" com a situação em texto e o card traz a contagem de CT-e', () => {
+    setup('firm', true);
+    const row: CapturePanelRowDTO = {
+      ...ROW,
+      channels: { ...ROW.channels, SEFAZ_CTE: { status: 'FORA_DO_PLANO', reason: 'Captura de CT-e pela SEFAZ desligada' } },
+    };
+    controller.expectOne((r) => r.url === firmBase).flush({
+      ...response([row]),
+      summary: { byStatus: { ATRASADA: 1 }, missingCertificate: { companies: 2, sefaz: 2, adn: 1, sefazCte: 2 }, lastAttemptAt: null },
+    });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const channel = [...el.querySelectorAll('.channels-col li')].find((li) => li.textContent?.includes('SEFAZ CT-e'));
+    expect(channel?.textContent).toContain('Fora do plano');
+    expect(el.textContent).toContain('SEFAZ 2 · ADN 1 · CT-e 2');
+  });
+
+  it('F-CTD-01: o detalhe mostra o motivo do canal CT-e, a última consulta e o último CT-e por origem', () => {
+    setup('firm', true);
+    controller.expectOne((r) => r.url === firmBase).flush(response());
+    component.open(ROW);
+    controller.expectOne(`${firmBase}/companies/z`).flush({
+      ...ROW,
+      stages: [{ stage: 'SEFAZ_CTE_DIST', lastOutcome: 'SUCCESS', lastOutcomeAt: '2026-11-29T09:00:00-03:00', lastSuccessAt: '2026-11-29T09:00:00-03:00', lastFailureAt: null, failureCode: null, providerStatus: null, failureMessage: null, warningCode: null, warningCount: null, warningMessage: null, consecutiveFailures: 0 }],
+      lastDocuments: {
+        nfe: { SIEG: null, SEFAZ_DIST: null, UPLOAD: null },
+        nfse: { SIEG: null, ADN: null, UPLOAD: null },
+        cte: { SIEG: null, SEFAZ_DFE: '2026-11-28T10:00:00-03:00', UPLOAD: null },
+      },
+      recoveringMonths: [],
+      channels: { ...ROW.channels, SEFAZ_CTE: { status: 'COM_ERRO', reason: 'Falha na consulta de CT-e', lastRunAt: '2026-11-29T09:00:00-03:00', lastStatus: 'ERRO', nextQueryAt: '2026-11-29T10:05:00-03:00' } },
+    });
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Falha na consulta de CT-e');
+    expect(text).toContain('SEFAZ CT-e: última consulta');
+    expect(text).toContain('CT-e pela SEFAZ');
+    expect(text).toContain('SEFAZ (distribuição de CT-e)');
+  });
+
   describe('Não configurado e Sem certificado', () => {
     const NC_ROW: CapturePanelRowDTO = {
       ...ROW,

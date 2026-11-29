@@ -34,6 +34,7 @@ export class TransportDocumentService {
     if (key) params = params.set('nfeAccessKey', key);
     const search = filter.search?.trim();
     if (search) params = params.set('search', search);
+    if (filter.source) params = params.set('source', filter.source);
     if (filter.sort) params = params.set('sort', filter.sort);
     return this.http.get<Page<TransportDocumentSummaryDTO>>(this.baseUrl, { params });
   }

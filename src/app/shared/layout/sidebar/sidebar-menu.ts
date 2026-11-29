@@ -44,7 +44,10 @@ export interface MenuContext {
   capturePanelPlatformEnabled: boolean;
   stockCreditEnabled: boolean;
   ibsCbsSimulationEnabled: boolean;
-  nfceCteMenu: boolean;
+  /** Item NFC-e do menu (flag de build). */
+  nfceMenu: boolean;
+  /** Item CT-e do menu (flag de build própria desde a captura pela SEFAZ, P-CTD-04). */
+  cteMenu: boolean;
 }
 
 /** Endereço atual, já separado: `path` sem query e sem barra final; `query` com o valor de cada parâmetro. */
@@ -126,18 +129,18 @@ export const MENU: readonly MenuEntry[] = [
         faFileInvoice,
         '/notas-fiscais',
         invoicesView,
-        (location, ctx) => pathIsOrUnder(location.path, '/notas-fiscais') && !(ctx.nfceCteMenu && isNfceList(location)),
+        (location, ctx) => pathIsOrUnder(location.path, '/notas-fiscais') && !(ctx.nfceMenu && isNfceList(location)),
       ),
       item(
         'nfce',
         'NFC-e',
         faReceipt,
         '/notas-fiscais',
-        (ctx) => ctx.can('INVOICES_VIEW') && ctx.nfceCteMenu,
+        (ctx) => ctx.can('INVOICES_VIEW') && ctx.nfceMenu,
         isNfceList,
         { tipo: 'NFCE' },
       ),
-      item('cte', 'CT-e', faTruckFast, '/ct-e', (ctx) => ctx.can('INVOICES_VIEW') && ctx.nfceCteMenu),
+      item('cte', 'CT-e', faTruckFast, '/ct-e', (ctx) => ctx.can('INVOICES_VIEW') && ctx.cteMenu),
       item('nfse', 'NFS-e', faFileContract, '/notas-servico', invoicesView),
       item('manifestation', 'Manifestação', faFileSignature, '/manifestacao', invoicesView),
       item('capture', 'Captura de XML', faSatelliteDish, '/captura', (ctx) => ctx.can('INVOICES_SYNC')),

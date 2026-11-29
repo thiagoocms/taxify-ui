@@ -20,6 +20,9 @@
       <div class="status-field">
         <app-input type="select" label="Situação" [options]="statusOptions" [formControl]="statusControl"></app-input>
       </div>
+      <div class="status-field">
+        <app-input type="select" label="Origem" [options]="sourceOptions" [formControl]="sourceControl"></app-input>
+      </div>
       <div class="search-field">
         <app-input [formControl]="searchControl" label="Número, nome ou documento de participante"></app-input>
       </div>
@@ -131,6 +134,7 @@
         <span class="own-badge" title="Copiado sem a leitura completa do XML: só os campos que existem">Dados resumidos</span>
       }
     </div>
+    <app-cte-source-badges class="source-badges" [sources]="row.sources"></app-cte-source-badges>
     <div class="role-badges">
       @for (role of orderedRoles(row.roles, row.primaryRole); track role; let first = $first) {
         <span class="role-badge" [class.primary]="role === row.primaryRole">{{ roleLabel(role) }}</span>

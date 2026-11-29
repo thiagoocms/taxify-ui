@@ -1,10 +1,10 @@
 import { ParamMap, Params } from '@angular/router';
 import { FiscalDocumentStatus } from '../../core/models/fiscal-xml.model';
-import { CTE_ROLES, CTE_STATUSES, CteRole, CteSortDirection, CteSortField } from '../../core/models/transport-document.model';
+import { CTE_ROLES, CTE_SOURCES, CTE_STATUSES, CteRole, CteSortDirection, CteSortField, CteSource } from '../../core/models/transport-document.model';
 
 /**
  * Filtros da lista de CT-e na URL: `?empresa=…&periodo=last-month&papel=TAKER&papel=ISSUER&situacao=CANCELED
- * &chave=…&busca=…&ordem=serviceTotal,desc&page=2`. A URL é a fonte da verdade; valor desconhecido usa o padrão e a
+ * &origem=SEFAZ_DFE&chave=…&busca=…&ordem=serviceTotal,desc&page=2`. A URL é a fonte da verdade; valor desconhecido usa o padrão e a
  * página começa em 0 (como na API). O período é obrigatório e cabe em 366 dias (a API recusa fora disso).
  */
 
@@ -48,6 +48,7 @@ export interface CteListFilter {
   to: string;
   roles: CteRole[];
   status: FiscalDocumentStatus | null;
+  source: CteSource | null;
   nfeAccessKey: string;
   search: string;
   sort: string;
@@ -61,6 +62,7 @@ export const EMPTY_CTE_FILTER: CteListFilter = {
   to: '',
   roles: [],
   status: null,
+  source: null,
   nfeAccessKey: '',
   search: '',
   sort: DEFAULT_CTE_SORT,
@@ -148,6 +150,7 @@ export function cteFilterFromParams(params: ParamMap): CteListFilter {
     to: period === 'custom' && validDate(to) ? to : '',
     roles: CTE_ROLES.filter((role) => roles.has(role)),
     status: oneOf(params.get('situacao')?.toUpperCase() ?? null, CTE_STATUSES),
+    source: oneOf(params.get('origem')?.toUpperCase() ?? null, CTE_SOURCES),
     nfeAccessKey: (params.get('chave') ?? '').replace(/\D/g, '').slice(0, 44),
     search: (params.get('busca') ?? '').slice(0, 100),
     sort,
@@ -165,6 +168,7 @@ export function cteParamsFromFilter(filter: CteListFilter): Params {
     ate: custom && filter.to ? filter.to : null,
     papel: filter.roles.length ? filter.roles : null,
     situacao: filter.status,
+    origem: filter.source,
     chave: filter.nfeAccessKey.trim() || null,
     busca: filter.search.trim() || null,
     ordem: filter.sort !== DEFAULT_CTE_SORT ? filter.sort : null,
@@ -178,7 +182,7 @@ export function sameCteFilter(a: CteListFilter, b: CteListFilter): boolean {
 
 /** Algum filtro além de empresa, período e página (mensagem de lista vazia e "Limpar filtros"). */
 export function hasCteRefinement(filter: CteListFilter): boolean {
-  return filter.roles.length > 0 || !!filter.status || !!filter.nfeAccessKey.trim() || !!filter.search.trim();
+  return filter.roles.length > 0 || !!filter.status || !!filter.source || !!filter.nfeAccessKey.trim() || !!filter.search.trim();
 }
 
 /** Liga ou desliga um papel no filtro, na ordem fixa. */

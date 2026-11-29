@@ -107,7 +107,7 @@ export function syncButtonView(row: CapturePanelRowDTO, context: SyncContext): S
 
 /** Empresa com SEFAZ ou ADN sem certificado (a empresa pode estar "Em dia" pelo SIEG e ainda precisar do certificado). */
 export function needsCertificate(row: Pick<CapturePanelRowDTO, 'status' | 'channels'>): boolean {
-  return row.status === 'NOT_CONFIGURED' || row.channels?.SEFAZ?.status === 'NOT_CONFIGURED' || row.channels?.ADN?.status === 'NOT_CONFIGURED';
+  return row.status === 'NOT_CONFIGURED' || row.channels?.SEFAZ?.status === 'NOT_CONFIGURED' || row.channels?.ADN?.status === 'NOT_CONFIGURED' || row.channels?.SEFAZ_CTE?.status === 'NOT_CONFIGURED';
 }
 
 export const CERTIFICATE_GUIDANCE = 'Peça ao administrador do escritório para enviar o certificado A1 desta empresa (ou da matriz).';

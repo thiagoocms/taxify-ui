@@ -9,6 +9,9 @@ import { FiscalDocumentStatus, FiscalXmlDownloadResultDTO } from '../../../core/
 import {
   CTE_ROLE_LABELS,
   CTE_ROLES,
+  CTE_SOURCE_LABELS,
+  CTE_SOURCES,
+  CteSource,
   CTE_STATUS_LABELS,
   CteRole,
   TransportDocumentSummaryDTO,
@@ -30,6 +33,7 @@ import { Table, TableColumn, TableConfig } from '../../../shared/components/tabl
 import { downloadBlob } from '../../../shared/utils/download-blob';
 import { formatCurrency, formatLocalDate, formatLocalDateTime } from '../../../shared/utils/format';
 import { formatAccessKey, formatDocument } from '../../invoices/invoice-format';
+import { CteSourceBadgesComponent } from '../cte-source-badges/cte-source-badges.component';
 import { XmlImportModalComponent } from '../../invoices/xml-import-modal/xml-import-modal.component';
 import {
   CTE_PAGE_SIZE,
@@ -66,7 +70,7 @@ import {
 @Component({
   selector: 'app-cte-list',
   standalone: true,
-  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, Page, Pagination, Table, XmlImportModalComponent, ContextNoticeComponent],
+  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, Page, Pagination, Table, XmlImportModalComponent, ContextNoticeComponent, CteSourceBadgesComponent],
   templateUrl: './cte-list.component.html',
   styleUrl: './cte-list.component.scss',
 })
@@ -84,6 +88,10 @@ export class CteListComponent implements OnInit {
   readonly periodOptions = CTE_PERIOD_OPTIONS;
   readonly roles = CTE_ROLES;
   readonly roleLabels = CTE_ROLE_LABELS;
+  readonly sourceOptions: SelectOption[] = [
+    { value: '', label: 'Toda origem' },
+    ...CTE_SOURCES.map((key) => ({ value: key, label: CTE_SOURCE_LABELS[key] })),
+  ];
   readonly sortOptions: SelectOption[] = CTE_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }));
   readonly statusOptions: SelectOption[] = [
     { value: '', label: 'Toda situação' },
@@ -96,6 +104,7 @@ export class CteListComponent implements OnInit {
   readonly fromControl = new FormControl('', { nonNullable: true });
   readonly toControl = new FormControl('', { nonNullable: true });
   readonly statusControl = new FormControl('', { nonNullable: true });
+  readonly sourceControl = new FormControl('', { nonNullable: true });
   readonly sortControl = new FormControl('issueDate,desc', { nonNullable: true });
 
   readonly filter = signal<CteListFilter>(EMPTY_CTE_FILTER);
@@ -195,6 +204,9 @@ export class CteListComponent implements OnInit {
     this.statusControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((status) => this.navigate({ status: (status || null) as FiscalDocumentStatus | null }));
+    this.sourceControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((source) => this.navigate({ source: (source || null) as CteSource | null }));
     this.sortControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((sort) => this.navigate({ sort }));
   }
 
@@ -287,6 +299,7 @@ export class CteListComponent implements OnInit {
     if (this.searchControl.value !== filter.search) this.searchControl.setValue(filter.search, options);
     if (this.keyControl.value !== filter.nfeAccessKey) this.keyControl.setValue(filter.nfeAccessKey, options);
     this.statusControl.setValue(filter.status ?? '', options);
+    this.sourceControl.setValue(filter.source ?? '', options);
     this.sortControl.setValue(filter.sort, options);
     const range = periodRange(filter);
     this.fromControl.setValue(range.from, options);
@@ -346,7 +359,7 @@ export class CteListComponent implements OnInit {
   }
 
   clearRefinement(): void {
-    this.navigate({ roles: [], status: null, nfeAccessKey: '', search: '' });
+    this.navigate({ roles: [], status: null, source: null, nfeAccessKey: '', search: '' });
   }
 
   onPageIndexChange(index: number): void {
@@ -373,6 +386,7 @@ export class CteListComponent implements OnInit {
         issuedTo: range.to,
         roles: filter.roles,
         status: filter.status ?? undefined,
+        source: filter.source ?? undefined,
         nfeAccessKey: filter.nfeAccessKey,
         search: filter.search,
         page: filter.page,

@@ -96,3 +96,18 @@ describe('cte-filter (filtros do CT-e na URL e período)', () => {
     expect(hasCteRefinement({ ...EMPTY_CTE_FILTER, status: 'CANCELED' })).toBeTrue();
   });
 });
+
+describe('filtro de origem do CT-e (F-CTD-03)', () => {
+  it('lê origem da URL (sem diferenciar maiúsculas); valor desconhecido usa o padrão (sem filtro)', () => {
+    expect(cteFilterFromParams(convertToParamMap({ origem: 'sefaz_dfe' })).source).toBe('SEFAZ_DFE');
+    expect(cteFilterFromParams(convertToParamMap({ origem: 'XYZ' })).source).toBeNull();
+    expect(cteFilterFromParams(convertToParamMap({})).source).toBeNull();
+  });
+
+  it('volta para a URL só quando há origem, e conta como refinamento (Limpar filtros)', () => {
+    const filter = { ...EMPTY_CTE_FILTER, source: 'UPLOAD' as const };
+    expect(cteParamsFromFilter(filter)['origem']).toBe('UPLOAD');
+    expect(cteParamsFromFilter(EMPTY_CTE_FILTER)['origem']).toBeNull();
+    expect(hasCteRefinement(filter)).toBeTrue();
+  });
+});

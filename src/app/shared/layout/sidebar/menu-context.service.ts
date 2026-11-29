@@ -19,7 +19,8 @@ export class MenuContextService {
     capturePanelPlatformEnabled: this.firmAccess.capturePanelPlatformEnabled() === true,
     stockCreditEnabled: this.reformFeatures.stockCreditEnabled(),
     ibsCbsSimulationEnabled: this.reformFeatures.ibsCbsSimulationEnabled(),
-    nfceCteMenu: environment.features.nfceCteMenu,
+    nfceMenu: environment.features.nfceMenu,
+    cteMenu: environment.features.cteMenu,
   }));
 
   readonly menu = computed<MenuEntry[]>(() => visibleMenu(this.context(), MENU));

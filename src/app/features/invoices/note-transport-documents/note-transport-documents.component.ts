@@ -5,6 +5,7 @@ import { TransportDocumentSummaryDTO } from '../../../core/models/transport-docu
 import { TransportDocumentService } from '../../../core/services/transport-document.service';
 import { Button } from '../../../shared/components/button/button';
 import { formatCurrency, formatLocalDate } from '../../../shared/utils/format';
+import { CteSourceBadgesComponent } from '../../transport-documents/cte-source-badges/cte-source-badges.component';
 import { orderedRoles, roleLabel, routeText, statusLabel, transportErrorText } from '../../transport-documents/transport-view';
 
 /**
@@ -15,7 +16,7 @@ import { orderedRoles, roleLabel, routeText, statusLabel, transportErrorText } f
 @Component({
   selector: 'app-note-transport-documents',
   standalone: true,
-  imports: [RouterLink, Button],
+  imports: [RouterLink, Button, CteSourceBadgesComponent],
   templateUrl: './note-transport-documents.component.html',
   styleUrl: './note-transport-documents.component.scss',
 })

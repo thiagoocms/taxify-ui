@@ -18,6 +18,7 @@
             @for (role of orderedRoles(cte.roles, cte.primaryRole); track role) {
               <span class="badge-role">{{ roleLabel(role) }}</span>
             }
+            <app-cte-source-badges [sources]="cte.sources"></app-cte-source-badges>
           </div>
           <div class="cte-sub">
             {{ formatDate(cte.issueDate) }} · {{ cte.issuerName || 'Transportadora não informada' }} · {{ routeText(cte.originUf, cte.destinationUf) }} ·

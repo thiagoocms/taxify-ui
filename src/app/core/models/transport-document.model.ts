@@ -28,6 +28,32 @@ export const CTE_STATUS_LABELS: Record<FiscalDocumentStatus, string> = {
   CANCELED: 'Cancelado',
 };
 
+/** Origem de um CT-e (CTD-RN-15): SIEG, distribuição da SEFAZ ou upload. */
+export type CteSource = 'SIEG' | 'SEFAZ_DFE' | 'UPLOAD';
+
+export const CTE_SOURCES: readonly CteSource[] = ['SIEG', 'SEFAZ_DFE', 'UPLOAD'];
+
+/** Selo curto da origem. */
+export const CTE_SOURCE_LABELS: Record<CteSource, string> = {
+  SIEG: 'SIEG',
+  SEFAZ_DFE: 'SEFAZ',
+  UPLOAD: 'Upload',
+};
+
+/** Como o CT-e chegou por aquela origem (`mode`); `NONE` e valores desconhecidos não têm texto. */
+export const CTE_SOURCE_MODE_LABELS: Record<string, string> = {
+  PERIOD: 'por período',
+  NSU: 'por NSU',
+  CURSOR: 'pela distribuição da SEFAZ',
+};
+
+export interface TransportSourceDTO {
+  source: CteSource | string;
+  mode: string | null;
+  /** ISO com -03:00. */
+  firstSeenAt: string | null;
+}
+
 /** Ordenações aceitas (`sort`); o padrão da API é `issueDate,desc`. */
 export type CteSortField = 'issueDate' | 'serviceTotal' | 'number';
 export type CteSortDirection = 'asc' | 'desc';
@@ -43,6 +69,8 @@ export interface TransportDocumentFilter {
   nfeAccessKey?: string;
   /** Número, nome ou dígitos do documento de um participante. */
   search?: string;
+  /** Só os CT-e que chegaram por esta origem. */
+  source?: CteSource;
   page: number;
   size: number;
   sort?: string;
@@ -73,6 +101,8 @@ export interface TransportDocumentSummaryDTO {
   linkedNfeCount: number;
   /** false = CT-e copiado sem leitura completa: só os campos que existem. */
   parsed: boolean;
+  /** Origens do CT-e, a primeira vista primeiro (CTD-RN-15); ausente em backend sem o recurso. */
+  sources?: TransportSourceDTO[] | null;
 }
 
 export interface TransportParticipantDTO {

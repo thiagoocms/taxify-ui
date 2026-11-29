@@ -21,7 +21,7 @@ export type CaptureStatus =
   | 'FORA_DO_PLANO'
   | 'BLOQUEADA';
 
-export type CaptureChannel = 'SIEG' | 'SEFAZ' | 'ADN';
+export type CaptureChannel = 'SIEG' | 'SEFAZ' | 'ADN' | 'SEFAZ_CTE';
 
 /** Filtro por tipo de documento (CP-RN-13). */
 export type CaptureDocType = 'NFE_RECEBIDAS' | 'NFE_EMITIDAS' | 'EVENTOS' | 'NFSE';
@@ -41,6 +41,7 @@ export type CaptureStage =
   | 'SIEG_NFSE'
   | 'SIEG_RECOVERY'
   | 'SEFAZ_DIST'
+  | 'SEFAZ_CTE_DIST'
   | 'NFSE_ADN';
 
 export type CapturePriorityStatus = 'PENDING' | 'RESERVED' | 'SERVED' | 'CANCELED' | 'EXPIRED';
@@ -52,6 +53,8 @@ export interface CaptureMissingCertificateDTO {
   companies: number;
   sefaz: number;
   adn: number;
+  /** CT-e pela SEFAZ (aditivo): ausente em backend sem o canal. */
+  sefazCte?: number;
 }
 
 export interface CapturePanelSummaryDTO {
@@ -217,6 +220,8 @@ export interface CaptureChannelsDTO {
   SIEG: CaptureSiegChannelDTO;
   SEFAZ: CaptureSefazChannelDTO;
   ADN: CaptureAdnChannelDTO;
+  /** CT-e pela SEFAZ (CTD-RN-21); ausente em backend sem o canal. */
+  SEFAZ_CTE?: CaptureSefazChannelDTO;
 }
 
 /** Última falha da empresa (a etapa mais recente com falha). A mensagem vem do i18n do backend (CP-RN-11). */
@@ -288,6 +293,8 @@ export interface CaptureStageStatusDTO {
 export interface CaptureLastDocumentsDTO {
   nfe: { SIEG: string | null; SEFAZ_DIST: string | null; UPLOAD: string | null };
   nfse: { SIEG: string | null; ADN: string | null; UPLOAD: string | null };
+  /** Última criação de CT-e por origem; ausente em backend sem o canal. */
+  cte?: { SIEG: string | null; SEFAZ_DFE: string | null; UPLOAD: string | null } | null;
 }
 
 /** Detalhe da empresa (CP-RN-09): a linha mais as etapas, a última nota por origem e a recuperação. */
@@ -486,6 +493,15 @@ export const CAPTURE_CHANNEL_LABELS: Record<CaptureChannel, string> = {
   SIEG: 'SIEG',
   SEFAZ: 'SEFAZ',
   ADN: 'ADN (NFS-e Nacional)',
+  SEFAZ_CTE: 'SEFAZ CT-e',
+};
+
+/** Rótulo curto da coluna "Canais" da lista. */
+export const CAPTURE_CHANNEL_SHORT: Record<CaptureChannel, string> = {
+  SIEG: 'SIEG',
+  SEFAZ: 'SEFAZ',
+  ADN: 'ADN',
+  SEFAZ_CTE: 'SEFAZ CT-e',
 };
 
 export const CAPTURE_DOC_TYPE_LABELS: Record<CaptureDocType, string> = {
@@ -509,6 +525,7 @@ export const CAPTURE_STAGE_LABELS: Record<CaptureStage, string> = {
   SIEG_NFSE: 'SIEG: NFS-e',
   SIEG_RECOVERY: 'SIEG: recuperação dos meses bloqueados',
   SEFAZ_DIST: 'SEFAZ (distribuição de NF-e)',
+  SEFAZ_CTE_DIST: 'SEFAZ (distribuição de CT-e)',
   NFSE_ADN: 'Ambiente Nacional da NFS-e',
 };
 

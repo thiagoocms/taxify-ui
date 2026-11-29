@@ -226,7 +226,7 @@
         <section class="block" aria-labelledby="cd-docs">
           <h6 id="cd-docs">Última nota gravada no Taxify</h6>
           <dl class="facts">
-            @for (line of docs.nfe.concat(docs.nfse); track line.label) {
+            @for (line of docs.nfe.concat(docs.nfse, docs.cte); track line.label) {
               <div><dt>{{ line.label }}</dt><dd [class.never]="!line.at">{{ orNever(line.at) }}</dd></div>
             }
           </dl>
@@ -235,7 +235,7 @@
 
       <!-- SEFAZ e ADN -->
       <section class="block" aria-labelledby="cd-direct">
-        <h6 id="cd-direct">Captura direta (SEFAZ e ADN)</h6>
+        <h6 id="cd-direct">Captura direta (SEFAZ, ADN e SEFAZ CT-e)</h6>
         @let sefaz = d.channels.SEFAZ;
         <dl class="facts">
           <div class="wide">
@@ -260,6 +260,10 @@
           <div><dt>SEFAZ: próxima consulta permitida</dt><dd>{{ sefaz.nextQueryAt ? formatDateTime(sefaz.nextQueryAt) : '—' }}</dd></div>
           <div><dt>ADN: última consulta</dt><dd>{{ orNever(d.channels.ADN.lastRunAt) }}{{ d.channels.ADN.lastStatus ? ' · ' + directLabels[d.channels.ADN.lastStatus] : '' }}</dd></div>
           <div><dt>ADN: próxima consulta permitida</dt><dd>{{ d.channels.ADN.nextQueryAt ? formatDateTime(d.channels.ADN.nextQueryAt) : '—' }}</dd></div>
+          @if (d.channels.SEFAZ_CTE; as cte) {
+            <div><dt>SEFAZ CT-e: última consulta</dt><dd>{{ orNever(cte.lastRunAt) }}{{ cte.lastStatus ? ' · ' + directLabels[cte.lastStatus] : '' }}</dd></div>
+            <div><dt>SEFAZ CT-e: próxima consulta permitida</dt><dd>{{ cte.nextQueryAt ? formatDateTime(cte.nextQueryAt) : '—' }}</dd></div>
+          }
         </dl>
         @if (canOpenCompany()) {
           <a class="link" [routerLink]="['/cadastro/empresas']" [queryParams]="{ empresa: d.companyId }">

@@ -5,6 +5,7 @@ import {
   nfeRefsText,
   orderedRoles,
   participantLine,
+  sourceBadges,
   roleLabel,
   routeText,
   statusLabel,
@@ -63,5 +64,30 @@ describe('transport-view (exibição do CT-e)', () => {
     expect(transportErrorText(http(404, { code: 'error.transport.document.not.found' }))).toBe('CT-e não encontrado.');
     expect(transportErrorText(http(0, null))).toContain('conectar');
     expect(transportErrorText(http(500, null))).toContain('Tente de novo');
+  });
+});
+
+describe('sourceBadges (F-CTD-03)', () => {
+  it('rótulos curtos, na ordem do backend, com a dica de como e quando chegou', () => {
+    const badges = sourceBadges([
+      { source: 'SIEG', mode: 'NSU', firstSeenAt: '2026-11-20T10:00:00-03:00' },
+      { source: 'SEFAZ_DFE', mode: 'CURSOR', firstSeenAt: '2026-11-29T09:30:00-03:00' },
+    ]);
+    expect(badges.map((b) => b.label)).toEqual(['SIEG', 'SEFAZ']);
+    expect(badges[1].title).toBe('SEFAZ · pela distribuição da SEFAZ · primeira vez em 29/11/2026');
+  });
+
+  it('upload sem modo; origem repetida some; origem desconhecida mostra o código; sem origens, nada', () => {
+    const badges = sourceBadges([
+      { source: 'UPLOAD', mode: 'NONE', firstSeenAt: null },
+      { source: 'UPLOAD', mode: null, firstSeenAt: null },
+      { source: 'OUTRA', mode: null, firstSeenAt: null },
+    ]);
+    expect(badges).toEqual([
+      { label: 'Upload', title: 'Upload' },
+      { label: 'OUTRA', title: 'OUTRA' },
+    ]);
+    expect(sourceBadges(null)).toEqual([]);
+    expect(sourceBadges(undefined)).toEqual([]);
   });
 });
