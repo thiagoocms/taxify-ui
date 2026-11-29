@@ -2,6 +2,7 @@ import {
   CaptureMode,
   CaptureNsuDTO,
   CaptureSyncNowResponseDTO,
+  CaptureSideDTO,
   CaptureSyncReason,
   displayPosition,
   NsuComparisonStatus,
@@ -247,4 +248,29 @@ export function firstLoadLine(firstLoad: CaptureNsuDTO['firstLoad'] | undefined)
   if (!firstLoad) return null;
   const left = `Primeira carga em andamento: faltam ${count(firstLoad.remainingNsu)} NSU`;
   return firstLoad.estimatedEndAt ? `${left}; fim previsto ${formatInstant(firstLoad.estimatedEndAt)}.` : `${left}; ainda sem previsão.`;
+}
+
+// ------------------------------------------------- Contagem do SIEG no modo NSU (N2-RN-10c) --
+
+export const NO_COUNT_TEXT = 'Sem contagem (captura pelo NSU)';
+
+/** Horas depois das quais a contagem do SIEG é considerada velha no modo NSU. */
+export const STALE_COUNT_HOURS = 48;
+
+/** Instante de `checkedAt`: sem fuso na string vale Recife (-03:00), como a API manda. */
+function checkedAtMillis(value: string): number {
+  const withZone = /(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}-03:00`;
+  return new Date(withZone).getTime();
+}
+
+/**
+ * No modo `NSU` (só NSU: o agendador por período não roda e a contagem do SIEG deixa de ser refeita), a contagem velha
+ * (mais de 48 h) ou inexistente não vira "falta": a coluna mostra "Sem contagem (captura pelo NSU)". Em paralelo e por
+ * período a contagem continua valendo.
+ */
+export function noCountInNsu(mode: CaptureMode | null | undefined, side: CaptureSideDTO | null | undefined, now: Date = new Date()): boolean {
+  if (mode !== 'NSU' || !side || side.imported == null) return false;
+  if (!side.checkedAt) return true;
+  const at = checkedAtMillis(side.checkedAt);
+  return Number.isNaN(at) || now.getTime() - at > STALE_COUNT_HOURS * 3_600_000;
 }

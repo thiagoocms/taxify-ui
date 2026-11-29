@@ -151,4 +151,19 @@ describe('FirmCaptureModeComponent', () => {
     controller.expectOne(URL).flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
     expect(component.formError()).toContain('Escritório não encontrado');
   });
+
+  it('o formulário do modo envia pelo submit do DOM (sem submit nativo)', async () => {
+    loadWith(PERIOD);
+    fixture.componentInstance.pick('NSU');
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('form.action-form') as HTMLFormElement;
+    const event = new Event('submit', { cancelable: true });
+    form.dispatchEvent(event);
+    await fixture.whenStable();
+    expect(event.defaultPrevented).toBeTrue();
+    expect(confirm).toHaveBeenCalled();
+    const request = controller.expectOne(URL);
+    expect(request.request.method).toBe('PUT');
+    request.flush({ ...PERIOD, mode: 'NSU', enabled: true, effectiveMode: 'NSU' });
+  });
 });

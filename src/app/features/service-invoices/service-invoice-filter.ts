@@ -170,3 +170,12 @@ export function siegFetchRange(
 export function siegFetchLabel(period: PeriodKey): string {
   return period === 'current-month' || period === 'last-month' ? 'Buscar este mês no SIEG' : 'Buscar este período no SIEG';
 }
+
+/**
+ * Dica do "Buscar no SIEG" no modo NSU: o mês corrente e o anterior (alcance padrão do NSU) chegam sozinhos; o pedido só
+ * baixa o que faltar. Só para os atalhos de mês: o alcance é configurável no servidor, então não se adivinha para datas livres.
+ */
+export function nsuReachHint(period: PeriodKey, nsuMode: boolean): string | null {
+  if (!nsuMode || (period !== 'current-month' && period !== 'last-month')) return null;
+  return 'Este mês chega sozinho pelo NSU; o pedido só baixa o que faltar.';
+}

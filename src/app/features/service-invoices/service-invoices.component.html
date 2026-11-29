@@ -15,6 +15,9 @@
 
     <app-period-chips [period]="filter().period" [from]="range().inicio" [to]="range().fim" [loading]="loading()"
       [error]="rangeError()" (periodChange)="selectPeriod($event)" (rangeApply)="applyCustomPeriod($event)"></app-period-chips>
+    @if (nsuHint(); as hint) {
+      <p class="nsu-hint">{{ hint }}</p>
+    }
   </div>
 
   @if (!filter().companyId) {

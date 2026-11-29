@@ -71,7 +71,7 @@ import {
   theoreticalLapText,
 } from './capture-format';
 import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleStatus } from './capture-url';
-import { captureMode, syncOutcomeView } from './capture-nsu';
+import { captureMode, NO_COUNT_TEXT, noCountInNsu, syncOutcomeView } from './capture-nsu';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
 
@@ -383,8 +383,9 @@ export class CapturePanelComponent implements OnInit {
   }
 
   /** "180 / 200" (vindas do SIEG / informadas pelo SIEG). Sem verificação, "—". */
-  sideText(side: CaptureSideDTO | null | undefined): string {
+  sideText(side: CaptureSideDTO | null | undefined, row?: CapturePanelRowDTO): string {
     if (!side || side.imported == null) return '—';
+    if (noCountInNsu(row?.channels?.SIEG?.mode, side)) return `${side.imported} / ${NO_COUNT_TEXT}`;
     return `${side.imported} / ${side.totalSieg ?? '—'}`;
   }
 

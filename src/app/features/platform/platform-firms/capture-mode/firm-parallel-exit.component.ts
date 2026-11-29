@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { apiErrorMessage, httpStatusOf } from '../../../../core/models/api-error.model';
 import {
@@ -26,7 +26,7 @@ import { approvalText, exitConfirmationText } from './capture-mode';
 @Component({
   selector: 'app-firm-parallel-exit',
   standalone: true,
-  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, ParallelReportComponent],
+  imports: [FormsModule, ReactiveFormsModule, Button, InputComponent, LoaderComponent, ParallelReportComponent],
   templateUrl: './firm-parallel-exit.component.html',
   styleUrl: './firm-parallel-exit.component.scss',
 })

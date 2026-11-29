@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBuilding, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
@@ -66,7 +66,7 @@ const STATUS_FILTERS: FirmAccessStatus[] = ['TRIAL', 'ACTIVE', 'BLOCKED', 'SUSPE
 @Component({
   selector: 'app-platform-firms',
   standalone: true,
-  imports: [ReactiveFormsModule, FaIconComponent, FirmCaptureModeComponent, Button, InputComponent, LoaderComponent, Modal, Page, Pagination, Table, Toggle],
+  imports: [FormsModule, ReactiveFormsModule, FaIconComponent, FirmCaptureModeComponent, Button, InputComponent, LoaderComponent, Modal, Page, Pagination, Table, Toggle],
   templateUrl: './platform-firms.component.html',
   styleUrl: './platform-firms.component.scss',
 })

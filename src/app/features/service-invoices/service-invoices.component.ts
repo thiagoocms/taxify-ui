@@ -14,6 +14,8 @@ import {
   ServiceInvoiceTotalsDTO,
   SERVICE_INVOICE_ORIGINS,
 } from '../../core/models/service-invoice.model';
+import { CapturePanelService } from '../../core/services/capture-panel.service';
+import { EMPTY_FILTER } from '../capture-panel/capture-url';
 import { AuthService } from '../../core/services/auth.service';
 import { CompanyService } from '../../core/services/company.service';
 import { WorkContextService } from '../../core/services/work-context.service';
@@ -47,6 +49,7 @@ import {
   ServiceDirection,
   ServiceInvoiceListFilter,
   ServiceSource,
+  nsuReachHint,
   siegFetchLabel,
   siegFetchRange,
 } from './service-invoice-filter';
@@ -70,6 +73,7 @@ export class ServiceInvoicesComponent implements OnInit {
   private readonly service = inject(ServiceInvoiceService);
   private readonly toastr = inject(ToastrService);
   private readonly auth = inject(AuthService);
+  private readonly capturePanel = inject(CapturePanelService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -110,6 +114,9 @@ export class ServiceInvoicesComponent implements OnInit {
   readonly emptyText = computed(() => serviceEmptyText(this.hasRefinement(), this.range()));
   readonly scopeText = computed(() => serviceScopeText(this.range()));
   readonly siegRange = computed(() => siegFetchRange(this.filter()));
+  /** O escritório captura só por NSU (modo lido do painel; sem a leitura, sem dica). */
+  readonly nsuMode = signal(false);
+  readonly nsuHint = computed(() => nsuReachHint(this.filter().period, this.nsuMode()));
 
   protected readonly formatCurrency = formatCurrency;
   protected readonly formatDocument = formatDocument;
@@ -145,6 +152,10 @@ export class ServiceInvoicesComponent implements OnInit {
     company.documentNumber ? `${company.name} - ${formatDocument(company.documentNumber)}` : company.name;
 
   ngOnInit(): void {
+    this.capturePanel.list('firm', { ...EMPTY_FILTER, incluirInativas: true }, 1).subscribe({
+      next: (response) => this.nsuMode.set(response.page.content[0]?.channels.SIEG.mode === 'NSU'),
+      error: () => undefined,
+    });
     // A URL manda: cada mudança dela (filtro, página, voltar do navegador, link colado) busca de novo.
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))

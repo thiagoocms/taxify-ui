@@ -250,8 +250,8 @@
 
 <ng-template #nfeCell let-row="row">
   <dl class="nfe-col" [title]="'Vindas do SIEG / informadas pelo SIEG'">
-    <div><dt>Rec.</dt><dd>{{ sideText(row.channels?.SIEG?.received) }}</dd></div>
-    <div><dt>Emit.</dt><dd>{{ sideText(row.channels?.SIEG?.issued) }}</dd></div>
+    <div><dt>Rec.</dt><dd>{{ sideText(row.channels?.SIEG?.received, row) }}</dd></div>
+    <div><dt>Emit.</dt><dd>{{ sideText(row.channels?.SIEG?.issued, row) }}</dd></div>
     @if (sideMonth(row.channels?.SIEG?.received) || sideMonth(row.channels?.SIEG?.issued); as month) {
       <div class="cell-sub">{{ month }}</div>
     }

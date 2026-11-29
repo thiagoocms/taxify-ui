@@ -175,4 +175,19 @@ describe('FirmParallelExitComponent', () => {
     expect(text()).toContain('aprovada em 02/12/2026 12:00 por admin');
     expect(button('Encerrar paralelo')).toBeUndefined();
   });
+
+  it('o formulário do "Encerrar mesmo assim" envia pelo submit do DOM (sem submit nativo)', async () => {
+    create(PROVIDER);
+    component.openOverride();
+    component.reasonControl.setValue('OTHER');
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('form.override-form') as HTMLFormElement;
+    const event = new Event('submit', { cancelable: true });
+    form.dispatchEvent(event);
+    await fixture.whenStable();
+    expect(event.defaultPrevented).toBeTrue();
+    const request = controller.expectOne(`${BASE}/parallel-exit`);
+    expect(request.request.body).toEqual({ kind: 'OVERRIDE', reason: 'OTHER' });
+    request.flush({ ...PROVIDER, effectiveMode: 'NSU' });
+  });
 });

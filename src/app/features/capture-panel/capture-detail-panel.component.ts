@@ -20,7 +20,7 @@ import { LoaderComponent } from '../../shared/components/loader/loader';
 import { formatLocalDate, formatLocalDateTime } from '../../shared/utils/format';
 import { dateTimeOrNever, failureText, shortDateTime, shortMonth, sideMemoText, timeOf } from './capture-format';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
-import { CAPTURE_MODE_HINTS, CAPTURE_MODE_LABELS, captureMode, gapText, lagText, parallelLines } from './capture-nsu';
+import { CAPTURE_MODE_HINTS, CAPTURE_MODE_LABELS, captureMode, gapText, lagText, NO_COUNT_TEXT, noCountInNsu, parallelLines } from './capture-nsu';
 import { CAPTURE_STATUS_ICONS, CertificateActionView, isMissingCertificateStage, priorityRequestText, SyncButtonView } from './capture-view';
 
 interface DocLine {
@@ -184,8 +184,16 @@ export class CaptureDetailPanelComponent {
     return month ? shortMonth(month) : null;
   }
 
+  readonly noCountText = NO_COUNT_TEXT;
+
+  /** No modo NSU a contagem velha não vale: "Sem contagem (captura pelo NSU)" no lugar do total e da falta. */
+  noCount(side: CaptureSideDTO | null | undefined): boolean {
+    return noCountInNsu(this.mode(), side);
+  }
+
   /** Só a contagem que falta para exibir; a pendência em si é a situação que o backend calculou. */
   missing(side: CaptureSideDTO | null | undefined): number {
+    if (noCountInNsu(this.mode(), side)) return 0;
     if (side?.missing != null) return Math.max(side.missing, 0);
     if (!side || side.imported == null || side.totalSieg == null) return 0;
     return Math.max(side.totalSieg - side.imported, 0);

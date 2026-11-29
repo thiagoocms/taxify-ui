@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import {
   CAPTURE_ERRORS,
@@ -41,7 +41,7 @@ import {
 @Component({
   selector: 'app-firm-capture-mode',
   standalone: true,
-  imports: [ReactiveFormsModule, Button, InputComponent, LoaderComponent, FirmParallelExitComponent],
+  imports: [FormsModule, ReactiveFormsModule, Button, InputComponent, LoaderComponent, FirmParallelExitComponent],
   templateUrl: './firm-capture-mode.component.html',
   styleUrl: './firm-capture-mode.component.scss',
 })

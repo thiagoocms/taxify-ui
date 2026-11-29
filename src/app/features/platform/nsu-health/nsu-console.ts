@@ -187,9 +187,9 @@ export function failuresEmptyText(filter: ReadFailuresFilter): string {
 
 /** Texto da confirmação do "Reprocessar": o que é pedido, sem prometer o resultado (o ciclo do NSU é quem reprocessa). */
 export function reprocessConfirmationText(firmName: string, single: boolean): string {
-  const what = single ? 'este erro de leitura' : 'todos os erros de leitura pendentes e que continuam falhando';
+  const what = single ? 'deste erro de leitura' : 'de todos os erros de leitura pendentes e que continuam falhando';
   return (
-    `Pedir o reprocessamento de ${what} de ${firmName}?\n\n` +
+    `Pedir o reprocessamento ${what} de ${firmName}?\n\n` +
     'O pedido só marca os documentos: o ciclo do NSU do escritório baixa e lê de novo no próximo ciclo. ' +
     'O resultado aparece nesta lista depois, e um documento pode continuar falhando.'
   );

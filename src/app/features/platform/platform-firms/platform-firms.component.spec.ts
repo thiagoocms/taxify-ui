@@ -1,3 +1,4 @@
+import { PLATFORM_ACTIONS } from './platform-actions';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -131,5 +132,17 @@ describe('PlatformFirmsComponent (dados do escritório)', () => {
     (host.querySelector('app-table tbody tr') as HTMLElement).click();
     expect(component.selected()?.id).toBe('f1');
     controller.expectOne(`${base}/f1/events`).flush([]);
+  });
+
+  it('o formulário de ação (Marcar como revisado) envia pelo submit do DOM, sem submit nativo', async () => {
+    confirm.and.resolveTo(false);
+    component.startAction(PLATFORM_ACTIONS.find((spec) => spec.action === 'mark-reviewed')!);
+    fixture.detectChanges();
+    const form = (fixture.nativeElement as HTMLElement).querySelector('form.action-form') as HTMLFormElement;
+    const event = new Event('submit', { cancelable: true });
+    form.dispatchEvent(event);
+    await fixture.whenStable();
+    expect(event.defaultPrevented).toBeTrue();
+    expect(confirm).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { Component, effect, input, output } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Button } from '../button/button';
 import { InputComponent } from '../input/input';
 import { DateRange, PERIOD_OPTIONS, PeriodKey } from '../../utils/period-filter';
@@ -11,7 +11,7 @@ import { DateRange, PERIOD_OPTIONS, PeriodKey } from '../../utils/period-filter'
 @Component({
   selector: 'app-period-chips',
   standalone: true,
-  imports: [ReactiveFormsModule, Button, InputComponent],
+  imports: [FormsModule, ReactiveFormsModule, Button, InputComponent],
   templateUrl: './period-chips.component.html',
   styleUrl: './period-chips.component.scss',
 })
