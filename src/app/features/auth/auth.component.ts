@@ -166,6 +166,8 @@ export class AuthComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly signupAvailable = computed(() => this.signupConfig()?.available === true);
   readonly trialDays = computed(() => this.signupConfig()?.trialDays ?? 14);
   readonly verificationHours = computed(() => this.signupConfig()?.verificationHours ?? 24);
+  /** Antes do envio: o texto do cadastro segue a chave do backend (ausente = exigida). */
+  readonly signupVerificationRequired = computed(() => isVerificationRequired(this.signupConfig()));
   /** Chegou por /auth/register com o cadastro fechado: explica no login em vez de mostrar um formulário que não envia. */
   readonly signupClosedNotice = signal(false);
 

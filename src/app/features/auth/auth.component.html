@@ -366,7 +366,11 @@
                       <p class="welcome-title">O que acontece no cadastro</p>
                       <ul class="welcome-list">
                         <li>Você cria a conta de um <strong>escritório novo</strong> e entra como <strong>administrador</strong>.</li>
-                        <li>Enviamos um link ao seu e-mail. Ao clicar, começa o <strong>teste grátis de {{ trialDays() }} dias</strong>.</li>
+                        @if (signupVerificationRequired()) {
+                          <li>Enviamos um link ao seu e-mail. Ao clicar, começa o <strong>teste grátis de {{ trialDays() }} dias</strong>.</li>
+                        } @else {
+                          <li>Ao concluir o cadastro, o <strong>teste grátis de {{ trialDays() }} dias</strong> já começa e você pode entrar.</li>
+                        }
                         <li>Tenha em mãos o <strong>CNPJ do escritório</strong>, um e-mail financeiro e um telefone/WhatsApp.</li>
                         <li>Já trabalha num escritório que usa o Taxify? Não crie outra conta: peça ao administrador o seu usuário.</li>
                       </ul>

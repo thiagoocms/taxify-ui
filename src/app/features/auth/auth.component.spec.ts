@@ -123,6 +123,15 @@ describe('AuthComponent (cadastro da fase 1)', () => {
     expect(component.loginNotice()).not.toContain('link enviado');
   });
 
+  it('o texto "O que acontece no cadastro" segue a chave do /signup/config (ausente = exigida)', () => {
+    flushConfig({ ...CONFIG, verificationRequired: false });
+    expect(component.signupVerificationRequired()).toBeFalse();
+    component.signupConfig.set(CONFIG);
+    expect(component.signupVerificationRequired()).toBeTrue();
+    component.signupConfig.set({ ...CONFIG, verificationRequired: true });
+    expect(component.signupVerificationRequired()).toBeTrue();
+  });
+
   it('verificationRequired ausente (backend antigo) segue como "verifique seu e-mail"', () => {
     flushConfig(CONFIG);
     submitValidSignup();

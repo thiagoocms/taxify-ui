@@ -9,6 +9,8 @@ export interface SignupConfigDTO {
   dpaUrl: string | null;
   trialDays: number;
   verificationHours: number;
+  /** TAXIFY_SIGNUP_EMAIL_VERIFICATION_REQUIRED; ausente (backend antigo) = exigida. */
+  verificationRequired?: boolean;
 }
 
 /** `POST /signup`. Sem campo de perfil: quem se cadastra é sempre o ADMIN do escritório novo. */
