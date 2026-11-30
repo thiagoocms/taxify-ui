@@ -4,6 +4,9 @@ import {
   faBuilding,
   faBuildingShield,
   faCalculator,
+  faCalendarCheck,
+  faCalendarDays,
+  faListCheck,
   faChartColumn,
   faCircleQuestion,
   faClipboardCheck,
@@ -49,6 +52,8 @@ export interface MenuContext {
   nfceMenu: boolean;
   /** Item CT-e do menu (funcionalidade `taxify.menu.cte`). */
   cteMenu: boolean;
+  /** Fechamento do mês (funcionalidade `taxify.fiscal.month-closing-board`). */
+  monthClosing: boolean;
 }
 
 /** Endereço atual, já separado: `path` sem query e sem barra final; `query` com o valor de cada parâmetro. */
@@ -157,6 +162,7 @@ export const MENU: readonly MenuEntry[] = [
       item('border', 'Fronteira PE', faTruck, '/fronteira', invoicesView),
       item('retentions', 'Retenções', faHandHoldingDollar, '/retencoes', invoicesView),
       item('assessment', 'Apuração', faCalculator, '/apuracao', assessmentView),
+      item('month-closing', 'Fechamento', faCalendarCheck, '/fechamento', (ctx) => ctx.can('TAX_ASSESSMENT_VIEW') && ctx.monthClosing),
       item('reports', 'Relatórios', faChartColumn, '/relatorios', assessmentView),
     ],
   },
@@ -230,6 +236,8 @@ export const MENU: readonly MenuEntry[] = [
         '/plataforma/aliquotas-ibs-cbs',
         (ctx) => ctx.platformAdmin,
       ),
+      item('platform-obligations', 'Obrigações', faListCheck, '/plataforma/obrigacoes', (ctx) => ctx.platformAdmin),
+      item('platform-holidays', 'Feriados', faCalendarDays, '/plataforma/feriados', (ctx) => ctx.platformAdmin),
       item('platform-features', 'Funcionalidades', faToggleOn, '/plataforma/funcionalidades', (ctx) => ctx.platformAdmin),
     ],
   },

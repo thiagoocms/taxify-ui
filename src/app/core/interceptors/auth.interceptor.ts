@@ -54,6 +54,13 @@ const INLINE_ERROR_URLS = [
   /\/billing-taxify(\/|$)/,
   // Funcionalidades (console): a tela mostra cada recusa no lugar (motivo, dono, versão, módulo desligado).
   /\/platform\/features(\/|$)/,
+  // Fechamento do mês (painel, ficha, marcação), catálogo de obrigações, ajuste por empresa e feriados: cada tela
+  // trata as recusas no lugar (desligado, conflito de versão, campo inválido, escritório bloqueado).
+  /\/fiscal\/month-closing(\/|$)/,
+  /\/obligation-types(\/|$)/,
+  /\/platform\/obligation-types(\/|$)/,
+  /\/platform\/holidays(\/|$)/,
+  /\/companies\/[^/]+\/obligation-settings$/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;

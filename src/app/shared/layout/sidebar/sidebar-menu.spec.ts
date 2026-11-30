@@ -12,6 +12,7 @@ function context(permissions: Permission[], extra: Partial<MenuContext> = {}): M
     ibsCbsSimulationEnabled: false,
     nfceMenu: false,
     cteMenu: false,
+    monthClosing: false,
     ...extra,
   };
 }
@@ -92,9 +93,9 @@ describe('menu lateral: visibilidade', () => {
 
   it('CA-MENU-04: admin da plataforma vê Escritórios e edição; Captura só com o painel ligado', () => {
     const off = visibleMenu(context([], { isAdmin: true, platformAdmin: true }));
-    expect(outline(off)).toContain('Plataforma: Escritórios, Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição), Funcionalidades');
+    expect(outline(off)).toContain('Plataforma: Escritórios, Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição), Obrigações, Feriados, Funcionalidades');
     const on = visibleMenu(context([], { isAdmin: true, platformAdmin: true, capturePanelPlatformEnabled: true }));
-    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição), Funcionalidades');
+    expect(outline(on)).toContain('Plataforma: Escritórios, Captura (plataforma), Captura NSU, Planos do Taxify, Pedidos de contratação, Alíquotas IBS/CBS (edição), Obrigações, Feriados, Funcionalidades');
   });
 
   it('P-CTD-04: CT-e e NFC-e têm flags próprias (CT-e aparece sem a do NFC-e)', () => {
@@ -167,5 +168,30 @@ describe('menu lateral: item ativo', () => {
   it('parseMenuLocation ignora fragmento e barra final', () => {
     expect(parseMenuLocation('/captura/?a=1#x')).toEqual({ path: '/captura', query: { a: '1' } });
     expect(parseMenuLocation('/')).toEqual({ path: '/', query: {} });
+  });
+});
+
+describe('menu lateral: fechamento do mês', () => {
+  it('Fechamento só com a flag ligada e TAX_ASSESSMENT_VIEW, logo depois da Apuração', () => {
+    const off = visibleMenu(context(['TAX_ASSESSMENT_VIEW'], {}));
+    expect(outline(off).join('|')).not.toContain('Fechamento');
+    const on = visibleMenu(context(['TAX_ASSESSMENT_VIEW'], { monthClosing: true }));
+    expect(outline(on)).toContain('Conferência e apuração: Apuração, Fechamento, Relatórios');
+    const noPermission = visibleMenu(context(['INVOICES_VIEW'], { monthClosing: true }));
+    expect(outline(noPermission).join('|')).not.toContain('Fechamento');
+  });
+
+  it('catálogo de obrigações e feriados só para o admin da plataforma, sem depender da flag', () => {
+    const platform = visibleMenu(context([], { isAdmin: true, platformAdmin: true }));
+    const text = outline(platform).join('|');
+    expect(text).toContain('Obrigações');
+    expect(text).toContain('Feriados');
+    expect(outline(visibleMenu(ADMIN)).join('|')).not.toContain('Feriados');
+  });
+
+  it('a ficha marca o item Fechamento', () => {
+    const menu = visibleMenu(context(['TAX_ASSESSMENT_VIEW'], { monthClosing: true }));
+    const ctx = context(['TAX_ASSESSMENT_VIEW'], { monthClosing: true });
+    expect(findActive(menu, parseMenuLocation('/fechamento/abc?mes=2026-11'), ctx)?.itemId).toBe('month-closing');
   });
 });

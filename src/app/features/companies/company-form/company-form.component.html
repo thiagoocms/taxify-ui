@@ -130,6 +130,9 @@
 
 @if (isEdit) {
   <app-company-tax-regimes [companyId]="company!.id!" [readonly]="readonly"></app-company-tax-regimes>
+  @if (showObligations()) {
+    <app-company-obligations [companyId]="company!.id!" [readonly]="readonly"></app-company-obligations>
+  }
   <app-company-certificate [companyId]="company!.id!" [readonly]="readonly"></app-company-certificate>
   <app-company-certidao [companyId]="company!.id!"></app-company-certidao>
   @if (auth.can('SUBSCRIPTIONS_VIEW')) {

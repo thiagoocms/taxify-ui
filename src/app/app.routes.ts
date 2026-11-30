@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { anyPermissionGuard, permissionGuard } from './core/guards/permission.guard';
 import { platformAdminGuard } from './core/guards/platform-admin.guard';
-import { ibsCbsSimulationGuard, stockCreditGuard } from './core/guards/reform-feature.guard';
+import { ibsCbsSimulationGuard, monthClosingGuard, stockCreditGuard } from './core/guards/reform-feature.guard';
 
 export const routes: Routes = [
   // ------------------------------------------------------------------------
@@ -153,6 +153,19 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/assessment/tax-assessment.component').then((m) => m.TaxAssessmentComponent),
       },
+      // Fechamento do mês (fase 1): só com a funcionalidade ligada; desligada, o backend responde 404 de qualquer jeito.
+      {
+        path: 'fechamento',
+        canActivate: [permissionGuard('TAX_ASSESSMENT_VIEW'), monthClosingGuard],
+        loadComponent: () =>
+          import('./features/month-closing/month-closing-board.component').then((m) => m.MonthClosingBoardComponent),
+      },
+      {
+        path: 'fechamento/:companyId',
+        canActivate: [permissionGuard('TAX_ASSESSMENT_VIEW'), monthClosingGuard],
+        loadComponent: () =>
+          import('./features/month-closing/month-closing-sheet.component').then((m) => m.MonthClosingSheetComponent),
+      },
       {
         path: 'relatorios',
         canActivate: [permissionGuard('TAX_ASSESSMENT_VIEW')],
@@ -221,6 +234,19 @@ export const routes: Routes = [
         canActivate: [platformAdminGuard],
         loadComponent: () =>
           import('./features/platform/ibs-cbs-rates/ibs-cbs-rate-list.component').then((m) => m.IbsCbsRateListComponent),
+      },
+      // Catálogo de obrigações e feriados do fechamento do mês (dado público, mantido pela CS Hub; não dependem da flag).
+      {
+        path: 'plataforma/obrigacoes',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/obligations/obligation-type-list.component').then((m) => m.ObligationTypeListComponent),
+      },
+      {
+        path: 'plataforma/feriados',
+        canActivate: [platformAdminGuard],
+        loadComponent: () =>
+          import('./features/platform/obligations/holiday-list.component').then((m) => m.HolidayListComponent),
       },
       // Catálogo de planos do Taxify (vitrine, versões, publicação, pré-visualização) e pedidos de contratação.
       {

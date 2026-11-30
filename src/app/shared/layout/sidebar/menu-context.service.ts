@@ -21,6 +21,7 @@ export class MenuContextService {
     ibsCbsSimulationEnabled: this.flags.isEnabled(FEATURE_KEYS.ibsCbsCalculator),
     nfceMenu: this.flags.isEnabled(FEATURE_KEYS.menuNfce),
     cteMenu: this.flags.isEnabled(FEATURE_KEYS.menuCte),
+    monthClosing: this.flags.isEnabled(FEATURE_KEYS.monthClosingBoard),
   }));
 
   readonly menu = computed<MenuEntry[]>(() => visibleMenu(this.context(), MENU));

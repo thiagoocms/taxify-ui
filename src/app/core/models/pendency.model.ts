@@ -89,4 +89,6 @@ export const PENDENCY_TYPE_LABELS: Record<string, string> = {
   CERTIDAO_PE_VENCENDO: 'Certidão estadual (PE) vencendo',
   CERTIDAO_PE_VENCIDA: 'Certidão estadual (PE) vencida',
   AUDIT_FINDING: 'Auditoria tipo malha',
+  OBLIGATION_DUE_SOON: 'Obrigação perto do prazo',
+  OBLIGATION_OVERDUE: 'Obrigação vencida sem baixa',
 };

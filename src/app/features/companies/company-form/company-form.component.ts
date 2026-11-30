@@ -1,4 +1,4 @@
-import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Button } from '../../../shared/components/button/button';
@@ -20,11 +20,14 @@ import { CompanySubscriptionsComponent } from '../company-subscriptions/company-
 import { CompanyTaxRegimesComponent } from '../company-tax-regimes/company-tax-regimes.component';
 import { CompanyCertidaoComponent } from '../company-certidao/company-certidao.component';
 import { CompanyCertificateComponent } from '../company-certificate/company-certificate.component';
+import { CompanyObligationsComponent } from '../company-obligations/company-obligations.component';
+import { FEATURE_KEYS } from '../../../core/models/feature-flag.model';
+import { FeatureFlagsService } from '../../../core/services/feature-flags.service';
 
 @Component({
   selector: 'app-company-form',
   standalone: true,
-  imports: [ReactiveFormsModule, InputComponent, Button, CompanySubscriptionsComponent, CompanyTaxRegimesComponent, CompanyCertificateComponent, CompanyCertidaoComponent, CompanyBillingComponent, CompanyProductFiscalRulesComponent, CompanyFiscalConferenceComponent],
+  imports: [ReactiveFormsModule, InputComponent, Button, CompanySubscriptionsComponent, CompanyTaxRegimesComponent, CompanyCertificateComponent, CompanyCertidaoComponent, CompanyBillingComponent, CompanyProductFiscalRulesComponent, CompanyFiscalConferenceComponent, CompanyObligationsComponent],
   templateUrl: './company-form.component.html',
   styles: `
     .form-container { max-width: 900px; }
@@ -34,6 +37,9 @@ import { CompanyCertificateComponent } from '../company-certificate/company-cert
 })
 export class CompanyFormComponent implements OnChanges {
   protected readonly auth = inject(AuthService);
+  private readonly flags = inject(FeatureFlagsService);
+  /** Ajuste das obrigações do fechamento do mês: só ADMIN e só com a funcionalidade ligada. */
+  protected readonly showObligations = computed(() => this.auth.isAdmin && this.flags.isEnabled(FEATURE_KEYS.monthClosingBoard));
 
   private readonly fb = inject(FormBuilder);
   private readonly companyService = inject(CompanyService);
