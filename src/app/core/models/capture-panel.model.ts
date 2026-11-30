@@ -59,6 +59,8 @@ export interface CaptureMissingCertificateDTO {
 
 export interface CapturePanelSummaryDTO {
   byStatus: Partial<Record<CaptureStatus, number>>;
+  /** Empresas por completude, na mesma base do `byStatus` (CMP). Ausente com a chave desligada. */
+  completeness?: Partial<Record<CaptureCompleteness, number>> | null;
   /** Ausente em backend sem o "Não configurado": a tela mostra zeros. */
   missingCertificate?: CaptureMissingCertificateDTO | null;
   /** Maior `last_attempt_at` do escopo: a última empresa atendida. */
@@ -94,6 +96,8 @@ export interface CaptureMonthCloseDTO {
   missing?: number | null;
   /** Texto pronto: "nov/2026 fechou com 180 de 200 NF-e recebidas". */
   memory?: string | null;
+  /** NF-e do mês fechado no Taxify, de qualquer origem (CMP-RN-01). */
+  present?: number | null;
 }
 
 /**
@@ -113,6 +117,10 @@ export interface CaptureSideDTO {
   month?: string | null;
   /** Quantas faltam no Taxify (calculado pelo backend; nulo/0 = nada falta). */
   missing?: number | null;
+  /** NF-e do lado na janela, de qualquer origem e sem repetição (CMP-RN-01). Ausente/nulo com a chave desligada. */
+  present?: number | null;
+  /** SIEG período + NSU (CMP-RN-09), só no detalhe. */
+  siegDelivered?: number | null;
   previousMonth: CaptureMonthCloseDTO | null;
   /** Memória pronta do backend (vindas do SIEG, total do SIEG e no Taxify de qualquer origem). */
   memory?: string | null;
@@ -241,6 +249,8 @@ export interface CaptureLastFailureDTO {
 }
 
 export interface CapturePanelRowDTO {
+  /** Completude da empresa (CMP). Ausente/nulo com a chave desligada: a tela fica como antes. */
+  completeness?: CaptureCompletenessDTO | null;
   companyId: string;
   companyName: string;
   /** Número do estabelecimento do CNPJ ("0001", "0002"). Nunca o CNPJ inteiro. */
@@ -318,6 +328,8 @@ export interface CaptureDetailMemoryDTO {
 
 export interface CapturePanelFilter {
   situacao: CaptureStatus[];
+  /** Completude (parâmetro `completude`, repetível); a API ignora com a chave desligada. */
+  completude: CaptureCompleteness[];
   canal: CaptureChannel | null;
   tipo: CaptureDocType | null;
   busca: string;
@@ -371,6 +383,109 @@ export interface CaptureSyncNowResponseDTO {
   month?: string | null;
   sides?: CaptureSyncSideDTO[] | null;
 }
+
+// -------------------------------------------------------- Completude (CMP) --
+
+/** "Tudo desta empresa está no Taxify?" (spec 2026-11-30-painel-captura-completude, CMP-RN-07 e 10). */
+export type CaptureCompleteness = 'COMPLETE' | 'MISSING' | 'NOT_GUARANTEED' | 'NO_REFERENCE';
+export type CompletenessSignalChannel = 'SIEG_NSU' | 'SEFAZ' | 'SEFAZ_CTE';
+export type CompletenessSignalKind = 'GAP' | 'READ_FAILURES' | 'UP_TO_DATE' | 'BEHIND' | 'UNKNOWN';
+export type CompletenessDocType = 'NFE' | 'NFCE' | 'CTE' | 'NFSE';
+/** `BOTH` = CT-e e NFS-e (só o total dos dois lados se compara); `OTHER_ROLES` = linha informativa da NF-e. */
+export type CompletenessSide = 'RECEIVED' | 'ISSUED' | 'BOTH' | 'OTHER_ROLES';
+export type CompletenessOrigin = 'SIEG_PERIOD' | 'SIEG_NSU' | 'SEFAZ' | 'ADN' | 'UPLOAD' | 'OTHER';
+
+export interface CompletenessSignalDTO {
+  channel: CompletenessSignalChannel;
+  signal: CompletenessSignalKind;
+  /** Texto pronto em pt-BR. */
+  text: string | null;
+}
+
+export interface CompletenessReferenceDTO {
+  source: string;
+  total: number;
+  countedAt: string | null;
+}
+
+export interface CompletenessRowDTO {
+  type: CompletenessDocType;
+  side: CompletenessSide;
+  /** "aaaa-mm". */
+  month: string;
+  windowFrom: string | null;
+  windowTo: string | null;
+  present: number;
+  /** Nulo quando o estado é `NO_REFERENCE` (e então `reason` vem preenchido). */
+  reference: CompletenessReferenceDTO | null;
+  missing: number | null;
+  /** Nulo na linha informativa `OTHER_ROLES`. */
+  status: CaptureCompleteness | null;
+  reason: string | null;
+  bySource?: { source: CompletenessOrigin; count: number }[] | null;
+  /** Só linhas NFE (CMP-RN-09). */
+  siegDelivered?: number | null;
+  notice?: string | null;
+  referenceStale?: boolean;
+  memory?: string | null;
+}
+
+export interface CaptureCompletenessDTO {
+  status: CaptureCompleteness;
+  /** Texto pronto: "Faltam 2 NF-e recebidas e 1 CT-e, segundo o SIEG". */
+  text: string | null;
+  missingTotal: number | null;
+  signals: CompletenessSignalDTO[] | null;
+  /** Nulo na lista; no detalhe, a matriz tipo x origem. */
+  rows: CompletenessRowDTO[] | null;
+}
+
+export const CAPTURE_COMPLETENESS_ORDER: CaptureCompleteness[] = ['MISSING', 'NOT_GUARANTEED', 'NO_REFERENCE', 'COMPLETE'];
+
+/** Linguagem de balcão: o que o Fiscal quer saber é "está tudo aqui?". */
+export const CAPTURE_COMPLETENESS_LABELS: Record<CaptureCompleteness, string> = {
+  COMPLETE: 'Completo',
+  MISSING: 'Faltam notas',
+  NOT_GUARANTEED: 'Não garantido',
+  NO_REFERENCE: 'Sem referência',
+};
+
+export const CAPTURE_COMPLETENESS_HINTS: Record<CaptureCompleteness, string> = {
+  COMPLETE: 'Tudo o que o SIEG informa para esta empresa já está no Taxify.',
+  MISSING: 'O SIEG informa mais notas do que as que estão no Taxify. Veja quais tipos no detalhe.',
+  NOT_GUARANTEED: 'Nada falta pelas contagens, mas há uma lacuna ou erro de leitura do NSU do escritório: pode faltar nota.',
+  NO_REFERENCE: 'O SIEG não informou o total do mês, então não dá para dizer se falta algo. O detalhe mostra quanto há.',
+};
+
+export const CAPTURE_COMPLETENESS_TONES: Record<CaptureCompleteness, string> = {
+  COMPLETE: 'ok',
+  MISSING: 'danger',
+  NOT_GUARANTEED: 'warn',
+  NO_REFERENCE: '',
+};
+
+export const CAPTURE_COMPLETENESS_ICONS: Record<CaptureCompleteness, string> = {
+  COMPLETE: 'circle-check',
+  MISSING: 'circle-xmark',
+  NOT_GUARANTEED: 'triangle-exclamation',
+  NO_REFERENCE: 'circle-minus',
+};
+
+export const COMPLETENESS_TYPE_LABELS: Record<CompletenessDocType, string> = {
+  NFE: 'NF-e',
+  NFCE: 'NFC-e',
+  CTE: 'CT-e',
+  NFSE: 'NFS-e',
+};
+
+export const COMPLETENESS_ORIGIN_LABELS: Record<CompletenessOrigin, string> = {
+  SIEG_PERIOD: 'SIEG (período)',
+  SIEG_NSU: 'SIEG (NSU)',
+  SEFAZ: 'SEFAZ',
+  ADN: 'ADN',
+  UPLOAD: 'Upload',
+  OTHER: 'Outra',
+};
 
 // ------------------------------------------------- Comparação e pedidos --
 

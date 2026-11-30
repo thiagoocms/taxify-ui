@@ -44,6 +44,9 @@ export class CapturePanelService {
     for (const status of filter.situacao) {
       params = params.append('situacao', status);
     }
+    for (const completude of filter.completude) {
+      params = params.append('completude', completude);
+    }
     if (filter.canal) params = params.set('canal', filter.canal);
     if (filter.tipo) params = params.set('tipo', filter.tipo);
     const busca = filter.busca.trim();

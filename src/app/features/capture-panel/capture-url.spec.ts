@@ -1,5 +1,5 @@
 import { convertToParamMap } from '@angular/router';
-import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, toggleStatus } from './capture-url';
+import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, toggleCompleteness, toggleStatus } from './capture-url';
 
 describe('capture-url (filtros na URL, CP-RN-13)', () => {
   it('lê os filtros da URL e ignora valores desconhecidos', () => {
@@ -26,6 +26,7 @@ describe('capture-url (filtros na URL, CP-RN-13)', () => {
   it('o padrão sai da URL', () => {
     expect(paramsFromFilter(EMPTY_FILTER)).toEqual({
       situacao: null,
+      completude: null,
       canal: null,
       tipo: null,
       busca: null,
@@ -40,6 +41,17 @@ describe('capture-url (filtros na URL, CP-RN-13)', () => {
     expect(params['incluirInativas']).toBe('true');
     expect(params['sort']).toBe('name');
     expect(params['page']).toBe(1);
+  });
+
+  it('completude na URL: repetida ou por vírgula, valor desconhecido ignorado, ordem do pior para o melhor', () => {
+    const filter = filterFromParams(convertToParamMap({ completude: ['complete', 'MISSING', 'XYZ'] }), 'firm');
+    expect(filter.completude).toEqual(['MISSING', 'COMPLETE']);
+    expect(filterFromParams(convertToParamMap({ completude: 'NOT_GUARANTEED,NO_REFERENCE' }), 'firm').completude).toEqual(['NOT_GUARANTEED', 'NO_REFERENCE']);
+    expect(filterFromParams(convertToParamMap({}), 'firm').completude).toEqual([]);
+    expect(paramsFromFilter({ ...EMPTY_FILTER, completude: ['MISSING'] })['completude']).toEqual(['MISSING']);
+    expect(hasActiveFilter({ ...EMPTY_FILTER, completude: ['MISSING'] })).toBeTrue();
+    expect(toggleCompleteness(['COMPLETE'], 'MISSING')).toEqual(['MISSING', 'COMPLETE']);
+    expect(toggleCompleteness(['MISSING'], 'MISSING')).toEqual([]);
   });
 
   it('cartão do resumo liga e desliga a situação', () => {
