@@ -19,6 +19,7 @@ import { Button } from '../../shared/components/button/button';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 import { formatLocalDate, formatLocalDateTime } from '../../shared/utils/format';
 import { dateTimeOrNever, failureText, shortDateTime, shortMonth, sideMemoText, timeOf } from './capture-format';
+import { completenessBadge, groupByMonth, ORIGIN_NOTE, rowView, signalView } from './capture-completeness';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_MODE_HINTS, CAPTURE_MODE_LABELS, captureMode, gapText, lagText, NO_COUNT_TEXT, noCountInNsu, parallelLines } from './capture-nsu';
 import { CAPTURE_STATUS_ICONS, CertificateActionView, isMissingCertificateStage, priorityRequestText, SyncButtonView } from './capture-view';
@@ -75,6 +76,7 @@ export class CaptureDetailPanelComponent {
   readonly shortDateTime = shortDateTime;
   readonly timeOf = timeOf;
   readonly displayPosition = displayPosition;
+  readonly originNote = ORIGIN_NOTE;
 
   constructor() {
     // Abriu: o foco vai para o painel (leitor de tela anuncia o diálogo; Tab segue dentro dele).
@@ -119,6 +121,18 @@ export class CaptureDetailPanelComponent {
   readonly lagLine = computed(() => lagText(this.nsu()));
   readonly gapLine = computed(() => gapText(this.nsu()?.gap));
   readonly parallelList = computed(() => parallelLines(this.nsu()?.parallel));
+
+  /** "Tudo desta empresa está no Taxify?" (spec CMP): nulo com a chave desligada, e a seção some. */
+  readonly completeness = computed(() => {
+    const c = this.detail()?.completeness;
+    const badge = completenessBadge(c);
+    if (!c || !badge) return null;
+    return {
+      badge,
+      signals: (c.signals ?? []).map(signalView),
+      months: groupByMonth(c.rows).map((group) => ({ label: group.label, rows: group.rows.map(rowView) })),
+    };
+  });
 
   readonly priorityText = computed(() => {
     const request = this.detail()?.channels.SIEG.priorityRequest;
@@ -196,6 +210,16 @@ export class CaptureDetailPanelComponent {
   /** No modo NSU a contagem velha não vale: "Sem contagem (captura pelo NSU)" no lugar do total e da falta. */
   noCount(side: CaptureSideDTO | null | undefined): boolean {
     return noCountInNsu(this.mode(), side);
+  }
+
+  /** Quantas NF-e do lado estão no Taxify (de qualquer origem); nulo com a chave desligada. */
+  present(side: CaptureSideDTO | null | undefined): number | null {
+    return side?.present ?? null;
+  }
+
+  /** O presente; sem ele (chave desligada), o `storedAnySource` de antes. */
+  stored(side: CaptureSideDTO | null | undefined): number | null {
+    return side?.present ?? side?.storedAnySource ?? null;
   }
 
   /** Só a contagem que falta para exibir; a pendência em si é a situação que o backend calculou. */

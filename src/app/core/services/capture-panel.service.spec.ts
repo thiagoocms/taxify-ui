@@ -30,6 +30,17 @@ describe('CapturePanelService', () => {
     platform.flush({});
   });
 
+  it('completude vai repetida (`completude=A&completude=B`) e só quando escolhida', () => {
+    service.list('firm', { ...EMPTY_FILTER, completude: ['MISSING', 'NOT_GUARANTEED'] }).subscribe();
+    const req = controller.expectOne((r) => r.url === `${environment.apiUrl}/capture-panel`);
+    expect(req.request.params.getAll('completude')).toEqual(['MISSING', 'NOT_GUARANTEED']);
+    req.flush({});
+    service.list('firm', EMPTY_FILTER).subscribe();
+    const none = controller.expectOne((r) => r.url === `${environment.apiUrl}/capture-panel`);
+    expect(none.request.params.has('completude')).toBeFalse();
+    none.flush({});
+  });
+
   it('não sonda a visão da plataforma: o menu usa a flag do /firm-access', () => {
     expect((service as unknown as Record<string, unknown>)['ensurePlatformChecked']).toBeUndefined();
     controller.expectNone((r) => r.url.includes('/platform/capture-panel'));

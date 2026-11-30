@@ -1,10 +1,12 @@
 import { Params, ParamMap } from '@angular/router';
 import {
   CAPTURE_CHANNEL_LABELS,
+  CAPTURE_COMPLETENESS_ORDER,
   CAPTURE_DOC_TYPE_LABELS,
   CAPTURE_SORT_LABELS,
   CAPTURE_STATUS_ORDER,
   CaptureChannel,
+  CaptureCompleteness,
   CaptureDocType,
   CapturePanelFilter,
   CaptureScope,
@@ -23,6 +25,7 @@ export const MAX_PAGE = 100000;
 
 export const EMPTY_FILTER: CapturePanelFilter = {
   situacao: [],
+  completude: [],
   canal: null,
   tipo: null,
   busca: '',
@@ -47,6 +50,12 @@ export function filterFromParams(params: ParamMap, scope: CaptureScope): Capture
       .map((value) => value.trim().toUpperCase()),
   );
   const situacao = CAPTURE_STATUS_ORDER.filter((status) => statuses.has(status));
+  const completeness = new Set(
+    params
+      .getAll('completude')
+      .flatMap((value) => value.split(','))
+      .map((value) => value.trim().toUpperCase()),
+  );
   const page = Number(params.get('page'));
   const firmId = params.get('firmId')?.trim() || null;
   const canal = oneOf(params.get('canal')?.toUpperCase() ?? null, Object.keys(CAPTURE_CHANNEL_LABELS) as CaptureChannel[]);
@@ -55,6 +64,7 @@ export function filterFromParams(params: ParamMap, scope: CaptureScope): Capture
   return {
     situacao: semCertificado ? [] : situacao,
     semCertificado,
+    completude: CAPTURE_COMPLETENESS_ORDER.filter((item) => completeness.has(item)),
     canal: semCertificado && canal === 'SIEG' ? null : canal,
     tipo: oneOf(params.get('tipo')?.toUpperCase() ?? null, Object.keys(CAPTURE_DOC_TYPE_LABELS) as CaptureDocType[]),
     busca: (params.get('busca') ?? '').slice(0, 100),
@@ -69,6 +79,7 @@ export function filterFromParams(params: ParamMap, scope: CaptureScope): Capture
 export function paramsFromFilter(filter: CapturePanelFilter): Params {
   return {
     situacao: filter.situacao.length ? filter.situacao : null,
+    completude: filter.completude.length ? filter.completude : null,
     canal: filter.canal,
     tipo: filter.tipo,
     busca: filter.busca.trim() || null,
@@ -88,6 +99,7 @@ export function sameFilter(a: CapturePanelFilter, b: CapturePanelFilter): boolea
 export function hasActiveFilter(filter: CapturePanelFilter): boolean {
   return (
     filter.situacao.length > 0 ||
+    filter.completude.length > 0 ||
     !!filter.canal ||
     !!filter.tipo ||
     !!filter.busca.trim() ||
@@ -95,6 +107,17 @@ export function hasActiveFilter(filter: CapturePanelFilter): boolean {
     filter.semCertificado ||
     !!filter.firmId
   );
+}
+
+/** Liga ou desliga uma completude no filtro (cartões "Tudo está no Taxify?"). */
+export function toggleCompleteness(current: CaptureCompleteness[], value: CaptureCompleteness): CaptureCompleteness[] {
+  const set = new Set(current);
+  if (set.has(value)) {
+    set.delete(value);
+  } else {
+    set.add(value);
+  }
+  return CAPTURE_COMPLETENESS_ORDER.filter((item) => set.has(item));
 }
 
 /** Liga ou desliga uma situação no filtro (cartões do resumo). */
