@@ -33,8 +33,15 @@ export interface SignupRequestDTO {
 }
 
 export interface SignupResponseDTO {
-  status: 'PENDING_VERIFICATION';
+  status: 'PENDING_VERIFICATION' | 'TRIAL';
   verificationHours: number;
+  /** Ausente (backend antigo) vale `true`. Com `false` a conta já nasce em teste, sem e-mail de confirmação. */
+  verificationRequired?: boolean;
+}
+
+/** Só `false` explícito dispensa a confirmação por e-mail; campo ausente conta como exigida. */
+export function isVerificationRequired(response: Pick<SignupResponseDTO, 'verificationRequired'> | null | undefined): boolean {
+  return response?.verificationRequired !== false;
 }
 
 export interface SignupVerifyResponseDTO {
