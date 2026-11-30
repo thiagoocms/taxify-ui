@@ -7,6 +7,7 @@ import {
   faArrowsRotate,
   faBan,
   faCircleCheck,
+  faCircleInfo,
   faCirclePause,
   faCirclePlay,
   faCircleStop,
@@ -27,6 +28,11 @@ import { httpStatusOf } from '../../core/models/api-error.model';
 import {
   CAPTURE_CHANNEL_LABELS,
   CAPTURE_CHANNEL_SHORT,
+  CAPTURE_COMPLETENESS_HINTS,
+  CAPTURE_COMPLETENESS_ICONS,
+  CAPTURE_COMPLETENESS_LABELS,
+  CAPTURE_COMPLETENESS_ORDER,
+  CAPTURE_COMPLETENESS_TONES,
   CAPTURE_DOC_TYPE_LABELS,
   CAPTURE_SORT_LABELS,
   CAPTURE_STATUS_HINTS,
@@ -34,6 +40,7 @@ import {
   CAPTURE_STATUS_ORDER,
   CAPTURE_STATUS_TONES,
   CaptureChannel,
+  CaptureCompleteness,
   CaptureDocType,
   CapturePanelDetailDTO,
   CapturePanelFilter,
@@ -71,7 +78,8 @@ import {
   THEORETICAL_LAP_NOTE,
   theoreticalLapText,
 } from './capture-format';
-import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleStatus } from './capture-url';
+import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleCompleteness, toggleStatus } from './capture-url';
+import { completenessBadge, nfeCountOf, usesPresent } from './capture-completeness';
 import { captureMode, NO_COUNT_TEXT, noCountInNsu, syncOutcomeView } from './capture-nsu';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
@@ -118,6 +126,11 @@ export class CapturePanelComponent implements OnInit {
   readonly statusHints: Record<string, string> = CAPTURE_STATUS_HINTS;
   readonly statusTones: Record<string, string> = CAPTURE_STATUS_TONES;
   readonly statusIcons: Record<string, string> = CAPTURE_STATUS_ICONS;
+  readonly completenessLabels: Record<string, string> = CAPTURE_COMPLETENESS_LABELS;
+  readonly completenessHints: Record<string, string> = CAPTURE_COMPLETENESS_HINTS;
+  readonly completenessTones: Record<string, string> = CAPTURE_COMPLETENESS_TONES;
+  readonly completenessIcons: Record<string, string> = CAPTURE_COMPLETENESS_ICONS;
+  readonly completenessBadge = completenessBadge;
   readonly channelKeys: CaptureChannel[] = ['SIEG', 'SEFAZ', 'ADN', 'SEFAZ_CTE'];
   readonly channelShort = CAPTURE_CHANNEL_SHORT;
   readonly theoreticalNote = THEORETICAL_LAP_NOTE;
@@ -190,6 +203,21 @@ export class CapturePanelComponent implements OnInit {
     })).filter((card) => card.status !== 'NOT_CONFIGURED' || card.count > 0 || card.active); // "Não configurado" só com contagem
   });
 
+  /** Cartões "Tudo está no Taxify?": só com a chave da completude ligada (a API manda `summary.completeness`). */
+  readonly completenessCards = computed(() => {
+    const counts = this.summary()?.completeness;
+    if (!counts) return [];
+    const active = new Set(this.filter().completude);
+    return CAPTURE_COMPLETENESS_ORDER.map((status) => ({ status, count: counts[status] ?? 0, active: active.has(status) }));
+  });
+
+  /** Há completude na página: a coluna "Completo?" aparece; sem ela a tabela fica como antes. */
+  readonly hasCompleteness = computed(() => this.rows().some((row) => !!row.completeness));
+  /** O presente de qualquer origem substitui as "vindas do SIEG" na coluna de NF-e. */
+  readonly nfeUsesPresent = computed(() =>
+    this.rows().some((row) => usesPresent([row.channels?.SIEG?.received, row.channels?.SIEG?.issued])),
+  );
+
   /** Card "Sem certificado": sempre visível, cinza com 0; alterna com os cards de situação. */
   readonly certificateCard = computed(() => {
     const missing = this.summary()?.missingCertificate;
@@ -226,24 +254,35 @@ export class CapturePanelComponent implements OnInit {
   private readonly statusCell = viewChild.required<TemplateRef<unknown>>('statusCell');
   private readonly channelsCell = viewChild.required<TemplateRef<unknown>>('channelsCell');
   private readonly nfeCell = viewChild.required<TemplateRef<unknown>>('nfeCell');
+  private readonly completenessCell = viewChild.required<TemplateRef<unknown>>('completenessCell');
   private readonly queueCell = viewChild.required<TemplateRef<unknown>>('queueCell');
   private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
 
-  readonly columns = computed<TableColumn[]>(() => [
-    { name: this.isPlatform ? 'Escritório / empresa' : 'Empresa', cellTemplate: this.companyCell() },
-    { name: 'Situação', cellTemplate: this.statusCell() },
-    { name: 'Canais', cellTemplate: this.channelsCell() },
-    // Recebidas e emitidas numa coluna só: a tabela cabe em 1366 px sem rolagem (QA B-2).
-    { name: 'NF-e (vindas / total SIEG)', cellTemplate: this.nfeCell(), headerClass: 'justify-content-end' },
-    { name: 'Fila SIEG', cellTemplate: this.queueCell() },
-    { name: 'Ações', cellTemplate: this.actionsCell(), headerClass: 'justify-content-end' },
-  ]);
+  readonly columns = computed<TableColumn[]>(() => {
+    const completeness: TableColumn[] = this.hasCompleteness()
+      ? [{ name: 'Tudo no Taxify?', cellTemplate: this.completenessCell() }]
+      : [];
+    return [
+      { name: this.isPlatform ? 'Escritório / empresa' : 'Empresa', cellTemplate: this.companyCell() },
+      { name: 'Situação', cellTemplate: this.statusCell() },
+      ...completeness,
+      { name: 'Canais', cellTemplate: this.channelsCell() },
+      // Recebidas e emitidas numa coluna só: a tabela cabe em 1366 px sem rolagem (QA B-2).
+      {
+        name: this.nfeUsesPresent() ? 'NF-e (no Taxify / total SIEG)' : 'NF-e (vindas / total SIEG)',
+        cellTemplate: this.nfeCell(),
+        headerClass: 'justify-content-end',
+      },
+      { name: 'Fila SIEG', cellTemplate: this.queueCell() },
+      { name: 'Ações', cellTemplate: this.actionsCell(), headerClass: 'justify-content-end' },
+    ];
+  });
 
   readonly tableConfig: TableConfig = { headerVisible: true };
 
   constructor() {
     inject(FaIconLibrary).addIcons(
-      faArrowsRotate, faBan, faCircleCheck, faCircleMinus, faCirclePause, faCirclePlay, faCircleStop, faCircleXmark, faClock, faEye,
+      faArrowsRotate, faBan, faCircleCheck, faCircleInfo, faCircleMinus, faCirclePause, faCirclePlay, faCircleStop, faCircleXmark, faClock, faEye,
       faHourglassHalf, faLock, faPowerOff, faSatelliteDish, faTriangleExclamation, faXmark,
     );
   }
@@ -364,7 +403,11 @@ export class CapturePanelComponent implements OnInit {
   }
 
   toggleCertificateFilter(): void {
-    this.navigate({ semCertificado: !this.filter().semCertificado, situacao: [] });
+    this.navigate({ semCertificado: !this.filter().semCertificado, situacao: [], completude: [] });
+  }
+
+  toggleCompletenessFilter(status: CaptureCompleteness): void {
+    this.navigate({ completude: toggleCompleteness(this.filter().completude, status), semCertificado: false });
   }
 
   /** "Enviar certificado" abre a ficha da empresa. */
@@ -385,11 +428,12 @@ export class CapturePanelComponent implements OnInit {
     return row.channels?.[channel]?.status ?? null;
   }
 
-  /** "180 / 200" (vindas do SIEG / informadas pelo SIEG). Sem verificação, "—". */
+  /** "180 / 200" (no Taxify de qualquer origem / informadas pelo SIEG; sem o presente, as vindas do SIEG). Sem verificação, "—". */
   sideText(side: CaptureSideDTO | null | undefined, row?: CapturePanelRowDTO): string {
-    if (!side || side.imported == null) return '—';
-    if (noCountInNsu(row?.channels?.SIEG?.mode, side)) return `${side.imported} / ${NO_COUNT_TEXT}`;
-    return `${side.imported} / ${side.totalSieg ?? '—'}`;
+    const count = nfeCountOf(side);
+    if (!side || count == null) return '—';
+    if (noCountInNsu(row?.channels?.SIEG?.mode, side)) return `${count} / ${NO_COUNT_TEXT}`;
+    return `${count} / ${side.totalSieg ?? '—'}`;
   }
 
   sideMonth(side: CaptureSideDTO | null | undefined): string {

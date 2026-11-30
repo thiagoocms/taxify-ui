@@ -66,6 +66,28 @@
       </div>
     }
 
+    <!-- Tudo desta empresa está no Taxify? (completude, spec CMP): cada cartão liga/desliga o filtro `completude`. -->
+    @if (completenessCards().length) {
+      <div class="completeness-cards" role="group" aria-label="Tudo está no Taxify? (clique para filtrar)">
+        @for (card of completenessCards(); track card.status) {
+          <button
+            type="button"
+            [class]="'summary-card ' + completenessTones[card.status]"
+            [class.active]="card.active"
+            [attr.aria-pressed]="card.active"
+            [title]="completenessHints[card.status]"
+            (click)="toggleCompletenessFilter(card.status)"
+          >
+            <span class="card-value">{{ card.count }}</span>
+            <span class="card-label">
+              <fa-icon [icon]="['fas', completenessIcons[card.status]]" aria-hidden="true"></fa-icon>
+              {{ completenessLabels[card.status] }}
+            </span>
+          </button>
+        }
+      </div>
+    }
+
     <!-- Acompanhamento do NSU e dos pedidos de período (só o escritório; a plataforma tem o agregado no console) -->
     @if (!isPlatform) {
       <nav class="nsu-links" aria-label="NSU e pedidos de período">
@@ -141,6 +163,15 @@
       </p>
     }
 
+    @if (filter().completude.length) {
+      <p class="cell-sub active-filter">
+        Está tudo no Taxify?
+        @for (status of filter().completude; track status; let last = $last) {
+          <strong>{{ completenessLabels[status] }}</strong>{{ last ? '' : ', ' }}
+        }
+      </p>
+    }
+
     @if (loadError()) {
       <div class="empty-hero" role="alert">
         <fa-icon [icon]="errorIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
@@ -194,9 +225,15 @@
         }
       </dl>
       <p class="cell-sub mb-0">
-        A situação geral é a pior entre os canais com direito (SIEG, SEFAZ, ADN e SEFAZ CT-e). NF-e: notas vindas do SIEG / total
-        informado pelo SIEG (é o que define o que falta); o detalhe mostra também as notas no Taxify de qualquer origem
-        (SIEG, SEFAZ ou upload). A posição na fila 1 é a próxima a ser atendida.
+        A situação geral é a pior entre os canais com direito (SIEG, SEFAZ, ADN e SEFAZ CT-e).
+        @if (nfeUsesPresent()) {
+          NF-e: notas no Taxify, de qualquer origem (SIEG, SEFAZ ou upload) e sem repetição / total informado pelo SIEG (é o que
+          define o que falta); o detalhe mostra de onde veio cada nota.
+        } @else {
+          NF-e: notas vindas do SIEG / total informado pelo SIEG (é o que define o que falta); o detalhe mostra também as notas
+          no Taxify de qualquer origem (SIEG, SEFAZ ou upload).
+        }
+        A posição na fila 1 é a próxima a ser atendida.
       </p>
     </details>
   }
@@ -249,13 +286,27 @@
 </ng-template>
 
 <ng-template #nfeCell let-row="row">
-  <dl class="nfe-col" [title]="'Vindas do SIEG / informadas pelo SIEG'">
+  <dl class="nfe-col" [title]="nfeUsesPresent() ? 'No Taxify (qualquer origem) / informadas pelo SIEG' : 'Vindas do SIEG / informadas pelo SIEG'">
     <div><dt>Rec.</dt><dd>{{ sideText(row.channels?.SIEG?.received, row) }}</dd></div>
     <div><dt>Emit.</dt><dd>{{ sideText(row.channels?.SIEG?.issued, row) }}</dd></div>
     @if (sideMonth(row.channels?.SIEG?.received) || sideMonth(row.channels?.SIEG?.issued); as month) {
       <div class="cell-sub">{{ month }}</div>
     }
   </dl>
+</ng-template>
+
+<ng-template #completenessCell let-row="row">
+  @if (completenessBadge(row.completeness); as c) {
+    <div class="completeness-col" [title]="c.text">
+      <span [class]="'state-badge ' + c.tone">
+        <fa-icon [icon]="['fas', c.icon]" aria-hidden="true"></fa-icon>
+        {{ c.label }}
+      </span>
+      <div class="cell-sub reason">{{ c.text }}</div>
+    </div>
+  } @else {
+    <span class="cell-sub">—</span>
+  }
 </ng-template>
 
 <ng-template #queueCell let-row="row">
