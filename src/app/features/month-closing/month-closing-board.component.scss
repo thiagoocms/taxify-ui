@@ -1,0 +1,119 @@
+@use '../../shared/styles/list-patterns' as *;
+@use '../../shared/styles/page-patterns' as *;
+@use '../../shared/styles/summary-cards' as *;
+
+.fixed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid #cfe0f5;
+  border-left: 4px solid #1f5fa8;
+  border-radius: 8px;
+  background: #f2f7fd;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text-title);
+
+  fa-icon {
+    color: #1f5fa8;
+    margin-top: 1px;
+  }
+}
+
+.filters-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 16px;
+  margin-bottom: 8px;
+
+  .month-nav,
+  app-month-nav {
+    height: 49px;
+    margin-bottom: 21px;
+  }
+}
+
+.field-search {
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+
+.field-select {
+  flex: 0 1 200px;
+  min-width: 160px;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (max-width: 576px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.summary-note {
+  margin: 0 0 14px;
+}
+
+.company-cell {
+  min-width: 200px;
+}
+
+.company-link {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+.obligations {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 300px;
+}
+
+.obligation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.obligation-name {
+  font-weight: 600;
+  min-width: 96px;
+}
+
+.obligation-due {
+  font-size: 12px;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+}
+
+.value-cell {
+  white-space: nowrap;
+}
+
+// 390 px: a tabela rola na horizontal dentro do invólucro, sem cortar a página.
+.table-wrapper {
+  overflow-x: auto;
+}

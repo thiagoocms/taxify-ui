@@ -1,0 +1,139 @@
+<app-page
+  helpId="fechamento"
+  pageTitle="Fechamento do mês"
+  pageDescription="O que falta fazer em cada empresa da carteira no mês, até quando, e os valores para digitar no portal oficial"
+>
+  @if (featureOff()) {
+    <div class="empty-hero" role="status">
+      <fa-icon [icon]="lockIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Fechamento do mês não está disponível</h6>
+      <p>A funcionalidade ainda não foi liberada para o seu escritório. O item some do menu enquanto estiver desligado.</p>
+    </div>
+  } @else {
+    <app-context-notice [message]="monthNotice()"></app-context-notice>
+
+    <div class="fixed-notice" role="note">
+      <fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon>
+      <span>{{ disclaimer }} {{ previewDisclaimer }}</span>
+    </div>
+    @if (holidays(); as text) {
+      <div class="notice" role="note">
+        <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+        <span>{{ text }}</span>
+      </div>
+    }
+
+    <div class="filters-main" role="search">
+      <app-month-nav [month]="month()" ariaLabel="Competência do fechamento" (monthChange)="onMonthChange($event)"></app-month-nav>
+      <div class="field-search">
+        <app-input label="Empresa ou CNPJ" inputId="closing-search" [formControl]="searchControl"></app-input>
+      </div>
+      <div class="field-select">
+        <app-input label="Obrigação" inputId="closing-obligation" type="select" [options]="obligationOptions()" [formControl]="obligationControl"></app-input>
+      </div>
+      <div class="field-select">
+        <app-input label="Regime" inputId="closing-regime" type="select" [options]="regimeOptions" [formControl]="regimeControl"></app-input>
+      </div>
+    </div>
+
+    @if (board(); as data) {
+      <!-- Resumo: conta obrigações (não empresas) da lista filtrada inteira, não só da página. -->
+      <div class="summary-cards" role="group" aria-label="Obrigações por situação (clique para filtrar)">
+        @for (card of cards(); track card.status) {
+          <button
+            type="button"
+            [class]="'summary-card ' + cardTones[card.status]"
+            [class.active]="card.active"
+            [attr.aria-pressed]="card.active"
+            (click)="toggleStatus(card.status)"
+          >
+            <span class="card-value">{{ card.count }}</span>
+            <span class="card-label">{{ card.label }}</span>
+          </button>
+        }
+      </div>
+      <p class="cell-sub summary-note">
+        {{ data.summary.companies }} {{ data.summary.companies === 1 ? 'empresa' : 'empresas' }} no mês. Os números contam obrigações, não empresas.
+      </p>
+    }
+
+    @if (loadError()) {
+      <div class="empty-hero" role="alert">
+        <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+        <h6>Não foi possível abrir o fechamento</h6>
+        <p>{{ loadError() }}</p>
+        <div class="d-flex gap-2 justify-content-center mt-3">
+          <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+          @if (hasFilter()) {
+            <app-button label="Limpar filtros" variant="text" (onClick)="clearFilters()"></app-button>
+          }
+        </div>
+      </div>
+    } @else if (loading() && !loaded()) {
+      <app-loader message="Carregando o fechamento do mês..."></app-loader>
+    } @else if (loaded() && !rows().length) {
+      <div class="empty-hero">
+        <fa-icon [icon]="emptyIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+        @if (hasFilter()) {
+          <h6>Nenhuma empresa com esses filtros</h6>
+          <p>Tire um filtro ou escolha outro mês.</p>
+          <app-button class="mt-2" label="Limpar filtros" variant="text" (onClick)="clearFilters()"></app-button>
+        } @else {
+          <h6>Nenhuma empresa para este mês</h6>
+          <p>Não há empresa ativa na sua carteira para a competência escolhida.</p>
+        }
+      </div>
+    } @else if (loaded()) {
+      <div class="table-wrapper" [class.is-loading]="loading()">
+        <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig" (rowClick)="open($event)"></app-table>
+        @if (loading()) {
+          <app-loader variant="overlay" message="Atualizando..."></app-loader>
+        }
+      </div>
+      @if (totalPages() > 1) {
+        <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+      }
+      <p class="disclaimer">{{ totalElements() }} {{ totalElements() === 1 ? 'empresa' : 'empresas' }} na lista. {{ disclaimer }}</p>
+    }
+  }
+</app-page>
+
+<ng-template #companyCell let-row="row">
+  <div class="company-cell">
+    <a class="company-link" [routerLink]="['/fechamento', row.companyId]" [queryParams]="sheetParams()" (click)="$event.stopPropagation()">{{ row.name }}</a>
+    <div class="cell-sub">{{ formatDocument(row.document) }}</div>
+    <div class="cell-sub" [class.text-warning]="!row.taxRegime">{{ regimeLabel(row.taxRegime) }}</div>
+  </div>
+</ng-template>
+
+<ng-template #obligationsCell let-row="row">
+  <div class="obligations">
+    @for (obligation of row.obligations; track obligation.code) {
+      <div class="obligation">
+        <span class="obligation-name">{{ obligation.name }}</span>
+        <span class="obligation-due">{{ dueLabel(obligation.dueDate) }}</span>
+        <span [class]="'state-badge ' + statusBadge(obligation.status)">{{ statusLabel(obligation.status) }}</span>
+      </div>
+    } @empty {
+      <span class="cell-sub">{{ obligationsSummaryText(row) }}</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #taxesCell let-row="row">
+  <div class="value-cell">
+    <strong>{{ formatMoney(row.estimatedTotalTaxes) }}</strong>
+    <div class="cell-sub">prévia pelas notas</div>
+  </div>
+</ng-template>
+
+<ng-template #alertsCell let-row="row">
+  <div class="status-cell">
+    @if (row.alerts.length) {
+      <span class="state-badge warn" [title]="row.alerts.join(', ')">{{ row.alerts.length }} {{ row.alerts.length === 1 ? 'alerta' : 'alertas' }}</span>
+    }
+    @if (row.closingStatus === 'CLOSED') {
+      <span class="state-badge ok">Mês fechado</span>
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,182 @@
+<app-page
+  helpId="fechamento"
+  [pageTitle]="sheet()?.name || 'Fechamento do mês'"
+  pageDescription="Obrigações do mês e os valores que o Taxify já tem, para conferir e digitar no portal oficial"
+>
+  <div class="top-bar">
+    <a class="back-link" routerLink="/fechamento" [queryParams]="backParams()">&larr; Voltar ao painel</a>
+    <app-month-nav [month]="month()" ariaLabel="Competência do fechamento" (monthChange)="onMonthChange($event)"></app-month-nav>
+  </div>
+
+  @if (featureOff()) {
+    <div class="empty-hero" role="status">
+      <fa-icon [icon]="lockIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Fechamento do mês não está disponível</h6>
+      <p>A funcionalidade ainda não foi liberada para o seu escritório.</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir a ficha</h6>
+      <p>{{ loadError() }}</p>
+      <div class="d-flex gap-2 justify-content-center mt-3">
+        <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+        <a class="btn btn-sm btn-link" routerLink="/fechamento" [queryParams]="backParams()">Voltar ao painel</a>
+      </div>
+    </div>
+  } @else if (loading() && !sheet()) {
+    <app-loader message="Carregando a ficha da empresa..."></app-loader>
+  } @else if (sheet()) {
+    @let data = sheet()!;
+    <div class="fixed-notice" role="note">
+      <fa-icon [icon]="infoIcon" aria-hidden="true"></fa-icon>
+      <span>{{ disclaimer }} {{ previewDisclaimer }}</span>
+    </div>
+    @if (holidays(); as text) {
+      <div class="notice" role="note">
+        <fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon>
+        <span>{{ text }}</span>
+      </div>
+    }
+
+    <section class="company-head" aria-label="Empresa">
+      <div>
+        <strong>{{ data.name }}</strong>
+        <div class="cell-sub">{{ formatDocument(data.document) }} &middot; {{ regimeLabel(data.taxRegime) }}</div>
+      </div>
+      <div class="head-facts">
+        <span class="fact"><span class="cell-sub">Impostos estimados (prévia)</span> {{ formatMoney(data.estimatedTotalTaxes) }}</span>
+        @if (data.closingStatus === 'CLOSED') {
+          <span class="state-badge ok">Mês fechado</span>
+        } @else {
+          <span class="state-badge">Mês aberto</span>
+        }
+        @if (data.alerts.length) {
+          <span class="state-badge warn" [title]="data.alerts.join(', ')">{{ data.alerts.length }} {{ data.alerts.length === 1 ? 'alerta' : 'alertas' }} da apuração</span>
+        }
+        <a class="link" [routerLink]="['/apuracao', data.companyId]" [queryParams]="backParams()">Abrir a apuração</a>
+      </div>
+    </section>
+
+    <h2 class="section-title">Obrigações do mês</h2>
+    @if (!data.obligations.length) {
+      <p class="cell-sub">Nenhuma obrigação se aplica a esta empresa na competência.</p>
+    }
+    <ul class="obligation-list">
+      @for (obligation of data.obligations; track obligation.code) {
+        <li class="obligation-card">
+          <div class="obligation-head">
+            <div>
+              <strong class="obligation-title">{{ obligation.name }}</strong>
+              <span class="cell-sub"> &middot; {{ kindLabel(obligation.kind) }}</span>
+            </div>
+            <span [class]="'state-badge ' + statusBadge(obligation.status)" [title]="statusHint(obligation.status)">{{ statusLabel(obligation.status) }}</span>
+          </div>
+          <dl class="facts">
+            <div><dt>Prazo</dt><dd>{{ dueLabel(obligation.dueDate) }}</dd></div>
+            @if (obligation.dueRuleText) {
+              <div><dt>Regra do prazo</dt><dd>{{ obligation.dueRuleText }}</dd></div>
+            }
+            @if (obligation.sourceReference) {
+              <div>
+                <dt>Fonte</dt>
+                <dd>
+                  {{ obligation.sourceReference }}
+                  @if (safeSourceUrl(obligation.sourceUrl); as url) {
+                    <a class="link" [href]="url" target="_blank" rel="noopener noreferrer">abrir a norma</a>
+                  }
+                </dd>
+              </div>
+            }
+            @if (obligation.revenueCode) {
+              <div><dt>Código de receita</dt><dd>{{ obligation.revenueCode }}</dd></div>
+            }
+            @if (obligation.amount) {
+              <div><dt>Valor da guia</dt><dd>{{ formatMoney(obligation.amount) }}</dd></div>
+            }
+            @if (obligation.markedBy) {
+              <div>
+                <dt>Marcada por</dt>
+                <dd>{{ obligation.markedBy }}@if (obligation.markedAt) { em {{ formatInstant(obligation.markedAt) }}}@if (obligation.doneAt) { (feita em {{ formatDate(obligation.doneAt) }}) }</dd>
+              </div>
+            }
+            @if (obligation.notes) {
+              <div><dt>Observação</dt><dd class="notes">{{ obligation.notes }}</dd></div>
+            }
+          </dl>
+          @if (canMark) {
+            <div class="obligation-actions">
+              <app-button
+                [label]="obligation.version != null ? 'Alterar marcação' : 'Marcar'"
+                variant="outlined"
+                [write]="true"
+                (onClick)="openMark(obligation)"
+              ></app-button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <h2 class="section-title">Valores para digitar <span class="state-badge info">Prévia</span></h2>
+    @if (!blocks().length) {
+      <p class="cell-sub">Nenhum valor do Taxify se aplica a esta empresa neste mês.</p>
+    }
+    @for (view of blocks(); track view.key) {
+      <section class="value-block" [attr.aria-label]="view.title">
+        <header class="block-head">
+          <div>
+            <h3>{{ view.title }}</h3>
+            <div class="cell-sub">{{ view.block.label }} &middot; {{ originLabel(view.block.origin) }}</div>
+          </div>
+          @if (isPreviewBlock(view.block)) {
+            <span class="state-badge info">Prévia</span>
+          }
+        </header>
+
+        @for (warning of view.block.warnings; track $index) {
+          <p class="block-warning" role="note"><fa-icon [icon]="warnIcon" aria-hidden="true"></fa-icon> {{ warning }}</p>
+        }
+
+        <ul class="lines">
+          @for (line of view.block.lines; track $index) {
+            <li class="line">
+              <div class="line-main">
+                <span class="line-desc">{{ line.description }}</span>
+                <span class="line-amount">{{ formatMoney(line.amount) }}</span>
+              </div>
+              @if (line.base || line.rate || line.dueDate) {
+                <div class="line-meta cell-sub">
+                  @if (line.base) { <span>Base {{ formatMoney(line.base) }}</span> }
+                  @if (line.rate) { <span>Alíquota {{ formatRate(line.rate) }}</span> }
+                  @if (line.dueDate) { <span>Vencimento {{ formatDate(line.dueDate) }}</span> }
+                </div>
+              }
+              @if (line.memo) {
+                <details class="memo">
+                  <summary>Memória de cálculo</summary>
+                  <p>{{ line.memo }}</p>
+                </details>
+              }
+            </li>
+          }
+        </ul>
+        @switch (view.key) {
+          @case ('retentions') { <a class="link" routerLink="/retencoes" [queryParams]="backParams()">Abrir as retenções</a> }
+          @case ('fronteira') { <a class="link" routerLink="/fronteira">Abrir a Fronteira PE</a> }
+        }
+      </section>
+    }
+    <p class="disclaimer">{{ disclaimer }}</p>
+  }
+</app-page>
+
+@if (marking(); as obligation) {
+  <app-mark-obligation-panel
+    [obligation]="obligation"
+    [companyId]="companyId()"
+    [competence]="month()"
+    (closed)="closeMark()"
+    (outcome)="onOutcome($event)"
+  ></app-mark-obligation-panel>
+}
