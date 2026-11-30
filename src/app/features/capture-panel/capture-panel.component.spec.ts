@@ -509,5 +509,139 @@ describe('CapturePanelComponent', () => {
       expect(component.certificateView(NC_ROW)).toBeNull();
     });
   });
-});
 
+  describe('completude (spec CMP)', () => {
+    const COMPLETE_ROW: CapturePanelRowDTO = {
+      ...ROW,
+      completeness: { status: 'MISSING', text: 'Faltam 2 NF-e recebidas, segundo o SIEG', missingTotal: 2, signals: null, rows: null },
+      channels: {
+        ...ROW.channels,
+        SIEG: { ...ROW.channels.SIEG, received: { ...ROW.channels.SIEG.received!, imported: 0, present: 5429, totalSieg: 5429 } },
+      },
+    };
+
+    it('sem completude (chave desligada) a tela fica como hoje: sem coluna, sem cartões, título e números de antes', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(response());
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.completeness-cards')).toBeNull();
+      expect(el.textContent).not.toContain('Tudo no Taxify?');
+      expect(el.textContent).toContain('NF-e (vindas / total SIEG)');
+      expect(component.sideText(ROW.channels.SIEG.received, ROW)).toBe('60 / 60');
+    });
+
+    it('com completude: coluna com selo e texto, cartões do resumo e NF-e pelo presente (0/5.429 vira 5429/5429)', () => {
+      setup('firm', true);
+      const body = response([COMPLETE_ROW]);
+      body.summary.completeness = { MISSING: 1, COMPLETE: 4, NOT_GUARANTEED: 0, NO_REFERENCE: 2 };
+      controller.expectOne((r) => r.url === firmBase).flush(body);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const cards = [...el.querySelectorAll('.completeness-cards .summary-card')].map((card) => card.textContent?.replace(/\s+/g, ' ').trim());
+      expect(cards).toEqual(['1 Faltam notas', '0 Não garantido', '2 Sem referência', '4 Completo']);
+      expect(el.textContent).toContain('Tudo no Taxify?');
+      expect(el.textContent).toContain('NF-e (no Taxify / total SIEG)');
+      const cell = el.querySelector('.completeness-col') as HTMLElement;
+      expect(cell.textContent).toContain('Faltam notas');
+      expect(cell.textContent).toContain('Faltam 2 NF-e recebidas, segundo o SIEG');
+      expect(component.sideText(COMPLETE_ROW.channels.SIEG.received, COMPLETE_ROW)).toBe('5429 / 5429');
+    });
+
+    it('clicar no cartão filtra por `completude` na URL, sem situação nem certificado', () => {
+      setup('firm', true, { situacao: ['COM_ERRO'] });
+      const body = response([COMPLETE_ROW]);
+      body.summary.completeness = { MISSING: 1, COMPLETE: 0, NOT_GUARANTEED: 0, NO_REFERENCE: 0 };
+      controller.expectOne((r) => r.url === firmBase).flush(body);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.completeness-cards .summary-card') as HTMLButtonElement).click();
+      const [, extras] = navigate.calls.mostRecent().args;
+      expect(extras.queryParams.completude).toEqual(['MISSING']);
+      expect(extras.queryParams.page).toBeNull();
+    });
+
+    it('filtro da URL vai para a API e aparece na linha de filtros ativos', () => {
+      setup('firm', true, { completude: ['MISSING', 'NOT_GUARANTEED'] });
+      const req = controller.expectOne((r) => r.url === firmBase);
+      expect(req.request.params.getAll('completude')).toEqual(['MISSING', 'NOT_GUARANTEED']);
+      req.flush(response([COMPLETE_ROW]));
+      fixture.detectChanges();
+      expect((fixture.nativeElement.textContent as string).replace(/\s+/g, ' ')).toContain('Está tudo no Taxify? Faltam notas, Não garantido');
+    });
+
+    it('detalhe: veredito em linguagem simples, sinais, matriz por mês, memória a um clique e a frase das origens', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(response([COMPLETE_ROW]));
+      component.open(COMPLETE_ROW);
+      controller.expectOne(`${firmBase}/companies/z`).flush({
+        ...COMPLETE_ROW,
+        stages: [],
+        lastDocuments: null,
+        recoveringMonths: [],
+        completeness: {
+          status: 'NOT_GUARANTEED',
+          text: 'Nada falta pelas contagens, mas o NSU tem uma lacuna',
+          missingTotal: 0,
+          signals: [{ channel: 'SIEG_NSU', signal: 'GAP', text: 'Lacuna de NSU 1200–1210 sem recuperação: pode faltar nota desta empresa' }],
+          rows: [
+            {
+              type: 'NFE', side: 'ISSUED', month: '2026-11', windowFrom: '2026-11-01', windowTo: '2026-11-29', present: 5429,
+              reference: { source: 'SIEG', total: 5429, countedAt: '2026-11-30T08:12:00-03:00' }, missing: 0, status: 'COMPLETE', reason: null,
+              bySource: [{ source: 'SIEG_NSU', count: 5429 }], siegDelivered: 5429, notice: 'O SIEG informa 5429 e entregou 5400; 29 vieram de outra origem.',
+              memory: '5429 NF-e no Taxify (sem repetição)…',
+            },
+            {
+              type: 'CTE', side: 'BOTH', month: '2026-11', windowFrom: null, windowTo: null, present: 9, reference: null, missing: null,
+              status: 'NO_REFERENCE', reason: 'sem contagem do SIEG neste mês', bySource: [{ source: 'SEFAZ', count: 9 }],
+            },
+          ],
+        },
+      });
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const section = el.querySelector('.completeness') as HTMLElement;
+      const text = section.textContent!.replace(/\s+/g, ' ');
+      expect(text).toContain('Tudo desta empresa está no Taxify?');
+      expect(text).toContain('Não garantido Nada falta pelas contagens, mas o NSU tem uma lacuna');
+      expect(text).toContain('NSU do SIEG Lacuna de NSU 1200–1210 sem recuperação');
+      expect(text).toContain('nov/2026');
+      expect(text).toContain('NF-e emitidas Completo');
+      expect(text).toContain('No Taxify5429');
+      expect(text).toContain('Nada falta');
+      expect(text).toContain('SIEG (NSU) 5429');
+      expect(text).toContain('O SIEG informa 5429 e entregou 5400');
+      expect(text).toContain('CT-e (emitidas + recebidas) Sem referência');
+      expect(text).toContain('sem contagem do SIEG neste mês');
+      expect(text).toContain('Uma nota pode ter vindo de mais de uma origem');
+      const memory = section.querySelector('details.matrix-memory') as HTMLDetailsElement;
+      expect(memory.open).toBeFalse();
+      expect(memory.querySelector('summary')?.textContent).toContain('Como foi contado');
+    });
+
+    it('detalhe sem completude (chave desligada) não mostra a seção', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(response());
+      component.open(ROW);
+      controller.expectOne(`${firmBase}/companies/z`).flush({ ...ROW, stages: [], lastDocuments: null, recoveringMonths: [] });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.completeness')).toBeNull();
+    });
+
+    it('detalhe com `present`: o número "no Taxify" é o presente e as entregues pelo SIEG aparecem à parte', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(response());
+      component.open(ROW);
+      const sieg = ROW.channels.SIEG;
+      controller.expectOne(`${firmBase}/companies/z`).flush({
+        ...ROW,
+        channels: { ...ROW.channels, SIEG: { ...sieg, received: { ...sieg.received!, imported: 0, present: 60, siegDelivered: 58, storedAnySource: 60 }, issued: null } },
+        stages: [], lastDocuments: null, recoveringMonths: [],
+      });
+      fixture.detectChanges();
+      const labels = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.counts .count-label')].map((el) => el.textContent?.trim());
+      expect(labels).toContain('vindas do SIEG pelo período');
+      expect(labels).toContain('no Taxify (qualquer origem)');
+      expect(labels).toContain('entregues pelo SIEG (período + NSU)');
+    });
+  });
+});
