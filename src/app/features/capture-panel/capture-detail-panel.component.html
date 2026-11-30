@@ -258,7 +258,7 @@
             @if (missing(side.data) > 0) {
               <div class="missing">
                 <span class="count-value">{{ missing(side.data) }}</span>
-                <span class="count-label">faltam vir do SIEG</span>
+                <span class="count-label">{{ present(side.data) != null ? 'faltam no Taxify' : 'faltam vir do SIEG' }}</span>
               </div>
             }
             @if (stored(side.data) != null) {

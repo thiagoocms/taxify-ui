@@ -111,6 +111,11 @@ describe('matriz tipo x origem', () => {
     expect(view.badge?.tone).toBe('ok');
   });
 
+  it('presente nulo mostra "—", nunca "null"', () => {
+    expect(rowView({ ...NFE_RECEIVED, present: null }).present).toBe('—');
+    expect(rowView({ ...NFE_RECEIVED, present: 0 }).present).toBe('0');
+  });
+
   it('origens: só as com contagem; sem nenhuma, "—"', () => {
     expect(originsText({ ...NFE_RECEIVED, bySource: [{ source: 'UPLOAD', count: 0 }] })).toBe('—');
     expect(originsText({ ...NFE_RECEIVED, bySource: null })).toBe('—');

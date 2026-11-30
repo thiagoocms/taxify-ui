@@ -640,6 +640,7 @@ describe('CapturePanelComponent', () => {
       fixture.detectChanges();
       const labels = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.counts .count-label')].map((el) => el.textContent?.trim());
       expect(labels).toContain('vindas do SIEG pelo período');
+      expect(labels).toContain('faltam no Taxify');
       expect(labels).toContain('no Taxify (qualquer origem)');
       expect(labels).toContain('entregues pelo SIEG (período + NSU)');
     });

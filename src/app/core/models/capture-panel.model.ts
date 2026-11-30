@@ -415,7 +415,7 @@ export interface CompletenessRowDTO {
   month: string;
   windowFrom: string | null;
   windowTo: string | null;
-  present: number;
+  present: number | null;
   /** Nulo quando o estado é `NO_REFERENCE` (e então `reason` vem preenchido). */
   reference: CompletenessReferenceDTO | null;
   missing: number | null;

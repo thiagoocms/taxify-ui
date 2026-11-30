@@ -126,7 +126,7 @@ export function rowView(row: CompletenessRowDTO): CompletenessRowView {
   return {
     title: rowTitle(row),
     info,
-    present: String(row.present),
+    present: row.present == null ? '—' : String(row.present),
     reference,
     gap,
     badge,
