@@ -106,6 +106,43 @@ describe('AuthComponent (cadastro da fase 1)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Verifique seu e-mail');
   });
 
+  it('verificationRequired=false: conta pronta, sem "verifique seu e-mail" nem reenvio, e "Entrar" leva ao login', () => {
+    flushConfig(CONFIG);
+    submitValidSignup();
+    controller
+      .expectOne(`${environment.apiUrl}/signup`)
+      .flush({ status: 'TRIAL', verificationHours: 24, verificationRequired: false }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Conta pronta');
+    expect(el.textContent).toContain('teste grátis');
+    expect(el.textContent).not.toContain('Verifique seu e-mail');
+    expect(el.querySelector('app-resend-email')).toBeNull();
+    component.backToLoginAfterSignup();
+    expect(component.loginForm.controls.login.value).toBe('pessoa.ficticia');
+    expect(component.loginNotice()).not.toContain('link enviado');
+  });
+
+  it('o texto "O que acontece no cadastro" segue a chave do /signup/config (ausente = exigida)', () => {
+    flushConfig({ ...CONFIG, verificationRequired: false });
+    expect(component.signupVerificationRequired()).toBeFalse();
+    component.signupConfig.set(CONFIG);
+    expect(component.signupVerificationRequired()).toBeTrue();
+    component.signupConfig.set({ ...CONFIG, verificationRequired: true });
+    expect(component.signupVerificationRequired()).toBeTrue();
+  });
+
+  it('verificationRequired ausente (backend antigo) segue como "verifique seu e-mail"', () => {
+    flushConfig(CONFIG);
+    submitValidSignup();
+    controller
+      .expectOne(`${environment.apiUrl}/signup`)
+      .flush({ status: 'PENDING_VERIFICATION', verificationHours: 24 }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    expect(component.registered()?.verificationRequired).toBeTrue();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-resend-email')).not.toBeNull();
+  });
+
   it('CNPJ já cadastrado volta para a etapa do escritório com a mensagem da API', () => {
     flushConfig(CONFIG);
     submitValidSignup();

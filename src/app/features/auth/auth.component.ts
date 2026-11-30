@@ -26,7 +26,7 @@ import { AuthSidePanel } from '../../shared/components/auth-side-panel/auth-side
 import { CSHUB_WHATSAPP_URL, SITE_URL } from '../../shared/components/auth-side-panel/auth-links';
 import { AuthService } from '../../core/services/auth.service';
 import { SignupService } from '../../core/services/signup.service';
-import { SIGNUP_ERRORS, SignupConfigDTO } from '../../core/models/signup.model';
+import { SIGNUP_ERRORS, SignupConfigDTO, isVerificationRequired } from '../../core/models/signup.model';
 import { apiErrorCode, apiErrorMessage, httpStatusOf } from '../../core/models/api-error.model';
 import {
   cnpjValidator,
@@ -166,6 +166,8 @@ export class AuthComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly signupAvailable = computed(() => this.signupConfig()?.available === true);
   readonly trialDays = computed(() => this.signupConfig()?.trialDays ?? 14);
   readonly verificationHours = computed(() => this.signupConfig()?.verificationHours ?? 24);
+  /** Antes do envio: o texto do cadastro segue a chave do backend (ausente = exigida). */
+  readonly signupVerificationRequired = computed(() => isVerificationRequired(this.signupConfig()));
   /** Chegou por /auth/register com o cadastro fechado: explica no login em vez de mostrar um formulário que não envia. */
   readonly signupClosedNotice = signal(false);
 
@@ -229,7 +231,7 @@ export class AuthComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly registerError = signal<string | null>(null);
   readonly arrowLeft = faArrowLeft;
   /** Cadastro aceito: a tela troca o formulário pelo "verifique seu e-mail". */
-  readonly registered = signal<{ email: string; login: string; hours: number } | null>(null);
+  readonly registered = signal<{ email: string; login: string; hours: number; verificationRequired: boolean } | null>(null);
 
   readonly buttonLabel = computed(() => {
     if (this.registerLoading()) return 'Enviando...';
@@ -574,6 +576,7 @@ export class AuthComponent implements OnInit, AfterViewInit, OnDestroy {
             email: value.email.trim(),
             login: value.login.trim(),
             hours: response?.verificationHours ?? this.verificationHours(),
+            verificationRequired: isVerificationRequired(response),
           });
           this.loginForm.patchValue({ login: value.login.trim(), password: '' });
         },
@@ -653,11 +656,14 @@ export class AuthComponent implements OnInit, AfterViewInit, OnDestroy {
     this.registered.set(null);
     this.registerForm.reset();
     this.step.set(0);
-    if (registered) {
+    if (registered?.verificationRequired) {
       this.loginNotice.set(
         `Depois de clicar no link enviado para ${registered.email}, entre com o login e a senha que você cadastrou.`,
       );
     }
     this.showLogin();
+    if (registered && !registered.verificationRequired) {
+      this.loginNotice.set('Conta criada. Entre com o login e a senha que você cadastrou.');
+    }
   }
 }
