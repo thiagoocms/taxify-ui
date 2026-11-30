@@ -54,7 +54,7 @@ const MONTH_OPTIONS: SelectOption[] = ['', ...Array.from({ length: 12 }, (_, i) 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="row">
           <div class="col-sm-5">
-            <app-input label="Código" inputId="ot-code" formControlName="code" [maxLength]="40" [disabled]="!!type" [ariaRequired]="true"></app-input>
+            <app-input label="Código" inputId="ot-code" formControlName="code" [maxLength]="40" [ariaRequired]="true"></app-input>
             @if (errors().code; as message) { <p class="field-error" role="alert">{{ message }}</p> }
           </div>
           <div class="col-sm-7">
@@ -226,6 +226,9 @@ export class ObligationTypeFormComponent implements OnInit {
     const { regimes, ...fields } = initial;
     this.form.setValue(fields);
     this.regimes.set(regimes);
+    if (this.type) {
+      this.form.controls.code.disable();
+    }
   }
 
   toggleRegime(regime: TaxRegime): void {
