@@ -97,6 +97,7 @@
             </span>
             <span class="verdict-text">{{ comp.badge.text }}</span>
           </p>
+          <p class="cell-sub">{{ comp.badge.counted ?? 'Contado agora, ao abrir este detalhe.' }}</p>
           @if (comp.signals.length) {
             <ul class="signals" aria-label="O que não dá para garantir">
               @for (signal of comp.signals; track signal.channel + signal.text) {

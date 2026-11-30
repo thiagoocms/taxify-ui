@@ -25,9 +25,24 @@ export interface CompletenessBadgeView {
   icon: string;
   /** Frase para tooltip/cabeçalho: a do backend; sem ela, a explicação do estado. */
   text: string;
+  /** "Contado às 08:12" / "Contado em 29/11 às 08:12"; nulo quando a API manda nulo (contado agora). */
+  counted: string | null;
 }
 
-export function completenessBadge(completeness: CaptureCompletenessDTO | null | undefined): CompletenessBadgeView | null {
+/** Hora da recontagem: só a hora se for de hoje, senão dia e hora. Sem hora (nulo), nada a mostrar. */
+export function countedText(countedAt: string | null | undefined, now: Date = new Date()): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(countedAt ?? '');
+  if (!match) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const time = `${match[4]}:${match[5]}`;
+  return `${match[1]}-${match[2]}-${match[3]}` === today ? `Contado às ${time}` : `Contado em ${match[3]}/${match[2]} às ${time}`;
+}
+
+export function completenessBadge(
+  completeness: CaptureCompletenessDTO | null | undefined,
+  now: Date = new Date(),
+): CompletenessBadgeView | null {
   if (!completeness?.status || !(completeness.status in CAPTURE_COMPLETENESS_LABELS)) {
     return null;
   }
@@ -38,6 +53,7 @@ export function completenessBadge(completeness: CaptureCompletenessDTO | null | 
     tone: CAPTURE_COMPLETENESS_TONES[status],
     icon: CAPTURE_COMPLETENESS_ICONS[status],
     text: completeness.text?.trim() || CAPTURE_COMPLETENESS_HINTS[status],
+    counted: countedText(completeness.countedAt, now),
   };
 }
 
@@ -174,5 +190,8 @@ export function signalView(signal: CompletenessSignalDTO): CompletenessSignalVie
       return { channel, text, tone: '', icon: 'circle-minus' };
   }
 }
+
+export const COUNT_NOTE =
+  'A lista é recontada a cada poucos minutos; o detalhe conta na hora. Por isso os números podem diferir um pouco entre os dois.';
 
 export const ORIGIN_NOTE = 'Uma nota pode ter vindo de mais de uma origem; o total "No Taxify" é sem repetição.';

@@ -1,5 +1,5 @@
 import { CaptureCompletenessDTO, CompletenessRowDTO } from '../../core/models/capture-panel.model';
-import { completenessBadge, groupByMonth, nfeCountOf, originsText, rowTitle, rowView, signalView, usesPresent } from './capture-completeness';
+import { completenessBadge, countedText, groupByMonth, nfeCountOf, originsText, rowTitle, rowView, signalView, usesPresent } from './capture-completeness';
 
 // Dados fictícios (CT-02 e CA-CMP-05 da spec).
 const NFE_RECEIVED: CompletenessRowDTO = {
@@ -31,6 +31,7 @@ describe('completenessBadge', () => {
       tone: 'danger',
       icon: 'circle-xmark',
       text: 'Faltam 2 NF-e recebidas, segundo o SIEG',
+      counted: null,
     });
   });
 
@@ -45,6 +46,28 @@ describe('completenessBadge', () => {
     expect(completenessBadge(undefined)).toBeNull();
     expect(completenessBadge(null)).toBeNull();
     expect(completenessBadge({ status: 'XYZ' as never, text: null, missingTotal: null, signals: null, rows: null })).toBeNull();
+  });
+});
+
+describe('countedText (hora da recontagem da lista)', () => {
+  const now = new Date(2026, 10, 30, 10, 0);
+
+  it('nulo ou sem hora: nada a mostrar (contado agora)', () => {
+    expect(countedText(null, now)).toBeNull();
+    expect(countedText(undefined, now)).toBeNull();
+    expect(countedText('lixo', now)).toBeNull();
+  });
+
+  it('de hoje mostra só a hora; de outro dia mostra dia e hora', () => {
+    expect(countedText('2026-11-30T09:55:00-03:00', now)).toBe('Contado às 09:55');
+    expect(countedText('2026-11-29T23:40:00-03:00', now)).toBe('Contado em 29/11 às 23:40');
+  });
+
+  it('o selo carrega o texto da contagem, nulo quando a API manda nulo', () => {
+    const base = { status: 'COMPLETE' as const, text: null, missingTotal: 0, signals: null, rows: null };
+    expect(completenessBadge({ ...base, countedAt: '2026-11-30T09:55:00-03:00' }, now)?.counted).toBe('Contado às 09:55');
+    expect(completenessBadge({ ...base, countedAt: null }, now)?.counted).toBeNull();
+    expect(completenessBadge(base, now)?.counted).toBeNull();
   });
 });
 

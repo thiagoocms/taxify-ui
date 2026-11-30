@@ -548,6 +548,35 @@ describe('CapturePanelComponent', () => {
       expect(component.sideText(COMPLETE_ROW.channels.SIEG.received, COMPLETE_ROW)).toBe('5429 / 5429');
     });
 
+    it('lista: "Contado às" quando a API manda countedAt, nada quando nulo; o selo também vai na célula da situação (celular)', () => {
+      setup('firm', true);
+      const today = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const day = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      const counted = { ...COMPLETE_ROW, completeness: { ...COMPLETE_ROW.completeness!, countedAt: `${day}T09:55:00-03:00` } };
+      const old = { ...COMPLETE_ROW, companyId: 'y', completeness: { ...COMPLETE_ROW.completeness!, countedAt: '2020-01-05T08:10:00-03:00' } };
+      const now = { ...COMPLETE_ROW, companyId: 'x' };
+      const body = response([counted, old, now]);
+      body.summary.completeness = { MISSING: 3, COMPLETE: 0, NOT_GUARANTEED: 0, NO_REFERENCE: 0 };
+      controller.expectOne((r) => r.url === firmBase).flush(body);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const cols = [...el.querySelectorAll('.completeness-col')].map((c) => c.querySelector('.counted')?.textContent?.trim() ?? null);
+      expect(cols).toEqual(['Contado às 09:55', 'Contado em 05/01 às 08:10', null]);
+      expect(el.querySelectorAll('.completeness-inline').length).toBe(3);
+      expect(el.querySelector('.completeness-inline')?.textContent).toContain('Faltam notas');
+      expect(el.querySelector('.cards-note')?.textContent).toContain('o detalhe conta na hora');
+    });
+
+    it('detalhe: countedAt nulo diz "Contado agora"', () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(response([COMPLETE_ROW]));
+      component.open(COMPLETE_ROW);
+      controller.expectOne(`${firmBase}/companies/z`).flush({ ...COMPLETE_ROW, stages: [], lastDocuments: null, recoveringMonths: [], completeness: { ...COMPLETE_ROW.completeness!, countedAt: null } });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.completeness')?.textContent).toContain('Contado agora');
+    });
+
     it('clicar no cartão filtra por `completude` na URL, sem situação nem certificado', () => {
       setup('firm', true, { situacao: ['COM_ERRO'] });
       const body = response([COMPLETE_ROW]);

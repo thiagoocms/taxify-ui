@@ -69,6 +69,7 @@
     <!-- Tudo desta empresa está no Taxify? (completude, spec CMP): cada cartão liga/desliga o filtro `completude`. -->
     @if (completenessCards().length) {
       <p class="cards-caption" id="completeness-caption">Tudo o que o SIEG informa já está no Taxify?</p>
+      <p class="cell-sub cards-note">{{ countNote }}</p>
       <div class="completeness-cards" aria-labelledby="completeness-caption" role="group">
         @for (card of completenessCards(); track card.status) {
           <button
@@ -265,6 +266,19 @@
     @if (row.statusReason) {
       <div class="cell-sub reason">{{ row.statusReason }}</div>
     }
+    <!-- No celular as colunas seguintes não cabem: o selo da completude vem aqui, abaixo da situação. -->
+    @if (completenessBadge(row.completeness); as c) {
+      <div class="completeness-inline" [title]="c.text">
+        <span [class]="'state-badge ' + c.tone">
+          <fa-icon [icon]="['fas', c.icon]" aria-hidden="true"></fa-icon>
+          {{ c.label }}
+        </span>
+        <div class="cell-sub reason">{{ c.text }}</div>
+        @if (c.counted) {
+          <div class="cell-sub counted">{{ c.counted }}</div>
+        }
+      </div>
+    }
     @if (failureLine(row); as failure) {
       @if (failure !== row.statusReason) {
         <div class="cell-sub reason failure">{{ failure }}</div>
@@ -304,6 +318,9 @@
         {{ c.label }}
       </span>
       <div class="cell-sub reason">{{ c.text }}</div>
+      @if (c.counted) {
+        <div class="cell-sub counted">{{ c.counted }}</div>
+      }
     </div>
   } @else {
     <span class="cell-sub">—</span>

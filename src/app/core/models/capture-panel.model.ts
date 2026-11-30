@@ -435,6 +435,8 @@ export interface CaptureCompletenessDTO {
   /** Texto pronto: "Faltam 2 NF-e recebidas e 1 CT-e, segundo o SIEG". */
   text: string | null;
   missingTotal: number | null;
+  /** Hora da última recontagem da lista (ISO com -03:00); nulo = contado na hora (sempre no detalhe). */
+  countedAt?: string | null;
   signals: CompletenessSignalDTO[] | null;
   /** Nulo na lista; no detalhe, a matriz tipo x origem. */
   rows: CompletenessRowDTO[] | null;

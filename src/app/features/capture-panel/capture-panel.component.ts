@@ -79,7 +79,7 @@ import {
   theoreticalLapText,
 } from './capture-format';
 import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleCompleteness, toggleStatus } from './capture-url';
-import { completenessBadge, nfeCountOf, usesPresent } from './capture-completeness';
+import { completenessBadge, COUNT_NOTE, nfeCountOf, usesPresent } from './capture-completeness';
 import { captureMode, NO_COUNT_TEXT, noCountInNsu, syncOutcomeView } from './capture-nsu';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
@@ -131,6 +131,7 @@ export class CapturePanelComponent implements OnInit {
   readonly completenessTones: Record<string, string> = CAPTURE_COMPLETENESS_TONES;
   readonly completenessIcons: Record<string, string> = CAPTURE_COMPLETENESS_ICONS;
   readonly completenessBadge = completenessBadge;
+  readonly countNote = COUNT_NOTE;
   readonly channelKeys: CaptureChannel[] = ['SIEG', 'SEFAZ', 'ADN', 'SEFAZ_CTE'];
   readonly channelShort = CAPTURE_CHANNEL_SHORT;
   readonly theoreticalNote = THEORETICAL_LAP_NOTE;

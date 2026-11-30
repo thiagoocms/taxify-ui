@@ -36,7 +36,29 @@
   }
 }
 
+.cards-note {
+  margin: 0 0 6px;
+}
+
+.completeness-inline {
+  display: none;
+  margin-top: 6px;
+  max-width: 128px;
+
+  .state-badge {
+    white-space: normal;
+  }
+
+  @media (max-width: 576px) {
+    display: block;
+  }
+}
+
 .completeness-col {
+  @media (max-width: 576px) {
+    display: none;
+  }
+
   min-width: 130px;
   max-width: 200px;
 
