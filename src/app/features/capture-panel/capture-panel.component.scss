@@ -18,6 +18,13 @@
   }
 }
 
+.cards-caption {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
 .completeness-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

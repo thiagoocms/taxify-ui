@@ -68,7 +68,8 @@
 
     <!-- Tudo desta empresa está no Taxify? (completude, spec CMP): cada cartão liga/desliga o filtro `completude`. -->
     @if (completenessCards().length) {
-      <div class="completeness-cards" role="group" aria-label="Tudo está no Taxify? (clique para filtrar)">
+      <p class="cards-caption" id="completeness-caption">Tudo o que o SIEG informa já está no Taxify?</p>
+      <div class="completeness-cards" aria-labelledby="completeness-caption" role="group">
         @for (card of completenessCards(); track card.status) {
           <button
             type="button"
