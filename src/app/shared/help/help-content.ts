@@ -418,6 +418,38 @@ export const HELP_ARTICLES: HelpArticle[] = [
     related: ['pendencias', 'empresas', 'fronteira'],
   },
   {
+    id: 'fechamento',
+    title: 'Fechamento do mês',
+    group: 'Obrigações e controles',
+    route: '/fechamento',
+    summary: 'As obrigações de cada empresa no mês, com prazo e situação, e a ficha com os valores que o Taxify já tem para digitar.',
+    sections: [
+      {
+        title: 'O que é',
+        paragraphs: [
+          'Um painel por mês com as obrigações que se aplicam a cada empresa da carteira, o prazo e a situação (pendente, vence em breve, vencida, entregue). As obrigações vêm de um catálogo confirmado pelo time Fiscal; o que ainda não foi confirmado não aparece.',
+          'Os prazos são apoio: confira sempre no portal oficial. Enquanto os feriados do ano não estiverem cadastrados, o prazo considera só os fins de semana, e a tela avisa.',
+        ],
+      },
+      {
+        title: 'Ficha da empresa',
+        items: [
+          'Clique na empresa para abrir a ficha: as obrigações do mês e os valores que o Taxify já calculou (Simples, retenções, Presumido e Fronteira), cada um com a memória de cálculo.',
+          'Os valores são prévia, não o valor oficial: servem para conferir e digitar no sistema da obrigação.',
+          'Depois de entregar, marque a obrigação como entregue, com valor, data e observação. A marcação pode ser desfeita.',
+        ],
+      },
+      {
+        title: 'Pendências',
+        items: [
+          'Obrigação perto do prazo ou vencida aparece em Pendências, com severidade média.',
+          'Quem é ADMIN pode ajustar, no cadastro da empresa, uma obrigação que não se aplica a ela.',
+        ],
+      },
+    ],
+    related: ['pendencias', 'apuracao', 'retencoes', 'fronteira'],
+  },
+  {
     id: 'fronteira',
     title: 'Fronteira PE (e-Fisco)',
     group: 'Obrigações e controles',
