@@ -195,25 +195,41 @@
         <!-- Cadastro: cria um escritório novo, com quem se cadastra como administrador. -->
         <section class="form-slide register-slide" aria-labelledby="register-title" [attr.inert]="activeIndex() !== 1 ? '' : null">
           @if (registered(); as done) {
-            <!-- Cadastro aceito: falta confirmar o e-mail para o teste começar. -->
-            <div class="auth-header">
-              <h1 id="register-title">Verifique seu e-mail</h1>
-              <p>Falta um passo para começar o teste grátis.</p>
-            </div>
-            <div class="verify-box" role="status">
-              <fa-icon class="verify-icon" [icon]="mailIcon" aria-hidden="true"></fa-icon>
-              <p>
-                Enviamos um link de confirmação para <strong>{{ done.email }}</strong>.
-                Clique nele para ativar a conta e começar o teste grátis de {{ trialDays() }} dias.
-              </p>
-              <p class="verify-note">
-                O link vale <strong>{{ done.hours }} horas</strong>. Não chegou? Confira a caixa de spam ou peça outro abaixo.
-              </p>
-            </div>
-            <app-resend-email [login]="done.login" [hours]="done.hours"></app-resend-email>
-            <div class="d-grid mt-3">
-              <app-button label="Ir para o login" size="large" styleClass="w-100 auth-submit" (onClick)="backToLoginAfterSignup()"></app-button>
-            </div>
+            @if (done.verificationRequired) {
+              <!-- Cadastro aceito: falta confirmar o e-mail para o teste começar. -->
+              <div class="auth-header">
+                <h1 id="register-title">Verifique seu e-mail</h1>
+                <p>Falta um passo para começar o teste grátis.</p>
+              </div>
+              <div class="verify-box" role="status">
+                <fa-icon class="verify-icon" [icon]="mailIcon" aria-hidden="true"></fa-icon>
+                <p>
+                  Enviamos um link de confirmação para <strong>{{ done.email }}</strong>.
+                  Clique nele para ativar a conta e começar o teste grátis de {{ trialDays() }} dias.
+                </p>
+                <p class="verify-note">
+                  O link vale <strong>{{ done.hours }} horas</strong>. Não chegou? Confira a caixa de spam ou peça outro abaixo.
+                </p>
+              </div>
+              <app-resend-email [login]="done.login" [hours]="done.hours"></app-resend-email>
+              <div class="d-grid mt-3">
+                <app-button label="Ir para o login" size="large" styleClass="w-100 auth-submit" (onClick)="backToLoginAfterSignup()"></app-button>
+              </div>
+            } @else {
+              <!-- Conta já em teste: sem e-mail de confirmação. -->
+              <div class="auth-header">
+                <h1 id="register-title">Conta pronta</h1>
+                <p>Seu teste grátis de {{ trialDays() }} dias já começou.</p>
+              </div>
+              <div class="verify-box" role="status">
+                <p>
+                  A conta do escritório foi criada. Entre com o login <strong>{{ done.login }}</strong> e a senha que você cadastrou.
+                </p>
+              </div>
+              <div class="d-grid mt-3">
+                <app-button label="Entrar" size="large" styleClass="w-100 auth-submit" (onClick)="backToLoginAfterSignup()"></app-button>
+              </div>
+            }
           } @else {
             @if (step() > 0) {
               <button type="button" class="back-arrow" aria-label="Voltar para a etapa anterior" (click)="changeStep(-1)">
