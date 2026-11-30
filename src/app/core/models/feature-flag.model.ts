@@ -10,6 +10,7 @@ export const FEATURE_KEYS = {
   menuCte: 'taxify.menu.cte',
   ibsCbsCalculator: 'taxify.reform.ibs-cbs-calculator',
   stockCredit: 'taxify.reform.stock-credit',
+  monthClosingBoard: 'taxify.fiscal.month-closing-board',
 } as const;
 
 /**
@@ -21,6 +22,7 @@ export const FEATURE_FALLBACK: Readonly<Record<string, boolean>> = {
   [FEATURE_KEYS.menuCte]: true,
   [FEATURE_KEYS.ibsCbsCalculator]: false,
   [FEATURE_KEYS.stockCredit]: false,
+  [FEATURE_KEYS.monthClosingBoard]: false,
 };
 
 /** `GET /features/me`. */
@@ -146,4 +148,6 @@ export const FEATURE_DISABLED_CODES: readonly string[] = [
   'error.reform.simulation.disabled',
   'error.reform.stock.disabled',
   FEATURE_ERRORS.disabled,
+  // Fechamento do mês desligado para o escritório (contrato f1, seção 0).
+  'error.feature.not.available',
 ];

@@ -3,7 +3,7 @@ import { provideRouter, Router, UrlTree } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { FEATURE_KEYS } from '../models/feature-flag.model';
 import { FeatureFlagsService } from '../services/feature-flags.service';
-import { ibsCbsSimulationGuard, stockCreditGuard } from './reform-feature.guard';
+import { ibsCbsSimulationGuard, monthClosingGuard, stockCreditGuard } from './reform-feature.guard';
 
 /** Com a funcionalidade desligada para o usuário, a rota não abre (o menu também esconde). */
 function run(guard: typeof stockCreditGuard, enabledKeys: string[]): Promise<boolean | UrlTree> {
@@ -38,6 +38,17 @@ describe('ibsCbsSimulationGuard', () => {
 
   it('desligada: volta para /home', async () => {
     const result = await run(ibsCbsSimulationGuard, []);
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/home');
+  });
+});
+
+describe('monthClosingGuard', () => {
+  it('ligada: entra', async () => {
+    expect(await run(monthClosingGuard, [FEATURE_KEYS.monthClosingBoard])).toBeTrue();
+  });
+
+  it('desligada: volta para /home', async () => {
+    const result = await run(monthClosingGuard, [FEATURE_KEYS.stockCredit]);
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/home');
   });
 });

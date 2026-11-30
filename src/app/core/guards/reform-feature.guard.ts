@@ -5,7 +5,7 @@ import { FEATURE_KEYS } from '../models/feature-flag.model';
 import { FeatureFlagsService } from '../services/feature-flags.service';
 
 /** Guard de uma funcionalidade: lê o mapa de `GET /features/me`; desligada volta ao início (o backend responde 404 de qualquer jeito). */
-function featureGuard(key: string): CanActivateFn {
+export function featureGuard(key: string): CanActivateFn {
   return () => {
     const flags = inject(FeatureFlagsService);
     const router = inject(Router);
@@ -18,3 +18,6 @@ export const stockCreditGuard: CanActivateFn = featureGuard(FEATURE_KEYS.stockCr
 
 /** Calculadora de IBS/CBS só com a funcionalidade `taxify.reform.ibs-cbs-calculator` ligada para o usuário. */
 export const ibsCbsSimulationGuard: CanActivateFn = featureGuard(FEATURE_KEYS.ibsCbsCalculator);
+
+/** Fechamento do mês só com a funcionalidade `taxify.fiscal.month-closing-board` ligada para o usuário. */
+export const monthClosingGuard: CanActivateFn = featureGuard(FEATURE_KEYS.monthClosingBoard);

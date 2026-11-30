@@ -1,0 +1,76 @@
+<app-page
+  helpId="plataforma"
+  pageTitle="Catálogo de obrigações"
+  pageDescription="Declarações e pagamentos do fechamento do mês, com a regra de prazo, a fonte e a vigência. Só aparecem aos escritórios depois de confirmadas."
+  [pageButtons]="pageButtons()"
+>
+  <div class="chips" role="group" aria-label="Situação">
+    @for (chip of chips; track chip.key) {
+      <button type="button" class="chip" [class.active]="filter() === chip.key" [attr.aria-pressed]="filter() === chip.key" (click)="filter.set(chip.key)">
+        {{ chip.label }} ({{ countOf(chip.key) }})
+      </button>
+    }
+  </div>
+
+  @if (loadError()) {
+    <div class="empty-hero" role="alert">
+      <fa-icon [icon]="warnIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Não foi possível abrir o catálogo</h6>
+      <p>{{ loadError() }}</p>
+      <app-button class="mt-3" label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando o catálogo..."></app-loader>
+  } @else if (loaded() && !types().length) {
+    <div class="empty-hero">
+      <fa-icon [icon]="emptyIcon" class="empty-hero-icon" aria-hidden="true"></fa-icon>
+      <h6>Nenhuma obrigação cadastrada</h6>
+      <p>Nada vem pronto: cadastre cada obrigação como rascunho, com a fonte, e confirme depois da conferência do Fiscal. Use "Nova obrigação".</p>
+    </div>
+  } @else if (loaded()) {
+    @if (!rows().length) {
+      <p class="cell-sub">Nenhuma obrigação com essa situação.</p>
+    } @else {
+      <div class="table-wrapper" [class.is-loading]="loading()">
+        <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+        @if (loading()) {
+          <app-loader variant="overlay" message="Atualizando..."></app-loader>
+        }
+      </div>
+    }
+  }
+</app-page>
+
+@if (editing()) {
+  <app-obligation-type-form [type]="formType()" (closed)="closeForm()" (saved)="onSaved($event)" (stale)="load()"></app-obligation-type-form>
+}
+
+<ng-template #nameCell let-row="row">
+  <strong>{{ row.name }}</strong>
+  <div class="cell-sub"><span class="mono">{{ row.code }}</span> &middot; versão {{ row.version }} &middot; {{ kindLabels[row.kind] }}</div>
+</ng-template>
+
+<ng-template #ruleCell let-row="row">
+  <div>{{ dueRuleSummary(row) }}</div>
+  <div class="cell-sub">Fonte: {{ row.sourceReference }}</div>
+</ng-template>
+
+<ng-template #validityCell let-row="row">{{ validityText(row) }}</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <span [class]="'state-badge ' + statusBadge(row.status)">{{ statusLabels[row.status] }}</span>
+  @if (row.confirmedBy) {
+    <div class="cell-sub">por {{ row.confirmedBy }}@if (row.confirmedAt) { em {{ formatInstant(row.confirmedAt) }} }</div>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row="row">
+  <div class="row-actions">
+    @if (canEdit(row, latest())) {
+      <app-button [label]="row.status === 'CONFIRMED' ? 'Nova versão' : 'Editar'" variant="outlined" [write]="true" (onClick)="edit(row)"></app-button>
+    }
+    @if (canConfirm(row)) {
+      <app-button label="Confirmar" [write]="true" [disabled]="confirming() === row.id" (onClick)="confirm(row)"></app-button>
+    }
+  </div>
+</ng-template>
