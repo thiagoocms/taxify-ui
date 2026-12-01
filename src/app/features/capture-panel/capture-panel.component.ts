@@ -16,6 +16,7 @@ import {
   faEye,
   faCircleMinus,
   faHourglassHalf,
+  faMinus,
   faLock,
   faPowerOff,
   faSatelliteDish,
@@ -287,7 +288,7 @@ export class CapturePanelComponent implements OnInit {
   constructor() {
     inject(FaIconLibrary).addIcons(
       faArrowsRotate, faBan, faCircleCheck, faCircleInfo, faCircleMinus, faCirclePause, faCirclePlay, faCircleStop, faCircleXmark, faClock, faEye,
-      faHourglassHalf, faLock, faPowerOff, faSatelliteDish, faTriangleExclamation, faXmark,
+      faHourglassHalf, faLock, faMinus, faPowerOff, faSatelliteDish, faTriangleExclamation, faXmark,
     );
   }
 
