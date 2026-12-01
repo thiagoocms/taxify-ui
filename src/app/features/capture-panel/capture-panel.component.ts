@@ -95,6 +95,9 @@ import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syn
  * Filtros, ordem e página ficam na URL; a lista é paginada no servidor. Situações, motivos e mensagens vêm do backend
  * (a tela não recalcula nada); a posição na fila aparece somando 1.
  */
+/** Situações que só ganham cartão quando há empresas nelas (ou o filtro está ativo). */
+const OPTIONAL_CARD_STATUSES: ReadonlySet<CaptureStatus> = new Set<CaptureStatus>(['NOT_CONFIGURED', 'NOT_APPLICABLE', 'INCOMPLETE_REGISTRATION']);
+
 @Component({
   selector: 'app-capture-panel',
   standalone: true,
@@ -201,7 +204,7 @@ export class CapturePanelComponent implements OnInit {
       status,
       count: byStatus[status] ?? 0,
       active: active.has(status),
-    })).filter((card) => card.status !== 'NOT_CONFIGURED' || card.count > 0 || card.active); // "Não configurado" só com contagem
+    })).filter((card) => !OPTIONAL_CARD_STATUSES.has(card.status) || card.count > 0 || card.active); // só com contagem
   });
 
   /** Cartões "Tudo está no Taxify?": só com a chave da completude ligada (a API manda `summary.completeness`). */
