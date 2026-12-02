@@ -78,6 +78,8 @@ import {
   syncNowErrorView,
   THEORETICAL_LAP_NOTE,
   theoreticalLapText,
+  freshnessView,
+  slowQueueMessage,
 } from './capture-format';
 import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleCompleteness, toggleStatus } from './capture-url';
 import { completenessBadge, COUNT_NOTE, nfeCountOf, usesPresent } from './capture-completeness';
@@ -234,6 +236,10 @@ export class CapturePanelComponent implements OnInit {
       active: this.filter().semCertificado,
     };
   });
+
+  /** Faixa "fila lenta": só com a fila rodando (a faixa "parada" vence) e com a mensagem pronta do backend. */
+  readonly slowMessage = computed(() => (this.queue()?.health === 'RUNNING' ? slowQueueMessage(this.queue()) : null));
+  readonly freshnessOf = freshnessView;
 
   readonly queueView = computed(() => {
     const queue = this.queue();

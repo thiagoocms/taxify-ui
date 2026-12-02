@@ -125,6 +125,12 @@
           </span>
         }
       </div>
+      @if (slowMessage(); as slow) {
+        <div class="notice slow-queue" role="status">
+          <fa-icon [icon]="['fas', 'hourglass-half']" aria-hidden="true"></fa-icon>
+          <span><strong>Fila do SIEG lenta.</strong> {{ slow }}</span>
+        </div>
+      }
       @if (q.theoretical) {
         <p class="cell-sub queue-note">Volta teórica: {{ q.theoretical!.toLowerCase() }}. {{ theoreticalNote }}</p>
       }
@@ -293,7 +299,10 @@
       @if (channelStatus(row, channel); as status) {
         <li>
           <span class="channel-key">{{ channelShort[channel] }}</span>
-          <span [class]="'mini-status ' + statusTones[status]">{{ statusLabels[status] }}</span>
+          <span [class]="'mini-status ' + statusTones[status]" [title]="(channel === 'SIEG' ? freshnessOf(row.channels?.SIEG?.freshness)?.basis : null) ?? ''">{{ statusLabels[status] }}</span>
+          @if (channel === 'SIEG' && freshnessOf(row.channels?.SIEG?.freshness)?.info; as info) {
+            <span class="cell-sub freshness-info">{{ info }}</span>
+          }
         </li>
       }
     }

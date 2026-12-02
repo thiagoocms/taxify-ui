@@ -2,6 +2,7 @@ import { apiErrorBody, apiErrorCode, apiErrorMessage, FIRM_ACCESS_BLOCKED, httpS
 import {
   CAPTURE_ERRORS,
   CAPTURE_FAILURE_MESSAGES,
+  CaptureFreshnessDTO,
   CaptureQueueHealth,
   CaptureScope,
   CaptureSideDTO,
@@ -280,4 +281,28 @@ export function sideMemoText(side: CaptureSideDTO | null | undefined): string {
       : `; o SIEG informou ${side.totalSieg}${side.checkedAt ? ` na verificação de ${formatLocalDateTime(side.checkedAt)}` : ''}`;
   const stored = side.storedAnySource != null ? `; ${side.storedAnySource} no Taxify (qualquer origem)` : '';
   return `${side.imported} notas vindas do SIEG${window}${sieg}${stored}.`;
+}
+
+/** Informação de frescor do SIEG (texto pronto do backend, sem cara de alerta) e a base no tooltip. */
+export interface FreshnessView {
+  /** Texto pronto do backend; null na base PERIOD (só o tooltip da base aparece). */
+  info: string | null;
+  basis: string;
+}
+
+export function freshnessView(freshness?: CaptureFreshnessDTO | null): FreshnessView | null {
+  if (!freshness) {
+    return null;
+  }
+  const info = freshness.info?.trim() || null;
+  const basis =
+    freshness.basis === 'NSU'
+      ? 'Base: NSU do escritório'
+      : `Base: fila do período${freshness.limitHours != null ? ` (limite ${freshness.limitHours} h)` : ''}`;
+  return { info, basis };
+}
+
+/** Texto da faixa "fila lenta": só a mensagem pronta do backend; sem mensagem não há faixa. */
+export function slowQueueMessage(queue?: { slow?: boolean; slowMessage?: string | null } | null): string | null {
+  return queue?.slow ? queue.slowMessage?.trim() || null : null;
 }

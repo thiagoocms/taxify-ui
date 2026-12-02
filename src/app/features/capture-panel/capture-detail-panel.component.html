@@ -54,6 +54,9 @@
                   <fa-icon [icon]="['fas', statusIcons[status]]" aria-hidden="true"></fa-icon>
                   {{ statusLabels[status] }}
                 </span>
+                @if (freshnessOf(channel); as fresh) {
+                  <span class="cell-sub freshness-info" [title]="fresh.basis">{{ fresh.info ?? fresh.basis }}</span>
+                }
                 @if (reasonOf(channel)) {
                   <span class="cell-sub">{{ reasonOf(channel) }}</span>
                 }

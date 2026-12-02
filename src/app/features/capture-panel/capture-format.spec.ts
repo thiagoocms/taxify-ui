@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { displayPosition } from '../../core/models/capture-panel.model';
 import {
   failureText,
+  freshnessView,
+  slowQueueMessage,
   formatMinutes,
   observedLapText,
   queueHealthView,
@@ -134,5 +136,34 @@ describe('sideMemoText (vindas do SIEG × no Taxify de qualquer origem)', () => 
       '180 notas vindas do SIEG emitidas de 01/11/2026 a 27/11/2026; o SIEG informou 200 na verificação de 27/11/2026 09:58.',
     );
     expect(sideMemoText(null)).toBe('Ainda não verificado.');
+  });
+});
+
+describe('freshnessView e slowQueueMessage (captura atrasada)', () => {
+  it('usa o info pronto e explica a base no tooltip', () => {
+    expect(freshnessView({ basis: 'NSU', limitHours: null, countedAgoHours: 27, info: 'Total do SIEG conferido há 27 h' })).toEqual({
+      info: 'Total do SIEG conferido há 27 h',
+      basis: 'Base: NSU do escritório',
+    });
+    expect(freshnessView({ basis: 'PERIOD', limitHours: 24, countedAgoHours: null, info: 'x' })?.basis).toBe('Base: fila do período (limite 24 h)');
+    expect(freshnessView({ basis: 'PERIOD', limitHours: null, countedAgoHours: null, info: 'x' })?.basis).toBe('Base: fila do período');
+  });
+
+  it('sem freshness ou sem info não mostra nada', () => {
+    expect(freshnessView(null)).toBeNull();
+    expect(freshnessView(undefined)).toBeNull();
+    expect(freshnessView({ basis: 'NSU', limitHours: null, countedAgoHours: null, info: null })).toEqual({ info: null, basis: 'Base: NSU do escritório' });
+    // Revisão: na base PERIOD o backend manda info = null; o tooltip da base precisa aparecer mesmo assim.
+    expect(freshnessView({ basis: 'PERIOD', limitHours: 32, countedAgoHours: 27, info: null })).toEqual({
+      info: null,
+      basis: 'Base: fila do período (limite 32 h)',
+    });
+  });
+
+  it('faixa lenta só com slow e mensagem', () => {
+    expect(slowQueueMessage({ slow: true, slowMessage: 'Fila lenta' })).toBe('Fila lenta');
+    expect(slowQueueMessage({ slow: true, slowMessage: null })).toBeNull();
+    expect(slowQueueMessage({ slow: false, slowMessage: 'x' })).toBeNull();
+    expect(slowQueueMessage(null)).toBeNull();
   });
 });

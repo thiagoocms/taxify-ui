@@ -282,6 +282,28 @@ describe('CapturePanelComponent', () => {
     expect(text).not.toContain('null');
   });
 
+  it('fila lenta: faixa com a mensagem pronta; frescor do SIEG aparece como informação; COM_ERRO sem failureCode não quebra', () => {
+    setup('firm', true);
+    const sieg = { ...ROW.channels.SIEG, status: 'COM_ERRO' as const, freshness: { basis: 'NSU' as const, limitHours: null, countedAgoHours: 27, info: 'Total do SIEG conferido há 27 h; as notas entram pelo NSU' } };
+    const body = response([{ ...ROW, status: 'COM_ERRO', channels: { ...ROW.channels, SIEG: sieg } }]);
+    body.queue = { ...body.queue, slow: true, slowMessage: 'A volta da fila passou do esperado.' };
+    controller.expectOne((r) => r.url === firmBase).flush(body);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Fila do SIEG lenta');
+    expect(text).toContain('A volta da fila passou do esperado.');
+    expect(text).toContain('Total do SIEG conferido há 27 h; as notas entram pelo NSU');
+    expect(text).not.toContain('null');
+  });
+
+  it('sem slow nem freshness a tela fica como antes', () => {
+    setup('firm', true);
+    controller.expectOne((r) => r.url === firmBase).flush(response());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Fila do SIEG lenta');
+    expect(fixture.nativeElement.querySelector('.freshness-info')).toBeNull();
+  });
+
   it('detalhe usa as memórias prontas do backend', () => {
     setup('firm', true);
     controller.expectOne((r) => r.url === firmBase).flush(response());
