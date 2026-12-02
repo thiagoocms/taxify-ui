@@ -29,6 +29,9 @@ import {
 } from '../../../core/models/fiscal-xml.model';
 
 import { downloadBlob } from '../../../shared/utils/download-blob';
+import { exportButton, fallbackZipName } from '../../../shared/utils/xml-export';
+import { ExportLimitsService } from '../../../core/services/export-limits.service';
+import { XmlExportRunner } from '../../../core/services/xml-export-runner.service';
 import { CompanyService } from '../../../core/services/company.service';
 import { WorkContextService } from '../../../core/services/work-context.service';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
@@ -67,10 +70,6 @@ import {
   parseInvoiceType,
 } from '../invoice-type-filter';
 
-// The search endpoint ignores the document type (it only looks at what's already
-// stored), but the ZIP export still validates it as required — any value works.
-const EXPORT_XML_TYPE = 1;
-
 function companySelected(control: AbstractControl): ValidationErrors | null {
   const value = control.value as CompanyDTO | string | null;
   return value && typeof value === 'object' && value.id ? null : { required: true };
@@ -95,6 +94,8 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fiscalXmlService = inject(FiscalXmlService);
   private readonly state = inject(InvoiceStateService);
+  private readonly exportLimits = inject(ExportLimitsService);
+  private readonly exportRunner = inject(XmlExportRunner);
 
   private readonly destroyed$ = new Subject<void>();
 
@@ -169,6 +170,8 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
   readonly loading = signal(false);
   readonly exportingZip = signal(false);
+  /** Corpo da última busca aplicada (sem a página): o "Exportar XML" manda este, não o que está digitado (EXZ-RN-03). */
+  private readonly appliedFilter = signal<FiscalXmlSearchFilterDTO | null>(null);
   readonly hasSearched = signal(false);
   readonly xmls = signal<FiscalXmlSummaryDTO[]>([]);
   readonly totalPages = signal(0);
@@ -203,14 +206,17 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   };
 
   readonly pageButtons = computed<PageButton[]>(() => [
-    {
-      label: this.exportingZip() ? 'Exportando...' : 'Exportar ZIP',
-      icon: 'file-zipper',
-      variant: 'outlined',
-      severity: 'secondary',
-      isDisabled: this.exportingZip() || !this.queriedCompany(),
-      handler: () => this.exportarZip(),
-    },
+    exportButton(
+      {
+        companyId: this.queriedCompany()?.id,
+        searched: this.hasSearched() && !!this.appliedFilter(),
+        loading: this.loading(),
+        total: this.totalElements(),
+        limit: this.exportLimits.maxDocuments(),
+        exporting: this.exportingZip(),
+      },
+      () => this.exportXml(),
+    ),
     {
       label: 'Importar XML',
       icon: 'upload',
@@ -238,6 +244,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     company.documentNumber ? `${company.name} - ${formatDocument(company.documentNumber)}` : company.name;
 
   ngOnInit(): void {
+    this.exportLimits.load();
     const saved = this.state.search();
     const params = this.route.snapshot.queryParamMap;
     const linkedCompanyId = params.get('empresa');
@@ -273,6 +280,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.totalElements.set(saved.totalElements);
       this.xmls.set(saved.xmls);
       this.queriedCompany.set(saved.company);
+      this.appliedFilter.set(saved.appliedFilter ?? null);
       this.hasSearched.set(true);
     } else {
       this.applyContextPeriod();
@@ -634,6 +642,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
           this.totalPages.set(page.totalPages);
           this.totalElements.set(page.totalElements);
           this.queriedCompany.set(company);
+          this.appliedFilter.set({ ...filter, direction: this.direction() ?? undefined });
           this.saveState();
         },
         error: () => this.loading.set(false),
@@ -658,6 +667,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       totalPages: this.totalPages(),
       totalElements: this.totalElements(),
       xmls: this.xmls(),
+      appliedFilter: this.appliedFilter(),
     });
   }
 
@@ -680,29 +690,19 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       .subscribe((blob) => downloadBlob(blob, `${xml.accessKey || 'nota-fiscal'}.xml`));
   }
 
-  exportarZip(): void {
+  /** ZIP dos XMLs com o filtro da última busca aplicada, aba incluída (o servidor refaz a consulta no momento do clique). */
+  exportXml(): void {
+    const filter = this.appliedFilter();
     const company = this.queriedCompany();
-    if (!company?.id) {
+    if (!filter || !company?.id || this.exportingZip()) {
       return;
     }
-
-    const { dataEmissaoInicio, dataEmissaoFim } = this.form.getRawValue();
     this.exportingZip.set(true);
-    this.fiscalXmlService
-      .exportarZip({
-        companyId: company.id,
-        xmlType: EXPORT_XML_TYPE,
-        dataEmissaoInicio: dataEmissaoInicio || undefined,
-        dataEmissaoFim: dataEmissaoFim || undefined,
-      })
-      .pipe(takeUntil(this.destroyed$))
-      .subscribe({
-        next: (blob) => {
-          this.exportingZip.set(false);
-          downloadBlob(blob, `notas-fiscais-${company.documentNumber || company.id}.zip`);
-        },
-        error: () => this.exportingZip.set(false),
-      });
+    this.exportRunner.run(
+      this.fiscalXmlService.exportZip(filter),
+      fallbackZipName(documentTypesFor(this.invoiceType()).join('-').toLowerCase(), company.documentNumber),
+      () => this.exportingZip.set(false),
+    );
   }
 
   openImportModal(): void {

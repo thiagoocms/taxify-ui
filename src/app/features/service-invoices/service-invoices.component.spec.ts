@@ -235,4 +235,54 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
       expect(navigate.calls.mostRecent().args[1].queryParams.empresa).toBe('c9');
     });
   });
+
+  describe('Exportar XML (F-EXZ-04)', () => {
+    const exportButtonOf = () => component.pageButtons().find((b) => b.id === 'export-xml')!;
+
+    it('manda o filtro da URL (o mesmo da lista, sem page e size) e avisa os documentos sem XML', () => {
+      setup({ empresa: 'c1', periodo: 'custom', de: '2026-10-01', ate: '2026-10-31', sentido: 'TOMADA', retencao: '1' });
+      flushCompany();
+      totals()[0].flush(TOTALS);
+      search()[0].flush(page([ROW]));
+      fixture.detectChanges();
+      expect(exportButtonOf().isDisabled).toBeFalse();
+
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(HTMLAnchorElement.prototype, 'click');
+      exportButtonOf().handler!();
+      const req = controller.expectOne(`${base}/zip`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual(jasmine.objectContaining({ companyId: 'c1', dataEmissaoInicio: '2026-10-01', dataEmissaoFim: '2026-10-31', direction: 'TOMADA', somenteComRetencao: true }));
+      expect('page' in req.request.body || 'size' in req.request.body).toBeFalse();
+      req.flush(new Blob(['zip']), { headers: { 'Content-Disposition': 'attachment; filename="nfse-x.zip"', 'X-Export-Total': '5', 'X-Export-Without-Xml': '2' } });
+      expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledWith(
+        '3 XML(s) exportado(s). 2 documento(s) sem XML no Taxify: veja o arquivo _sem-xml.csv dentro do ZIP.',
+        'Exportação concluída',
+      );
+    });
+
+    it('acima do limite do backend: desabilitado com total e limite', () => {
+      setup({ empresa: 'c1' });
+      controller.match(`${environment.apiUrl}/exports/xml/limits`).forEach((r) => r.flush({ maxDocuments: 5000 }));
+      flushCompany();
+      totals()[0].flush(TOTALS);
+      search()[0].flush(page([ROW], 200, 10000));
+      fixture.detectChanges();
+      expect(exportButtonOf().isDisabled).toBeTrue();
+      expect(exportButtonOf().tooltip).toBe('São 10.000 documentos; o limite é 5.000 por arquivo. Reduza o período ou use mais filtros.');
+    });
+
+    it('429 usa a message da API', async () => {
+      setup({ empresa: 'c1' });
+      flushCompany();
+      totals()[0].flush(TOTALS);
+      search()[0].flush(page([ROW]));
+      component.exportXml();
+      const body = new Blob([JSON.stringify({ status: 429, code: 'error.export.busy', message: 'Tente em instantes.' })], { type: 'application/json' });
+      controller.expectOne(`${base}/zip`).flush(body, { status: 429, statusText: 'Too Many Requests' });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledWith('Tente em instantes.', 'Não foi possível exportar');
+    });
+  });
 });

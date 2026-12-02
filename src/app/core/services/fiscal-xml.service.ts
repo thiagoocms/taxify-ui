@@ -1,11 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   FiscalXmlDetailDTO,
   FiscalXmlDownloadResultDTO,
-  FiscalXmlExportFilterDTO,
   FiscalXmlProdutoDTO,
   FiscalXmlRectificationResultDTO,
   FiscalXmlSearchFilterDTO,
@@ -100,8 +99,13 @@ export class FiscalXmlService {
       .pipe(map(toDownloadResultDTO));
   }
 
-  exportarZip(filter: FiscalXmlExportFilterDTO): Observable<Blob> {
-    return this.http.post(`${this.baseUrl}/exportar/zip`, filter, { responseType: 'blob' });
+  /**
+   * ZIP dos XMLs da lista: o mesmo corpo da busca (a paginação é ignorada pela API e por isso nem vai).
+   * Resposta completa, para ler `Content-Disposition`, `X-Export-Total` e `X-Export-Without-Xml`.
+   */
+  exportZip(filter: FiscalXmlSearchFilterDTO): Observable<HttpResponse<Blob>> {
+    const { pagination: _pagination, ...body } = filter;
+    return this.http.post(`${this.baseUrl}/zip`, body, { observe: 'response', responseType: 'blob' });
   }
 
   retificar(documentId: string): Observable<FiscalXmlRectificationResultDTO> {

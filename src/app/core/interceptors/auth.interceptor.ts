@@ -42,6 +42,8 @@ const INLINE_ERROR_URLS = [
   // CT-e: a lista e o detalhe mostram o erro no lugar, com "tentar de novo" (404, filtro inválido).
   /\/transport-documents(\/|$)/,
   /\/xmls\/[^/]+\/transport-documents$/,
+  // Exportar XML em ZIP (NF-e/NFC-e, NFS-e; o do CT-e já cai em /transport-documents): a tela mostra a message da API.
+  /\/(integrations\/xmls|notas-servico)\/zip$/,
   // Novo aceite dos termos: a própria janela mostra o erro (só ADMIN aceita; 409 se a versão mudou).
   /\/terms-acceptance$/,
   // Alíquotas de IBS/CBS (console): o formulário marca o campo e o 409 recarrega o ano com aviso.

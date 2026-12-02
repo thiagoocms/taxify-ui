@@ -73,13 +73,6 @@ export interface FiscalXmlSearchFilterDTO {
   pagination?: { page: number; size: number; sort?: string; direction?: 'ASC' | 'DESC' };
 }
 
-export interface FiscalXmlExportFilterDTO {
-  companyId: string;
-  xmlType: number;
-  dataEmissaoInicio?: string;
-  dataEmissaoFim?: string;
-}
-
 export interface FiscalXmlEnderecoDTO {
   logradouro?: string;
   numero?: string;

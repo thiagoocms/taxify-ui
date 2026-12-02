@@ -21,7 +21,7 @@ const SKIP = [
 
 function messageFor(method: string, url: string): string {
   if (/importar/.test(url)) return 'Importando...';
-  if (/exportar|relatorio/.test(url)) return 'Gerando o arquivo...';
+  if (/exportar|\/zip$|relatorio/.test(url)) return 'Gerando o arquivo...';
   if (/sincronizar|\/sync$|capturar|\/import$/.test(url)) return 'Sincronizando...';
   if (/memoria\/buscar/.test(url)) return 'Buscando no e-Fisco...';
   if (/reenviar-ciencia/.test(url)) return 'Enviando à SEFAZ...';

@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -22,6 +22,12 @@ export class ServiceInvoiceService {
 
   totals(filter: ServiceInvoiceFilter): Observable<ServiceInvoiceTotalsDTO> {
     return this.http.post<ServiceInvoiceTotalsDTO>(`${this.baseUrl}/totais`, filter);
+  }
+
+  /** ZIP dos XMLs da lista: o mesmo corpo da busca, sem `page` e `size`. */
+  exportZip(filter: ServiceInvoiceFilter): Observable<HttpResponse<Blob>> {
+    const { page: _page, size: _size, ...body } = filter;
+    return this.http.post(`${this.baseUrl}/zip`, body, { observe: 'response', responseType: 'blob' });
   }
 
   detail(id: string): Observable<ServiceInvoiceDetailDTO> {
