@@ -165,6 +165,22 @@ describe('CertificateImportWizardComponent', () => {
     expect(component.toImport().length).toBe(0);
   });
 
+  it('depois de importar, Conferir não reenvia as linhas importadas nem estraga o resumo', async () => {
+    setup();
+    choose('a.pfx');
+    component.setPassword(1, 's');
+    service.sendInChunks.and.returnValue(of(progress([item(1, 'LINKED')])));
+    component.check(false);
+    service.createBatch.and.returnValue(of({ batchId: 'b1', startedAt: 'x' }));
+    service.finish.and.returnValue(of({ batchId: 'b1' } as CertificateImportBatchDTO));
+    await component.importAll();
+    service.sendInChunks.calls.reset();
+    component.check(false);
+    expect(service.sendInChunks).not.toHaveBeenCalled();
+    expect(component.rows()[0].imported).toBeTrue();
+    expect(component.summary().LINKED).toBe(1);
+  });
+
   it('importar cancelado na confirmação não abre o lote', async () => {
     setup();
     choose('a.pfx');

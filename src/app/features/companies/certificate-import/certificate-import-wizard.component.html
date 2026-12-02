@@ -106,7 +106,7 @@
       <app-button
         label="Conferir"
         icon="magnifying-glass"
-        [disabled]="busy() || keyMissing()"
+        [disabled]="busy() || keyMissing() || toCheckAll().length === 0"
         (onClick)="check(false)"
       ></app-button>
       <app-button

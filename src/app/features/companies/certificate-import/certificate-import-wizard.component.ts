@@ -86,6 +86,7 @@ export class CertificateImportWizardComponent implements OnDestroy {
   readonly checkedCount = computed(() => this.rows().filter((r) => r.result).length);
   readonly toImport = computed(() => rowsToImport(this.rows()));
   readonly toCheckFailed = computed(() => rowsToCheck(this.rows(), true));
+  readonly toCheckAll = computed(() => rowsToCheck(this.rows(), false));
   readonly hasNotFound = computed(() => notFoundRows(this.rows()).length > 0);
   readonly selectedCount = computed(() => this.rows().filter((r) => r.selected).length);
   readonly allShownSelected = computed(() => this.pageRows().length > 0 && this.pageRows().every((r) => r.selected));

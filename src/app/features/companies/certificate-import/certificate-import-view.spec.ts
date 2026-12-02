@@ -64,6 +64,9 @@ describe('certificate-import-view', () => {
   it('só confere de novo os sem resultado ou com erro corrigível', () => {
     const rows = [row(1, 'a', item(1, 'LINKED')), row(2, 'b', item(2, 'WRONG_PASSWORD')), row(3, 'c'), row(4, 'd', item(4, 'EXPIRED'))];
     expect(rowsToCheck(rows, false).length).toBe(4);
+    const withImported = [...rows, row(5, 'e', item(5, 'LINKED'), { imported: true })];
+    expect(rowsToCheck(withImported, false).map((r) => r.ref)).toEqual([1, 2, 3, 4]);
+    expect(rowsToCheck(withImported, true).map((r) => r.ref)).toEqual([2, 3]);
     expect(rowsToCheck(rows, true).map((r) => r.ref)).toEqual([2, 3]);
   });
 

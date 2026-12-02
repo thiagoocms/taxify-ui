@@ -120,8 +120,9 @@ export function filterRows(rows: readonly ImportRow[], filter: ResultFilter): Im
 
 /** Linhas que a "Conferir" envia: todas na primeira vez; depois só as sem resultado ou com erro corrigível. */
 export function rowsToCheck(rows: readonly ImportRow[], onlyFailed: boolean): ImportRow[] {
-  if (!onlyFailed) return [...rows];
-  return rows.filter((row) => !row.result || isRetryable(row.result.result));
+  const pending = rows.filter((row) => !row.imported);
+  if (!onlyFailed) return pending;
+  return pending.filter((row) => !row.result || isRetryable(row.result.result));
 }
 
 /** A linha entra na importação: grava (ou grava com a filial escolhida). */
