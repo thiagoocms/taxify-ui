@@ -18,7 +18,7 @@ import {
 import { Button } from '../../shared/components/button/button';
 import { LoaderComponent } from '../../shared/components/loader/loader';
 import { formatLocalDate, formatLocalDateTime } from '../../shared/utils/format';
-import { dateTimeOrNever, failureText, shortDateTime, shortMonth, sideMemoText, timeOf } from './capture-format';
+import { dateTimeOrNever, failureText, freshnessView, shortDateTime, shortMonth, sideMemoText, timeOf } from './capture-format';
 import { completenessBadge, groupByMonth, ORIGIN_NOTE, rowView, signalView } from './capture-completeness';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { CAPTURE_MODE_HINTS, CAPTURE_MODE_LABELS, captureMode, gapText, lagText, NO_COUNT_TEXT, noCountInNsu, parallelLines } from './capture-nsu';
@@ -179,6 +179,10 @@ export class CaptureDetailPanelComponent {
 
   statusOf(channel: CaptureChannel): CaptureStatus | null {
     return this.detail()?.channels[channel]?.status ?? null;
+  }
+
+  freshnessOf(channel: CaptureChannel) {
+    return channel === 'SIEG' ? freshnessView(this.detail()?.channels.SIEG.freshness) : null;
   }
 
   reasonOf(channel: CaptureChannel): string | null {

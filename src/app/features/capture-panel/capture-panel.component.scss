@@ -160,6 +160,7 @@
     align-items: baseline;
     font-size: 12px;
     line-height: 1.5;
+    flex-wrap: wrap;
   }
 }
 
@@ -279,4 +280,17 @@
       white-space: nowrap;
     }
   }
+}
+
+.slow-queue {
+  margin: 8px 0;
+  border-color: #f0d9a8;
+  background: #fff8e6;
+  color: #7a5200;
+}
+
+.freshness-info {
+  display: block;
+  color: var(--text-muted, #6b7280);
+  flex-basis: 100%;
 }

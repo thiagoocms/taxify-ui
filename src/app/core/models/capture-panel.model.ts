@@ -87,6 +87,20 @@ export interface CapturePanelQueueDTO {
   prioritySlotsInUse?: number | null;
   /** Pedidos abertos na plataforma: só na visão da plataforma (nulo no escritório). */
   openPriorityRequests?: number | null;
+  /** Fila lenta (ATR-RN): `slowMessage` já vem pronta, diferente para plataforma e escritório. Ausente em backend antigo. */
+  slow?: boolean;
+  slowMessage?: string | null;
+}
+
+/** Base da frescor do SIEG: NSU do escritório ou fila do período. */
+export type CaptureFreshnessBasis = 'NSU' | 'PERIOD';
+
+/** Frescor do canal SIEG; `null`/ausente com a chave desligada. `info` já vem resolvido (pt/en). */
+export interface CaptureFreshnessDTO {
+  basis: CaptureFreshnessBasis;
+  limitHours: number | null;
+  countedAgoHours: number | null;
+  info: string | null;
 }
 
 export interface CaptureMonthCloseDTO {
@@ -188,6 +202,7 @@ export interface CaptureSiegChannelDTO {
   /** Ausente em backend sem o NSU: a tela trata como `PERIOD`. */
   mode?: CaptureMode | null;
   nsu?: CaptureNsuDTO | null;
+  freshness?: CaptureFreshnessDTO | null;
 }
 
 export interface CaptureCertificateDTO {
