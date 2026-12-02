@@ -32,6 +32,9 @@ import { PeriodChipsComponent } from '../../shared/components/period-chips/perio
 import { Table, TableColumn, TableConfig } from '../../shared/components/table/table';
 import { formatDocument } from '../../shared/utils/document-mask';
 import { downloadBlob } from '../../shared/utils/download-blob';
+import { exportButton, fallbackZipName } from '../../shared/utils/xml-export';
+import { ExportLimitsService } from '../../core/services/export-limits.service';
+import { XmlExportRunner } from '../../core/services/xml-export-runner.service';
 import { formatCurrency } from '../../shared/utils/format';
 import { customRangeError, DateRange, PeriodKey } from '../../shared/utils/period-filter';
 import {
@@ -72,6 +75,8 @@ export class ServiceInvoicesComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly service = inject(ServiceInvoiceService);
   private readonly toastr = inject(ToastrService);
+  private readonly exportLimits = inject(ExportLimitsService);
+  private readonly exportRunner = inject(XmlExportRunner);
   private readonly auth = inject(AuthService);
   private readonly capturePanel = inject(CapturePanelService);
   private readonly route = inject(ActivatedRoute);
@@ -101,6 +106,7 @@ export class ServiceInvoicesComponent implements OnInit {
   readonly loaded = signal(false);
   readonly loadError = signal(false);
   readonly fetching = signal(false);
+  readonly exporting = signal(false);
   readonly detail = signal<ServiceInvoiceDetailDTO | null>(null);
   private listSub: Subscription | null = null;
   private urlApplied = false;
@@ -133,6 +139,17 @@ export class ServiceInvoicesComponent implements OnInit {
   ]);
 
   readonly pageButtons = computed<PageButton[]>(() => [
+    exportButton(
+      {
+        companyId: this.filter().companyId,
+        searched: this.loaded() && this.canQuery(),
+        loading: this.loading(),
+        total: this.totalElements(),
+        limit: this.exportLimits.maxDocuments(),
+        exporting: this.exporting(),
+      },
+      () => this.exportXml(),
+    ),
     {
       id: 'service-invoices-fetch',
       label: this.fetching() ? 'Pedindo ao SIEG...' : siegFetchLabel(this.filter().period),
@@ -152,6 +169,7 @@ export class ServiceInvoicesComponent implements OnInit {
     company.documentNumber ? `${company.name} - ${formatDocument(company.documentNumber)}` : company.name;
 
   ngOnInit(): void {
+    this.exportLimits.load();
     this.capturePanel.list('firm', { ...EMPTY_FILTER, incluirInativas: true }, 1).subscribe({
       next: (response) => this.nsuMode.set(response.page.content[0]?.channels.SIEG.mode === 'NSU'),
       error: () => undefined,
@@ -394,6 +412,20 @@ export class ServiceInvoicesComponent implements OnInit {
 
   downloadXml(detail: ServiceInvoiceDetailDTO): void {
     this.service.xml(detail.id).subscribe((blob) => downloadBlob(blob, `nfse-${detail.numero || detail.id}.xml`));
+  }
+
+  /** ZIP das NFS-e com o filtro da URL (o mesmo do `load`); o servidor refaz a consulta no momento do clique. */
+  exportXml(): void {
+    const filter = this.filter();
+    if (!filter.companyId || !this.canQuery() || this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    this.exportRunner.run(
+      this.service.exportZip(serviceApiFilter(filter)),
+      fallbackZipName('nfse', this.companyControl.value?.documentNumber),
+      () => this.exporting.set(false),
+    );
   }
 
   fetchFromSieg(): void {

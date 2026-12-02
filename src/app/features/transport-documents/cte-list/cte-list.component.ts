@@ -31,6 +31,9 @@ import { Page, PageButton } from '../../../shared/components/page/page';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { Table, TableColumn, TableConfig } from '../../../shared/components/table/table';
 import { downloadBlob } from '../../../shared/utils/download-blob';
+import { exportButton, fallbackZipName } from '../../../shared/utils/xml-export';
+import { ExportLimitsService } from '../../../core/services/export-limits.service';
+import { XmlExportRunner } from '../../../core/services/xml-export-runner.service';
 import { formatCurrency, formatLocalDate, formatLocalDateTime } from '../../../shared/utils/format';
 import { formatAccessKey, formatDocument } from '../../invoices/invoice-format';
 import { CteSourceBadgesComponent } from '../cte-source-badges/cte-source-badges.component';
@@ -81,6 +84,8 @@ export class CteListComponent implements OnInit {
   private readonly workContext = inject(WorkContextService);
   private readonly auth = inject(AuthService);
   private readonly toastr = inject(ToastrService);
+  private readonly exportLimits = inject(ExportLimitsService);
+  private readonly exportRunner = inject(XmlExportRunner);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -115,6 +120,7 @@ export class CteListComponent implements OnInit {
   readonly loaded = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly importOpen = signal(false);
+  readonly exporting = signal(false);
   /** Aviso de que o período do contexto não vale no CT-e (CTX-RN-16). */
   readonly periodNotice = signal<string | null>(null);
   private listSub: Subscription | null = null;
@@ -156,6 +162,17 @@ export class CteListComponent implements OnInit {
   };
 
   readonly pageButtons = computed<PageButton[]>(() => [
+    exportButton(
+      {
+        companyId: this.filter().companyId,
+        searched: this.loaded() && this.canQuery(),
+        loading: this.loading(),
+        total: this.totalElements(),
+        limit: this.exportLimits.maxDocuments(),
+        exporting: this.exporting(),
+      },
+      () => this.exportXml(),
+    ),
     {
       label: 'Importar XML',
       icon: 'upload',
@@ -182,6 +199,7 @@ export class CteListComponent implements OnInit {
     company.documentNumber ? `${company.name} - ${formatDocument(company.documentNumber)}` : company.name;
 
   ngOnInit(): void {
+    this.exportLimits.load();
     // A URL manda: cada mudança dela (filtro, página, voltar do navegador, link colado) busca de novo.
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -413,6 +431,30 @@ export class CteListComponent implements OnInit {
           this.loadError.set(transportErrorText(error));
         },
       });
+  }
+
+  /** ZIP dos CT-e com o filtro da URL (o mesmo do `load`); o servidor refaz a consulta no momento do clique. */
+  exportXml(): void {
+    const filter = this.filter();
+    if (!filter.companyId || !this.canQuery() || this.exporting()) {
+      return;
+    }
+    const range = this.range();
+    this.exporting.set(true);
+    this.exportRunner.run(
+      this.service.exportZip({
+        companyId: filter.companyId,
+        issuedFrom: range.from,
+        issuedTo: range.to,
+        roles: filter.roles,
+        status: filter.status ?? undefined,
+        source: filter.source ?? undefined,
+        nfeAccessKey: filter.nfeAccessKey,
+        search: filter.search,
+      }),
+      fallbackZipName('cte', this.companyControl.value?.documentNumber),
+      () => this.exporting.set(false),
+    );
   }
 
   openDetail(row: TransportDocumentSummaryDTO): void {

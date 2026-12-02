@@ -237,6 +237,63 @@ describe('CteListComponent (F-NSU-05)', () => {
       expect(TestBed.inject(WorkContextService).period()).toEqual({ kind: 'preset', preset: 'last-month' });
     });
   });
+
+  describe('Exportar XML (F-EXZ-04)', () => {
+    const zipUrl = `${base}/zip`;
+    const exportButtonOf = () => component.pageButtons().find((b) => b.id === 'export-xml')!;
+
+    it('só com a lista carregada e com itens; leva o filtro da URL sem page, size e sort, e baixa com o nome do servidor', () => {
+      setup({ empresa: 'c1', periodo: 'custom', de: '2026-10-01', ate: '2026-10-31', papel: ['TAKER'], situacao: 'CANCELED', busca: 'alfa' });
+      controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'Comércio Teste Ltda', documentNumber: '11222333000181' }));
+      expect(exportButtonOf().isDisabled).toBeTrue();
+      expect(exportButtonOf().tooltip).toBe('Busque antes de exportar.');
+      listRequests()[0].flush(page([ROW]));
+      fixture.detectChanges();
+      expect(exportButtonOf().isDisabled).toBeFalse();
+      expect(exportButtonOf().label).toBe('Exportar XML');
+
+      const downloads: string[] = [];
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+        downloads.push(this.download);
+      });
+      exportButtonOf().handler!();
+      expect(exportButtonOf().label).toBe('Exportando...');
+      const req = controller.expectOne((r) => r.url === zipUrl);
+      expect(req.request.params.keys().sort()).toEqual(['companyId', 'issuedFrom', 'issuedTo', 'roles', 'search', 'status']);
+      expect(req.request.params.get('status')).toBe('CANCELED');
+      expect(req.request.params.get('issuedFrom')).toBe('2026-10-01');
+      req.flush(new Blob(['zip']), {
+        headers: { 'Content-Disposition': 'attachment; filename="cte-11222333000181-20261001-a-20261031.zip"', 'X-Export-Total': '1', 'X-Export-Without-Xml': '0' },
+      });
+      expect(downloads).toEqual(['cte-11222333000181-20261001-a-20261031.zip']);
+      expect(TestBed.inject(ToastrService).success).toHaveBeenCalledWith('1 XML(s) exportado(s).');
+      expect(exportButtonOf().isDisabled).toBeFalse();
+    });
+
+    it('lista vazia: desabilitado com o motivo e sem chamada', () => {
+      setup({ empresa: 'c1' });
+      controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'Comércio Teste Ltda' }));
+      listRequests()[0].flush(page([]));
+      fixture.detectChanges();
+      expect(exportButtonOf().isDisabled).toBeTrue();
+      expect(exportButtonOf().tooltip).toBe('Nada para exportar com estes filtros.');
+      controller.expectNone((r) => r.url === zipUrl);
+    });
+
+    it('422 sem texto na API: mostra o texto de reserva do code, lido do corpo em blob', async () => {
+      setup({ empresa: 'c1' });
+      controller.match(`${environment.apiUrl}/companies/c1`).forEach((r) => r.flush({ id: 'c1', name: 'Comércio Teste Ltda' }));
+      listRequests()[0].flush(page([ROW]));
+      component.exportXml();
+      const body = new Blob([JSON.stringify({ status: 422, code: 'error.export.too.many', total: 7000, limit: 5000 })], { type: 'application/json' });
+      controller.expectOne((r) => r.url === zipUrl).flush(body, { status: 422, statusText: 'Unprocessable Entity' });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledWith(jasmine.stringContaining('7.000 documentos'), 'Não foi possível exportar');
+      expect(exportButtonOf().isDisabled).toBeFalse();
+    });
+  });
 });
 
 describe('CteListComponent: origem (F-CTD-03)', () => {

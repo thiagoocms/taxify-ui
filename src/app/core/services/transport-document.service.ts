@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -20,12 +20,24 @@ export class TransportDocumentService {
 
   /** Só os filtros informados vão na query; `roles` vai repetido (`?roles=A&roles=B`); a página começa em 0. */
   list(filter: TransportDocumentFilter): Observable<Page<TransportDocumentSummaryDTO>> {
+    const params = this.filterParams(filter).set('page', filter.page).set('size', filter.size);
+    return this.http.get<Page<TransportDocumentSummaryDTO>>(this.baseUrl, { params: filter.sort ? params.set('sort', filter.sort) : params });
+  }
+
+  /** ZIP dos XMLs da lista: os mesmos filtros do `list`, sem `page`, `size` e `sort`. */
+  exportZip(filter: Omit<TransportDocumentFilter, 'page' | 'size' | 'sort'>): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.baseUrl}/zip`, {
+      params: this.filterParams(filter),
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
+  private filterParams(filter: Omit<TransportDocumentFilter, 'page' | 'size' | 'sort'>): HttpParams {
     let params = new HttpParams()
       .set('companyId', filter.companyId)
       .set('issuedFrom', filter.issuedFrom)
-      .set('issuedTo', filter.issuedTo)
-      .set('page', filter.page)
-      .set('size', filter.size);
+      .set('issuedTo', filter.issuedTo);
     for (const role of filter.roles ?? []) {
       params = params.append('roles', role);
     }
@@ -35,8 +47,7 @@ export class TransportDocumentService {
     const search = filter.search?.trim();
     if (search) params = params.set('search', search);
     if (filter.source) params = params.set('source', filter.source);
-    if (filter.sort) params = params.set('sort', filter.sort);
-    return this.http.get<Page<TransportDocumentSummaryDTO>>(this.baseUrl, { params });
+    return params;
   }
 
   getById(id: string): Observable<TransportDocumentDetailDTO> {

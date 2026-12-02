@@ -308,6 +308,63 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
     expect(el.querySelector('.totals-badge')).not.toBeNull();
   });
 
+  describe('Exportar XML (F-EXZ-03)', () => {
+    const exportButtonOf = (fixture: ReturnType<typeof create>) => fixture.componentInstance.pageButtons().find((b) => b.id === 'export-xml')!;
+
+    it('sem empresa: desabilitado, "Escolha a empresa para exportar."', () => {
+      const fixture = create(null);
+      expect(exportButtonOf(fixture).isDisabled).toBeTrue();
+      expect(exportButtonOf(fixture).tooltip).toBe('Escolha a empresa para exportar.');
+      expect(exportButtonOf(fixture).write).toBeUndefined();
+    });
+
+    it('CT-EXZ-22 / CA-EXZ-19: manda o corpo da última busca (aba, tipo, CFOP) e não o campo digitado e não buscado', () => {
+      const fixture = create('5102,6102', undefined, 'NFCE');
+      const c = fixture.componentInstance;
+      c.form.controls.company.setValue(company);
+      c.selectDirection('OUTBOUND');
+      controller.match((r) => r.url.endsWith('/integrations/xmls/totais')).forEach((r) => r.flush(totals()));
+      const lists = controller.match((r) => r.url.endsWith('/integrations/xmls'));
+      lists[lists.length - 1].flush({ content: [], totalPages: 1, totalElements: 3 });
+      fixture.detectChanges();
+      expect(exportButtonOf(fixture).isDisabled).toBeFalse();
+
+      // Digita sem buscar (a busca por debounce ainda não disparou).
+      c.form.controls.numero.setValue('123', { emitEvent: false });
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(HTMLAnchorElement.prototype, 'click');
+      exportButtonOf(fixture).handler!();
+      const req = controller.expectOne((r) => r.url.endsWith('/integrations/xmls/zip'));
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual(jasmine.objectContaining({ companyId: 'c1', documentTypes: ['NFCE'], direction: 'OUTBOUND', cfops: ['5102', '6102'] }));
+      expect(req.request.body.numero).toBeUndefined();
+      expect('pagination' in req.request.body).toBeFalse();
+      req.flush(new Blob(['zip']), { headers: { 'Content-Disposition': 'attachment; filename="nfce-11222333000181-todo-periodo.zip"', 'X-Export-Total': '3', 'X-Export-Without-Xml': '0' } });
+      expect(TestBed.inject(ToastrService).success).toHaveBeenCalledWith('3 XML(s) exportado(s).');
+    });
+
+    it('lista com 0 documentos: desabilitado com o motivo', () => {
+      const fixture = create(null);
+      fixture.componentInstance.form.controls.company.setValue(company);
+      flushBoth(fixture);
+      expect(exportButtonOf(fixture).isDisabled).toBeTrue();
+      expect(exportButtonOf(fixture).tooltip).toBe('Nada para exportar com estes filtros.');
+    });
+
+    it('exportando: rótulo "Exportando..." e botão desabilitado até a resposta', () => {
+      const fixture = create(null);
+      fixture.componentInstance.form.controls.company.setValue(company);
+      controller.expectOne((r) => r.url.endsWith('/integrations/xmls/totais')).flush(totals());
+      controller.expectOne((r) => r.url.endsWith('/integrations/xmls')).flush({ content: [], totalPages: 1, totalElements: 3 });
+      fixture.detectChanges();
+      fixture.componentInstance.exportXml();
+      expect(exportButtonOf(fixture).label).toBe('Exportando...');
+      expect(exportButtonOf(fixture).isDisabled).toBeTrue();
+      controller.expectOne((r) => r.url.endsWith('/integrations/xmls/zip')).flush(new Blob([]), { status: 429, statusText: 'x' });
+    });
+  });
+
   describe('contexto de trabalho: link com empresa (CTX-RN-10 e 11)', () => {
     // Sessão ativa: sem token o contexto é limpo pelo AuthService real.
     beforeEach(() => localStorage.setItem('taxify_token', 'x'));

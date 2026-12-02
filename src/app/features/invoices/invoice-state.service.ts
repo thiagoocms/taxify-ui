@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { CompanyDTO } from '../../core/models/company.model';
 import { InvoiceTypeParam } from './invoice-type-filter';
-import { FiscalDirection, FiscalXmlSummaryDTO, FiscalXmlTotalsDTO } from '../../core/models/fiscal-xml.model';
+import { FiscalDirection, FiscalXmlSearchFilterDTO, FiscalXmlSummaryDTO, FiscalXmlTotalsDTO } from '../../core/models/fiscal-xml.model';
 
 export interface InvoiceSearchState {
   company: CompanyDTO | null;
@@ -20,6 +20,8 @@ export interface InvoiceSearchState {
   totalPages: number;
   totalElements: number;
   xmls: FiscalXmlSummaryDTO[];
+  /** Corpo da busca que gerou a lista (sem a página): é o que o "Exportar XML" manda. */
+  appliedFilter?: FiscalXmlSearchFilterDTO | null;
 }
 
 /**
