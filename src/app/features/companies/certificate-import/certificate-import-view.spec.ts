@@ -13,6 +13,7 @@ import {
   resultMessage,
   rowsToCheck,
   rowsToImport,
+  showExpiringSoon,
   summarize,
 } from './certificate-import-view';
 
@@ -124,5 +125,21 @@ describe('certificate-import-view', () => {
     expect(importErrorText(http({ code: 'error.certificate.import.batch.closed', message: 'da API' }))).toBe('da API');
     expect(importErrorText(http({ code: 'error.certificate.import.batch.closed' }))).toContain('encerrada');
     expect(importErrorText(http({ code: 'x' }))).toContain('Tente de novo');
+  });
+});
+
+describe('showExpiringSoon', () => {
+  const cert = { cnpj: '1', holderName: 'X', validUntil: '2026-01-01', expiringSoon: true } as CertificateImportItemResult['certificate'];
+
+  it('mostra o selo quando vence em breve', () => {
+    expect(showExpiringSoon(item(1, 'LINKED', { certificate: cert }))).toBeTrue();
+  });
+
+  it('esconde o selo quando o resultado é EXPIRED, mesmo com expiringSoon', () => {
+    expect(showExpiringSoon(item(1, 'EXPIRED', { certificate: cert }))).toBeFalse();
+  });
+
+  it('esconde o selo sem certificado', () => {
+    expect(showExpiringSoon(item(1, 'INVALID_FILE'))).toBeFalse();
   });
 });

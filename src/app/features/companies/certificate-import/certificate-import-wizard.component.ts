@@ -37,6 +37,7 @@ import {
   resultMessage,
   ResultFilter,
   resultTone,
+  showExpiringSoon,
   rowsToCheck,
   rowsToImport,
   summarize,
@@ -112,6 +113,7 @@ export class CertificateImportWizardComponent implements OnDestroy {
   readonly label = resultLabel;
   readonly message = resultMessage;
   readonly tone = resultTone;
+  readonly showExpiringSoon = showExpiringSoon;
   readonly companyLabel = companyLabel;
   readonly targets = targetOptions;
   readonly cnpj = formatDocument;

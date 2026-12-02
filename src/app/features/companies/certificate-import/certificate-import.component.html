@@ -17,9 +17,11 @@
         <button type="button" role="tab" id="tab-history" class="tab" [class.active]="tab() === 'history'"
           [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history')">Importações anteriores</button>
       </div>
-      @if (tab() === 'new') {
+      <!-- O assistente fica montado (só escondido) para não perder arquivos, senhas e resultados ao trocar de aba. -->
+      <div [hidden]="tab() !== 'new'">
         <app-certificate-import-wizard [settings]="current"></app-certificate-import-wizard>
-      } @else {
+      </div>
+      @if (tab() === 'history') {
         <app-certificate-import-history></app-certificate-import-history>
       }
     }

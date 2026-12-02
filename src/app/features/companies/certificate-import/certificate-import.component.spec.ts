@@ -314,4 +314,17 @@ describe('CertificateImportComponent', () => {
     const fixture = create(throwError(() => new HttpErrorResponse({ status: 500 })));
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Tentar de novo');
   });
+
+  it('trocar de aba e voltar mantém o assistente (arquivos e senhas)', () => {
+    const fixture = create(of(SETTINGS));
+    const root = fixture.nativeElement as HTMLElement;
+    const wizardBefore = root.querySelector('app-certificate-import-wizard');
+    fixture.componentInstance.tab.set('history');
+    fixture.detectChanges();
+    expect(root.querySelector('app-certificate-import-history')).not.toBeNull();
+    fixture.componentInstance.tab.set('new');
+    fixture.detectChanges();
+    expect(root.querySelector('app-certificate-import-wizard')).toBe(wizardBefore);
+    expect(root.querySelector('app-certificate-import-history')).toBeNull();
+  });
 });

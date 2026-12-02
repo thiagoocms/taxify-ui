@@ -221,7 +221,7 @@
                   <span class="state-badge" [class.ok]="tone(item.result) === 'ok'" [class.info]="tone(item.result) === 'info'"
                     [class.warn]="tone(item.result) === 'warn'" [class.danger]="tone(item.result) === 'error'">{{ label(item.result) }}</span>
                   <div class="result-msg">{{ message(item) }}</div>
-                  @if (item.certificate?.expiringSoon) {
+                  @if (showExpiringSoon(item)) {
                     <span class="state-badge warn">Vence em breve</span>
                   }
                   @if (targets(item).length > 0) {

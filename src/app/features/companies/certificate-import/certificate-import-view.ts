@@ -58,6 +58,11 @@ export function resultMessage(item: CertificateImportItemResult): string {
   return item.message?.trim() || CERTIFICATE_IMPORT_RESULT_MESSAGE[item.result];
 }
 
+/** Selo "Vence em breve": some quando o certificado já venceu (o backend manda `expiringSoon` também nesse caso). */
+export function showExpiringSoon(item: CertificateImportItemResult): boolean {
+  return item.result !== 'EXPIRED' && !!item.certificate?.expiringSoon;
+}
+
 /** Resultados que gravam (ou gravariam) algo. */
 export function writesCertificate(result: CertificateImportResult): boolean {
   return result === 'LINKED' || result === 'REPLACED';
