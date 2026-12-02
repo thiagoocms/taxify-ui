@@ -300,8 +300,8 @@
         <li>
           <span class="channel-key">{{ channelShort[channel] }}</span>
           <span [class]="'mini-status ' + statusTones[status]" [title]="(channel === 'SIEG' ? freshnessOf(row.channels?.SIEG?.freshness)?.basis : null) ?? ''">{{ statusLabels[status] }}</span>
-          @if (channel === 'SIEG' && freshnessOf(row.channels?.SIEG?.freshness); as fresh) {
-            <span class="cell-sub freshness-info">{{ fresh.info }}</span>
+          @if (channel === 'SIEG' && freshnessOf(row.channels?.SIEG?.freshness)?.info; as info) {
+            <span class="cell-sub freshness-info">{{ info }}</span>
           }
         </li>
       }

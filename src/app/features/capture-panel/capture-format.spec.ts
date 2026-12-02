@@ -152,7 +152,12 @@ describe('freshnessView e slowQueueMessage (captura atrasada)', () => {
   it('sem freshness ou sem info não mostra nada', () => {
     expect(freshnessView(null)).toBeNull();
     expect(freshnessView(undefined)).toBeNull();
-    expect(freshnessView({ basis: 'NSU', limitHours: null, countedAgoHours: null, info: null })).toBeNull();
+    expect(freshnessView({ basis: 'NSU', limitHours: null, countedAgoHours: null, info: null })).toEqual({ info: null, basis: 'Base: NSU do escritório' });
+    // Revisão: na base PERIOD o backend manda info = null; o tooltip da base precisa aparecer mesmo assim.
+    expect(freshnessView({ basis: 'PERIOD', limitHours: 32, countedAgoHours: 27, info: null })).toEqual({
+      info: null,
+      basis: 'Base: fila do período (limite 32 h)',
+    });
   });
 
   it('faixa lenta só com slow e mensagem', () => {

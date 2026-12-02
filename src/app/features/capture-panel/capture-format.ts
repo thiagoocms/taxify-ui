@@ -285,15 +285,16 @@ export function sideMemoText(side: CaptureSideDTO | null | undefined): string {
 
 /** Informação de frescor do SIEG (texto pronto do backend, sem cara de alerta) e a base no tooltip. */
 export interface FreshnessView {
-  info: string;
+  /** Texto pronto do backend; null na base PERIOD (só o tooltip da base aparece). */
+  info: string | null;
   basis: string;
 }
 
 export function freshnessView(freshness?: CaptureFreshnessDTO | null): FreshnessView | null {
-  const info = freshness?.info?.trim();
-  if (!freshness || !info) {
+  if (!freshness) {
     return null;
   }
+  const info = freshness.info?.trim() || null;
   const basis =
     freshness.basis === 'NSU'
       ? 'Base: NSU do escritório'
