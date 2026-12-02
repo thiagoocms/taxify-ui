@@ -18,6 +18,8 @@ export type CaptureStatus =
   | 'COM_ERRO'
   | 'NUNCA_TENTADA'
   | 'NOT_CONFIGURED'
+  | 'NOT_APPLICABLE'
+  | 'INCOMPLETE_REGISTRATION'
   | 'FORA_DO_PLANO'
   | 'BLOQUEADA';
 
@@ -568,6 +570,8 @@ export const CAPTURE_STATUS_ORDER: CaptureStatus[] = [
   'PENDENTE',
   'EM_DIA',
   'NOT_CONFIGURED',
+  'NOT_APPLICABLE',
+  'INCOMPLETE_REGISTRATION',
   'FORA_DO_PLANO',
   'BLOQUEADA',
 ];
@@ -579,6 +583,8 @@ export const CAPTURE_STATUS_LABELS: Record<CaptureStatus, string> = {
   COM_ERRO: 'Com erro',
   NUNCA_TENTADA: 'Nunca tentada',
   NOT_CONFIGURED: 'Não configurado',
+  NOT_APPLICABLE: 'Não se aplica',
+  INCOMPLETE_REGISTRATION: 'Cadastro incompleto',
   FORA_DO_PLANO: 'Fora do plano',
   BLOQUEADA: 'Bloqueada',
 };
@@ -588,6 +594,8 @@ export const CAPTURE_STATUS_HINTS: Record<CaptureStatus, string> = {
   COM_ERRO: 'A última tentativa de alguma etapa falhou. O motivo aparece na linha.',
   NUNCA_TENTADA: 'Tem direito à captura, mas a fila ainda não chegou nela.',
   NOT_CONFIGURED: 'Falta o certificado A1 da empresa ou da matriz para a SEFAZ e o ADN. Não é erro e não conta como atenção.',
+  NOT_APPLICABLE: 'O canal exige CNPJ e a empresa não tem (pessoa física). Não é erro e não conta como atenção.',
+  INCOMPLETE_REGISTRATION: 'Falta um dado no cadastro da empresa (UF ou CNPJ). Complete o cadastro para a captura por este canal. Não conta como atenção.',
   ATRASADA: 'Sem verificação completa no prazo (SIEG 24 h; SEFAZ e ADN 3 h), ou eventos e NFS-e sem varredura.',
   PENDENTE: 'Verificada, mas o SIEG informa mais notas do que as que estão no Taxify.',
   EM_DIA: 'Verificada no prazo, sem nota faltando e sem falha.',
@@ -602,6 +610,8 @@ export const CAPTURE_STATUS_TONES: Record<CaptureStatus, string> = {
   COM_ERRO: 'danger',
   NUNCA_TENTADA: 'info',
   NOT_CONFIGURED: '',
+  NOT_APPLICABLE: '',
+  INCOMPLETE_REGISTRATION: 'warn',
   FORA_DO_PLANO: '',
   BLOQUEADA: '',
 };

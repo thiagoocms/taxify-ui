@@ -17,6 +17,8 @@ export const CAPTURE_STATUS_ICONS: Record<CaptureStatus, string> = {
   COM_ERRO: 'circle-xmark',
   NUNCA_TENTADA: 'circle-pause',
   NOT_CONFIGURED: 'circle-minus',
+  NOT_APPLICABLE: 'minus',
+  INCOMPLETE_REGISTRATION: 'triangle-exclamation',
   FORA_DO_PLANO: 'ban',
   BLOQUEADA: 'lock',
 };
