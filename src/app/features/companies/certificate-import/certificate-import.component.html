@@ -1,0 +1,28 @@
+<app-page pageTitle="Importar certificados" pageDescription="Cadastre os certificados A1 de várias empresas de uma vez, casando cada arquivo pelo CNPJ do certificado" [pageButtons]="pageButtons">
+  @if (loading()) {
+    <app-loader></app-loader>
+  } @else if (loadError()) {
+    <div class="state" role="alert">
+      <p>Não foi possível carregar a importação agora.</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else {
+   @if (settings(); as current) {
+    @if (!current.enabled) {
+      <div class="state" role="status">A importação de certificados em lote não está disponível para o seu escritório.</div>
+    } @else {
+      <div class="tabs" role="tablist" aria-label="Importação de certificados">
+        <button type="button" role="tab" id="tab-new" class="tab" [class.active]="tab() === 'new'" [attr.aria-selected]="tab() === 'new'"
+          (click)="tab.set('new')">Nova importação</button>
+        <button type="button" role="tab" id="tab-history" class="tab" [class.active]="tab() === 'history'"
+          [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history')">Importações anteriores</button>
+      </div>
+      @if (tab() === 'new') {
+        <app-certificate-import-wizard [settings]="current"></app-certificate-import-wizard>
+      } @else {
+        <app-certificate-import-history></app-certificate-import-history>
+      }
+    }
+   }
+  }
+</app-page>

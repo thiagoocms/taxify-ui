@@ -1,0 +1,267 @@
+@if (keyMissing()) {
+  <div class="notice notice-danger" role="alert">
+    <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+    <span>{{ keyMissingText }}</span>
+  </div>
+}
+
+@if (error(); as text) {
+  <div class="notice notice-danger" role="alert">
+    <fa-icon [icon]="['fas', 'circle-exclamation']" aria-hidden="true"></fa-icon>
+    <span>{{ text }}</span>
+  </div>
+}
+
+@if (notice(); as text) {
+  <div class="notice" role="status">
+    <fa-icon [icon]="['fas', 'circle-info']" aria-hidden="true"></fa-icon>
+    <span>{{ text }}</span>
+  </div>
+}
+
+<section class="step" aria-labelledby="step-files">
+  <h2 id="step-files" class="step-title">1. Escolha os certificados</h2>
+  <p class="hint">
+    Selecione os arquivos .pfx ou .p12 (até {{ settings.maxFilesPerBatch }} por importação). Os arquivos e as senhas ficam só nesta
+    tela: o nome do arquivo não é enviado ao servidor e tudo é descartado ao sair da página.
+  </p>
+  <label class="file-picker btn btn-outline-primary btn-sm">
+    <fa-icon [icon]="['fas', 'folder-open']" aria-hidden="true"></fa-icon>
+    Escolher arquivos
+    <input type="file" multiple accept=".pfx,.p12" class="visually-hidden" (change)="onFilesChosen($event)" [disabled]="busy()" />
+  </label>
+  @if (rows().length > 0) {
+    <span class="count">{{ rows().length }} arquivo(s)</span>
+    <app-button label="Limpar tudo" variant="text" severity="secondary" [disabled]="busy()" (onClick)="clearAll()"></app-button>
+  }
+</section>
+
+@if (rows().length > 0) {
+  <section class="step" aria-labelledby="step-passwords">
+    <h2 id="step-passwords" class="step-title">2. Informe as senhas</h2>
+    <div class="bulk">
+      <div class="bulk-field">
+        <app-input label="Mesma senha" type="password" autocomplete="new-password" [formControl]="bulkPassword"></app-input>
+      </div>
+      <app-button
+        label="Aplicar aos selecionados ({{ selectedCount() }})"
+        variant="outlined"
+        [disabled]="busy() || selectedCount() === 0 || !bulkPassword.value"
+        (onClick)="applyToSelected()"
+      ></app-button>
+      <app-button
+        label="Aplicar aos sem senha"
+        variant="outlined"
+        [disabled]="busy() || !bulkPassword.value"
+        (onClick)="applyToEmpty()"
+      ></app-button>
+    </div>
+
+    <div class="form-check from-name">
+      <input
+        id="from-name"
+        class="form-check-input"
+        type="checkbox"
+        [checked]="fromName()"
+        (change)="setFromName($any($event.target).checked)"
+      />
+      <label class="form-check-label" for="from-name">Tirar a senha do nome do arquivo</label>
+    </div>
+    @if (fromName()) {
+      <div class="notice notice-warn" role="note">
+        <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+        <span>{{ passwordInNameWarning }}</span>
+      </div>
+      <div class="bulk">
+        <div class="sep-field">
+          <app-input label="Separador" [formControl]="separator" [maxLength]="5"></app-input>
+        </div>
+        <div class="pos-field">
+          <label for="pos">Senha é o texto</label>
+          <select id="pos" class="form-select form-select-sm" (change)="setPosition($any($event.target).value)">
+            <option value="AFTER_LAST" [selected]="position() === 'AFTER_LAST'">depois do último separador</option>
+            <option value="BEFORE_FIRST" [selected]="position() === 'BEFORE_FIRST'">antes do primeiro separador</option>
+          </select>
+        </div>
+        <app-button
+          label="Extrair dos selecionados"
+          variant="outlined"
+          [disabled]="busy() || selectedCount() === 0 || !separator.value"
+          (onClick)="extractFromNames(false)"
+        ></app-button>
+        <app-button
+          label="Extrair dos sem senha"
+          variant="outlined"
+          [disabled]="busy() || !separator.value"
+          (onClick)="extractFromNames(true)"
+        ></app-button>
+      </div>
+      <p class="hint">A extensão (.pfx/.p12) é ignorada. A senha extraída aparece mascarada; use o olho para conferir. Nada disto sai do navegador.</p>
+    }
+  </section>
+
+  <section class="step" aria-labelledby="step-check">
+    <h2 id="step-check" class="step-title">3. Confira antes de gravar</h2>
+    <div class="actions">
+      <app-button
+        label="Conferir"
+        icon="magnifying-glass"
+        [disabled]="busy() || keyMissing()"
+        (onClick)="check(false)"
+      ></app-button>
+      <app-button
+        label="Conferir só os com erro ou sem conferência"
+        variant="outlined"
+        [disabled]="busy() || keyMissing() || checkedCount() === 0 || toCheckFailed().length === 0"
+        (onClick)="check(true)"
+      ></app-button>
+      <app-button
+        label="Importar {{ toImport().length }} certificado(s)"
+        icon="file-import"
+        severity="success"
+        [write]="true"
+        [disabled]="busy() || keyMissing() || toImport().length === 0"
+        (onClick)="importAll()"
+      ></app-button>
+    </div>
+
+    @if (busy()) {
+      <div class="progress-wrap" role="status" aria-live="polite">
+        <div class="progress" role="progressbar" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" [style.width.%]="progressPercent()"></div>
+        </div>
+        <span>{{ phase() === 'importing' ? 'Importando' : 'Conferindo' }}: {{ progress()?.done ?? 0 }} de {{ progress()?.total ?? 0 }}</span>
+      </div>
+    }
+
+    @if (finished()) {
+      <div class="notice notice-ok" role="status">
+        <fa-icon [icon]="['fas', 'circle-check']" aria-hidden="true"></fa-icon>
+        <span>Importação concluída. As senhas foram descartadas desta tela; baixe o CSV se precisar guardar o resultado.</span>
+      </div>
+    }
+
+    @if (summaryEntries().length > 0) {
+      <ul class="summary" aria-label="Resumo por resultado">
+        @for (entry of summaryEntries(); track entry.result) {
+          <li>
+            <button type="button" class="state-badge" [class.ok]="entry.tone === 'ok'" [class.info]="entry.tone === 'info'"
+              [class.warn]="entry.tone === 'warn'" [class.danger]="entry.tone === 'error'" (click)="setFilter(entry.result)">
+              {{ entry.label }}: {{ entry.count }}
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="actions">
+        <app-button label="Baixar CSV" icon="download" variant="outlined" (onClick)="downloadCsv()"></app-button>
+        @if (hasNotFound()) {
+          <app-button label="Baixar CSV dos sem empresa" icon="download" variant="outlined" (onClick)="downloadNotFoundCsv()"></app-button>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="step" aria-labelledby="step-list">
+    <div class="list-head">
+      <h2 id="step-list" class="step-title">Arquivos</h2>
+      <div class="filter">
+        <label for="result-filter">Mostrar</label>
+        <select id="result-filter" class="form-select form-select-sm" (change)="setFilter($any($event.target).value)">
+          <option value="ALL" [selected]="filter() === 'ALL'">Todos</option>
+          <option value="PENDING" [selected]="filter() === 'PENDING'">Ainda não conferidos</option>
+          @for (option of resultOptions; track option.value) {
+            <option [value]="option.value" [selected]="filter() === option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th class="col-check">
+              <input type="checkbox" aria-label="Selecionar todos desta página" [checked]="allShownSelected()" (change)="toggleAllShown()" />
+            </th>
+            <th>Arquivo</th>
+            <th>Senha</th>
+            <th>Resultado</th>
+            <th>Empresa</th>
+            <th>Vence em</th>
+            <th class="col-actions"><span class="visually-hidden">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of pageRows(); track row.ref) {
+            <tr>
+              <td class="col-check">
+                <input type="checkbox" [attr.aria-label]="'Selecionar ' + row.file.name" [checked]="row.selected" (change)="toggleSelected(row.ref)" />
+              </td>
+              <td class="file-name" [title]="row.file.name">{{ row.file.name }}</td>
+              <td class="pw-cell">
+                <div class="pw">
+                  <input
+                    class="form-control form-control-sm"
+                    [type]="shown().has(row.ref) ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    [attr.aria-label]="'Senha de ' + row.file.name"
+                    [value]="row.password"
+                    [disabled]="busy() || row.imported"
+                    (input)="setPassword(row.ref, $any($event.target).value)"
+                  />
+                  <button type="button" class="btn btn-sm btn-link" (click)="toggleShown(row.ref)"
+                    [attr.aria-label]="(shown().has(row.ref) ? 'Ocultar' : 'Mostrar') + ' a senha de ' + row.file.name"
+                    [attr.aria-pressed]="shown().has(row.ref)">
+                    <fa-icon [icon]="['fas', shown().has(row.ref) ? 'eye-slash' : 'eye']" aria-hidden="true"></fa-icon>
+                  </button>
+                </div>
+              </td>
+              <td>
+                @if (row.result; as item) {
+                  <span class="state-badge" [class.ok]="tone(item.result) === 'ok'" [class.info]="tone(item.result) === 'info'"
+                    [class.warn]="tone(item.result) === 'warn'" [class.danger]="tone(item.result) === 'error'">{{ label(item.result) }}</span>
+                  <div class="result-msg">{{ message(item) }}</div>
+                  @if (item.certificate?.expiringSoon) {
+                    <span class="state-badge warn">Vence em breve</span>
+                  }
+                  @if (targets(item).length > 0) {
+                    <div class="target">
+                      <label [for]="'target-' + row.ref">Vincular à filial</label>
+                      <select [id]="'target-' + row.ref" class="form-select form-select-sm" (change)="setTarget(row.ref, $any($event.target).value)">
+                        <option value="">Não vincular</option>
+                        @for (company of targets(item); track company.id) {
+                          <option [value]="company.id" [selected]="row.targetCompanyId === company.id">{{ companyLabel(company) }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
+                } @else {
+                  <span class="state-badge">Não conferido</span>
+                }
+              </td>
+              <td>
+                @if (row.result?.company; as company) {
+                  {{ company.name }}<br /><small>{{ cnpj(company.cnpj) }}</small>
+                } @else if (row.result?.certificate?.cnpj) {
+                  <small>{{ cnpj(row.result?.certificate?.cnpj) }}</small>
+                }
+              </td>
+              <td>{{ row.result?.certificate?.validUntil ? date(row.result?.certificate?.validUntil) : '' }}</td>
+              <td class="col-actions">
+                <button type="button" class="btn btn-sm btn-link text-danger" [disabled]="busy()" (click)="removeRow(row.ref)"
+                  [attr.aria-label]="'Remover ' + row.file.name + ' da lista'">
+                  <fa-icon [icon]="['fas', 'trash']" aria-hidden="true"></fa-icon>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">Nenhum arquivo neste filtro.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [pageIndex]="pageIndex()" [totalPages]="totalPages()" (pageIndexChange)="pageIndex.set($event)"></app-pagination>
+  </section>
+}

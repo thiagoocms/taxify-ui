@@ -1,0 +1,173 @@
+@use '../../../shared/styles/page-patterns' as *;
+
+.step {
+  margin-bottom: 24px;
+}
+
+.step-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-title);
+  margin: 0 0 8px;
+}
+
+.hint {
+  font-size: 13px;
+  color: #5b6472;
+  margin-bottom: 10px;
+}
+
+.count {
+  margin: 0 12px;
+  font-size: 13px;
+}
+
+.file-picker {
+  cursor: pointer;
+  margin: 0;
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.bulk-field {
+  width: 240px;
+}
+
+.sep-field {
+  width: 110px;
+}
+
+.pos-field {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 2px;
+}
+
+.from-name {
+  margin: 6px 0 10px;
+}
+
+.notice-danger {
+  border-left-color: #b42318;
+  background: #fff5f5;
+}
+
+.notice-warn {
+  border-left-color: #b58105;
+}
+
+.notice-ok {
+  border-left-color: #2f7d4f;
+  background: #f1faf4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+
+  .progress {
+    flex: 1;
+    max-width: 360px;
+    height: 10px;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+
+  .state-badge {
+    border: 0;
+    cursor: pointer;
+  }
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+
+    select {
+      width: auto;
+    }
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+
+  table {
+    min-width: 900px;
+    font-size: 13px;
+  }
+}
+
+.col-check {
+  width: 36px;
+}
+
+.col-actions {
+  width: 48px;
+  text-align: right;
+}
+
+.file-name {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pw {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 170px;
+}
+
+.result-msg {
+  margin-top: 2px;
+  color: #4b5563;
+}
+
+.target {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.empty {
+  text-align: center;
+  color: #6c757d;
+  padding: 16px;
+}

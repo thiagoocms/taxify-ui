@@ -18,6 +18,14 @@ export const CADASTRO_ROUTES: Routes = [
       ),
   },
   {
+    path: 'empresas/importar-certificados',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./companies/certificate-import/certificate-import.component').then(
+        (m) => m.CertificateImportComponent,
+      ),
+  },
+  {
     path: 'planos',
     canActivate: [permissionGuard('PLANS_VIEW')],
     loadComponent: () =>

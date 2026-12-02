@@ -1,0 +1,55 @@
+@if (loading()) {
+  <app-loader></app-loader>
+}
+
+@if (error(); as text) {
+  <div class="state" role="alert">
+    <p>{{ text }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="load(pageIndex())"></app-button>
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Quem importou</th>
+          <th>Início</th>
+          <th>Fim</th>
+          <th>Situação</th>
+          <th>Arquivos</th>
+          <th>Resultados</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (batch of batches(); track batch.batchId) {
+          <tr>
+            <td>{{ batch.userName }}</td>
+            <td>{{ instant(batch.startedAt) }}</td>
+            <td>{{ instant(batch.finishedAt) }}</td>
+            <td><span class="state-badge" [class.ok]="statusTone(batch.status) === 'ok'" [class.info]="statusTone(batch.status) === 'info'" [class.warn]="statusTone(batch.status) === 'warn'">{{ statusLabel(batch.status) }}</span></td>
+            <td>{{ batch.processedFiles }} de {{ batch.expectedFiles }}</td>
+            <td>
+              <div class="counts">
+                @for (c of counts(batch); track c.result) {
+                  <span class="state-badge" [class.ok]="tone(c.result) === 'ok'" [class.info]="tone(c.result) === 'info'"
+                    [class.warn]="tone(c.result) === 'warn'" [class.danger]="tone(c.result) === 'error'">{{ label(c.result) }}: {{ c.count }}</span>
+                } @empty {
+                  <span>—</span>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading()) {
+            <tr>
+              <td colspan="6" class="empty">
+                {{ pageIndex() > 0 ? 'Esta página não existe mais. Volte para a primeira.' : 'Nenhuma importação feita ainda.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pagination [pageIndex]="pageIndex()" [totalPages]="totalPages()" (pageIndexChange)="load($event)"></app-pagination>
+}

@@ -40,7 +40,7 @@ describe('CompanyListComponent (limite do teste e somente leitura)', () => {
   const state = signal<FirmAccessDTO | null>(null);
   let controller: HttpTestingController;
 
-  function create() {
+  function create(certificateImportEnabled = false) {
     // Token fictício de ADMIN (sem assinatura): a tela só lê o perfil.
     localStorage.setItem('taxify_token', `${b64({ alg: 'none' })}.${b64({ profile: 'ADMIN', exp: 4102444800 })}.x`);
     const firmAccess = {
@@ -67,6 +67,10 @@ describe('CompanyListComponent (limite do teste e somente leitura)', () => {
     fixture.detectChanges();
     // Chamadas de abertura da tela (lista, certidões, escritório): respostas vazias.
     controller.match(() => true).forEach((request) => {
+      if (request.request.url.endsWith('/certificate-imports/settings')) {
+        request.flush({ enabled: certificateImportEnabled });
+        return;
+      }
       const empty = /\/(companies|accounting-firms)(\?|$)/.test(request.request.url)
         ? { content: [], totalPages: 0, totalElements: 0, number: 0, size: 10 }
         : [];
@@ -91,6 +95,16 @@ describe('CompanyListComponent (limite do teste e somente leitura)', () => {
     expect(notice).toContain('permite 5 empresas');
     expect(notice).toContain('já tem 5 em uso');
     expect(notice).toContain('Empresas inativas não contam');
+  });
+
+  it('importação de certificados desligada no servidor: sem o botão', () => {
+    state.set(access({}));
+    expect(buttonByLabel(create(false).nativeElement as HTMLElement, 'Importar certificados')).toBeUndefined();
+  });
+
+  it('importação de certificados ligada: botão para o ADMIN', () => {
+    state.set(access({}));
+    expect(buttonByLabel(create(true).nativeElement as HTMLElement, 'Importar certificados')).toBeDefined();
   });
 
   it('uma vaga livre (4 de 5): botão habilitado e sem aviso', () => {

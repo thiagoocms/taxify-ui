@@ -1,0 +1,27 @@
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #dde1ea;
+  margin-bottom: 16px;
+}
+
+.tab {
+  border: 0;
+  background: none;
+  padding: 8px 14px;
+  font-size: 14px;
+  border-bottom: 3px solid transparent;
+  color: #4b5563;
+
+  &.active {
+    border-bottom-color: var(--bs-primary, #0d6efd);
+    color: var(--text-title);
+    font-weight: 600;
+  }
+}
+
+.state {
+  text-align: center;
+  color: #6c757d;
+  padding: 24px;
+}

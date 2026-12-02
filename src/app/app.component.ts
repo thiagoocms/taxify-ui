@@ -20,6 +20,11 @@ import {
   faChevronDown,
   faChevronUp,
   faCircleCheck,
+  faCircleExclamation,
+  faCircleInfo,
+  faEyeSlash,
+  faFileImport,
+  faFolderOpen,
   faCopy,
   faDownload,
   faEye,
@@ -95,7 +100,7 @@ export class AppComponent {
     library.addIcons(
       faArrowRight, faChevronDown, faChevronUp, faCircleCheck, faCopy, faDownload, faEye, faFileCode,
       faFileInvoice, faFilePdf, faUpRightFromSquare, faLocationDot, faTriangleExclamation, faWandMagicSparkles,
-      faRotateLeft, faToggleOff, faToggleOn, faEnvelope,
+      faRotateLeft, faToggleOff, faToggleOn, faEnvelope, faCircleExclamation, faCircleInfo, faEyeSlash, faFileImport, faFolderOpen,
     );
 
     // Trocando de tela (inclusive baixando o pedaço do app da tela nova): o véu de carregando por cima.

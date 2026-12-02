@@ -63,6 +63,8 @@ const INLINE_ERROR_URLS = [
   /\/platform\/obligation-types(\/|$)/,
   /\/platform\/holidays(\/|$)/,
   /\/companies\/[^/]+\/obligation-settings$/,
+  // Importação de certificados em lote: a tela mostra cada recusa (chave ausente, lote encerrado, bloqueio, ocupado).
+  /\/certificate-imports(\/|$)/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;

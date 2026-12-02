@@ -5,7 +5,7 @@ import { Component, computed, DestroyRef, inject, OnInit, signal, TemplateRef, v
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { InputComponent } from '../../../shared/components/input/input';
 import { Modal } from '../../../shared/components/modal/modal';
@@ -17,6 +17,7 @@ import { CompanyDTO } from '../../../core/models/company.model';
 import { isRunning, progressLabel, SyncJobStatusDTO } from '../../../core/models/sync-job.model';
 import { AccountingFirmService } from '../../../core/services/accounting-firm.service';
 import { AcessoriasService } from '../../../core/services/acessorias.service';
+import { CertificateImportService } from '../../../core/services/certificate-import.service';
 import { CompanyService } from '../../../core/services/company.service';
 import { pollUntilDone } from '../../../core/services/sync-job-polling';
 import { CompanyFormComponent } from '../company-form/company-form.component';
@@ -85,6 +86,10 @@ export class CompanyListComponent implements OnInit {
   });
 
   private readonly acessoriasService = inject(AcessoriasService);
+  private readonly certificateImportService = inject(CertificateImportService);
+  private readonly router = inject(Router);
+  /** Importação de certificados em lote ligada no servidor (só ADMIN consulta); desligada ou falha: sem botão. */
+  readonly certificateImportEnabled = signal(false);
   private readonly accountingFirmService = inject(AccountingFirmService);
   private readonly toastr = inject(ToastrService);
 
@@ -133,6 +138,13 @@ export class CompanyListComponent implements OnInit {
           handler: () => this.importFromAcessorias(),
         },
         {
+          label: 'Importar certificados',
+          icon: 'file-import',
+          variant: 'outlined',
+          isShow: this.auth.isAdmin && this.certificateImportEnabled(),
+          handler: () => this.router.navigate(['/cadastro/empresas/importar-certificados']),
+        },
+        {
           label: 'Nova empresa',
           icon: 'plus',
           isShow: this.auth.isAdmin,
@@ -154,6 +166,7 @@ export class CompanyListComponent implements OnInit {
     this.loadCompanies();
     this.loadCertidoes();
     this.accountingFirmService.loadCurrent();
+    this.loadCertificateImportSetting();
 
     // Opened from another screen (Pendências → "Abrir"): goes straight to that company.
     const linkedCompanyId = this.route.snapshot.queryParamMap.get('empresa');
@@ -184,6 +197,14 @@ export class CompanyListComponent implements OnInit {
         },
         error: () => this.loading.set(false),
       });
+  }
+
+  private loadCertificateImportSetting(): void {
+    if (!this.auth.isAdmin) return;
+    this.certificateImportService.settings().subscribe({
+      next: (settings) => this.certificateImportEnabled.set(settings.enabled),
+      error: () => this.certificateImportEnabled.set(false),
+    });
   }
 
   private loadCertidoes(): void {

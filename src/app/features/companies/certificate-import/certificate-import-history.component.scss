@@ -1,0 +1,23 @@
+@use '../../../shared/styles/page-patterns' as *;
+
+.table-wrap {
+  overflow-x: auto;
+
+  table {
+    min-width: 760px;
+    font-size: 13px;
+  }
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.empty,
+.state {
+  text-align: center;
+  color: #6c757d;
+  padding: 16px;
+}
