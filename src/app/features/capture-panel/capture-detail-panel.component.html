@@ -185,14 +185,16 @@
                 icon="arrows-rotate"
                 [disabled]="s.disabled"
                 [write]="s.write"
-                [tooltip]="s.reason ?? 'Coloca a empresa no início da fila SIEG'"
+                [tooltip]="s.reason ?? s.tooltip"
                 (onClick)="syncNow.emit()"
               ></app-button>
               @if (s.reason && !s.queued) {
                 <span class="cell-sub">{{ s.reason }}</span>
               }
             </div>
-            <p class="cell-sub mb-0">Só o SIEG. A SEFAZ tem o "Capturar agora" na aba Certificado da empresa.</p>
+            @if (s.scopeNote) {
+              <p class="cell-sub mb-0">{{ s.scopeNote }}</p>
+            }
           }
         }
       </section>

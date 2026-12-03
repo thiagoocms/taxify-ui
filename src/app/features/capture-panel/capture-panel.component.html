@@ -28,6 +28,9 @@
         </span>
       </div>
     }
+    @if (syncResult(); as result) {
+      <app-sync-result [result]="result" [showBackgroundNote]="allSources()" (closed)="closeSyncResult()"></app-sync-result>
+    }
 
     <!-- Resumo: cada cartão liga/desliga o filtro da situação (CP-RN-12). -->
     @if (summary()) {
@@ -374,7 +377,7 @@
         icon="arrows-rotate"
         [disabled]="sync.disabled"
         [write]="sync.write"
-        [tooltip]="'Sincronizar agora: ' + (sync.busy ? 'pedindo...' : (sync.reason ?? 'coloca a empresa no início da fila SIEG'))"
+        [tooltip]="'Sincronizar agora: ' + (sync.busy ? 'pedindo...' : (sync.reason ?? sync.tooltip))"
         (onClick)="syncNow(row)"
       ></app-button>
     }

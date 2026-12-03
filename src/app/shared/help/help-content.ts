@@ -196,6 +196,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         title: 'Sincronizar agora',
         items: [
           'No detalhe da empresa, "Sincronizar agora" pede a captura do SIEG para ela. Com o NSU ligado, o sistema roda um ciclo do NSU na hora e avisa quantas notas chegaram; se ainda faltar nota no mês, o pedido entra na fila por período e o aviso mostra o motivo e a posição estimada.',
+          'Quando a busca em todas as fontes está ligada, o botão busca agora no SIEG, na SEFAZ (NF-e e CT-e) e no Ambiente Nacional, respeitando as esperas de cada uma. O aviso mostra uma linha por fonte: "Disparada", "Já em andamento", "Aguardando até HH:mm" (a SEFAZ e o Ambiente Nacional pedem um intervalo entre consultas e o botão não o encurta) ou "Não se aplica" com o motivo (fora do plano, sem certificado, UF não coberta). As fontes disparadas rodam em segundo plano: a tela não atualiza sozinha, então abra o detalhe da empresa mais tarde para ver a última execução de cada canal. O "Capturar agora" da aba Certificado e o da NFS-e nacional continuam disponíveis.',
           'Só administrador e quem tem a permissão de sincronizar notas veem o botão. Com o escritório em somente leitura ele fica desabilitado, com o motivo. O sistema pode recusar pedidos repetidos em seguida; o aviso diz o motivo.',
           'A SEFAZ tem o "Capturar agora" no cadastro da empresa, na seção do certificado; ele consulta também os CT-e. O filtro "Canal" aceita SEFAZ CT-e e o detalhe mostra a última consulta e o CT-e mais recente por origem.',
         ],

@@ -205,6 +205,11 @@ export function syncNowErrorView(error: unknown, scope: CaptureScope): SyncNowEr
           ? `Esta empresa foi sincronizada há pouco. Dá para pedir de novo a partir de ${shortDateTime(retryAt)}.`
           : 'Esta empresa foi sincronizada há pouco. Tente de novo mais tarde.',
       };
+    case CAPTURE_ERRORS.nothingApplicable:
+      return {
+        title: 'Nenhuma fonte se aplica',
+        message: apiMessage ?? 'Nenhuma fonte de captura se aplica a esta empresa (plano, certificado ou UF).',
+      };
     case CAPTURE_ERRORS.firmOpenLimit:
       return {
         title: 'Limite de pedidos na fila',

@@ -8,6 +8,7 @@ import {
 } from '../../core/models/capture-panel.model';
 import { READ_ONLY_HINT } from '../../core/models/firm-access.model';
 import { shortDateTime, timeOf } from './capture-format';
+import { SYNC_ALL_TOOLTIP, SYNC_SIEG_ONLY_TOOLTIP } from './capture-sync-sources';
 
 /** Ícone junto do texto da situação: legível sem cor (daltonismo, impressão). Nomes do Font Awesome (fas). */
 export const CAPTURE_STATUS_ICONS: Record<CaptureStatus, string> = {
@@ -69,6 +70,10 @@ export interface SyncButtonView {
   busy: boolean;
   /** Ação de escrita do escritório: o app-button desabilita sozinho no somente leitura (padrão da fase 1). */
   write: boolean;
+  /** Dica do botão: todas as fontes (chave ligada) ou só o SIEG. */
+  tooltip: string;
+  /** Aviso sob o botão no detalhe; nulo com a chave ligada (o botão já cobre tudo). */
+  scopeNote: string | null;
 }
 
 export interface SyncContext {
@@ -78,9 +83,26 @@ export interface SyncContext {
   readOnly: boolean;
   queueHealth: CaptureQueueHealth | null;
   busy: boolean;
+  /** `syncNowAllSources` do painel: o botão busca em todas as fontes (SNA-RN-14). Ausente = só o SIEG, como antes. */
+  allSources?: boolean;
 }
 
-/** Estado do "Sincronizar agora" de uma empresa. A primeira razão que se aplica explica o botão desabilitado. */
+/** Situações em que um canal não pode ser buscado pelo botão: fora do plano ou sem certificado/chave. */
+const UNUSABLE_CHANNEL: ReadonlySet<CaptureStatus> = new Set<CaptureStatus>(['FORA_DO_PLANO', 'NOT_CONFIGURED']);
+
+/** Todos os canais que a linha traz estão fora do plano ou sem certificado: nenhuma fonte se aplica. */
+export function noSourceUsable(row: Pick<CapturePanelRowDTO, 'channels'>): boolean {
+  const statuses = Object.values(row.channels ?? {})
+    .map((channel) => (channel as { status?: CaptureStatus } | undefined)?.status)
+    .filter((status): status is CaptureStatus => !!status);
+  return statuses.length > 0 && statuses.every((status) => UNUSABLE_CHANNEL.has(status));
+}
+
+/**
+ * Estado do "Sincronizar agora" de uma empresa. A primeira razão que se aplica explica o botão desabilitado. Com a
+ * chave de todas as fontes ligada, só o somente leitura e "nada se aplica" desabilitam: fila SIEG parada, pedido já na
+ * fila ou SIEG fora do plano não impedem SEFAZ e Ambiente Nacional.
+ */
 export function syncButtonView(row: CapturePanelRowDTO, context: SyncContext): SyncButtonView {
   const request = row.channels?.SIEG?.priorityRequest ?? null;
   const queued = isOpenRequest(request) ? priorityRequestText(request!, context.scope) : null;
@@ -90,6 +112,10 @@ export function syncButtonView(row: CapturePanelRowDTO, context: SyncContext): S
     reason = READ_ONLY_HINT;
   } else if (row.status === 'BLOQUEADA') {
     reason = 'Escritório em somente leitura: capturas paradas. Reative o escritório para voltar à fila.';
+  } else if (context.allSources) {
+    if (noSourceUsable(row)) {
+      reason = 'Nenhuma fonte se aplica: a empresa está fora do plano ou sem certificado.';
+    }
   } else if (row.channels?.SIEG?.status === 'FORA_DO_PLANO') {
     reason = 'O plano vigente não tem importação de XML pelo SIEG.';
   } else if (context.queueHealth === 'DISABLED') {
@@ -104,6 +130,8 @@ export function syncButtonView(row: CapturePanelRowDTO, context: SyncContext): S
     queued,
     busy: context.busy,
     write,
+    tooltip: context.allSources ? SYNC_ALL_TOOLTIP : SYNC_SIEG_ONLY_TOOLTIP,
+    scopeNote: context.allSources ? null : 'Só o SIEG. A SEFAZ tem o "Capturar agora" na aba Certificado da empresa.',
   };
 }
 

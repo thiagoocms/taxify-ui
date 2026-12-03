@@ -295,6 +295,8 @@ export interface CapturePanelResponseDTO {
   summary: CapturePanelSummaryDTO;
   queue: CapturePanelQueueDTO;
   page: CapturePanelPageDTO<CapturePanelRowDTO>;
+  /** A chave "Sincronizar agora em todas as fontes" está ligada. Ausente em backend sem ela = false. */
+  syncNowAllSources?: boolean;
 }
 
 /** Resultado de uma etapa (CP-RN-10): a falha resolvida continua aparecendo como "(resolvida)". */
@@ -399,6 +401,27 @@ export interface CaptureSyncNowResponseDTO {
   /** "aaaa-mm". */
   month?: string | null;
   sides?: CaptureSyncSideDTO[] | null;
+  /**
+   * Uma linha por fonte, sempre na ordem SIEG, SEFAZ NF-e, SEFAZ CT-e, ADN (SNA-RN-01). Ausente com a chave
+   * `TAXIFY_SYNC_NOW_ALL_SOURCES_ENABLED` desligada: a resposta é a de antes, só do SIEG.
+   */
+  sources?: CaptureSyncSourceDTO[] | null;
+}
+
+/** Fontes do "Sincronizar agora" (spec 2026-12-03, SNA-RN-01). */
+export type CaptureSyncSource = 'SIEG' | 'SEFAZ_NFE' | 'SEFAZ_CTE' | 'ADN';
+export type CaptureSyncSourceStatus = 'STARTED' | 'ALREADY_RUNNING' | 'WAITING' | 'NOT_APPLICABLE' | 'REFUSED';
+/** Lista fechada de motivos de "não se aplica" (SNA-RN-05). */
+export type CaptureNotApplicableReason = 'SOURCE_DISABLED' | 'NOT_IN_PLAN' | 'NO_CERTIFICATE' | 'UF_NOT_COVERED' | 'NO_CREDENTIAL';
+
+export interface CaptureSyncSourceDTO {
+  source: CaptureSyncSource;
+  status: CaptureSyncSourceStatus;
+  /** ISO 8601 com `-03:00`; em `WAITING`. */
+  retryAt?: string | null;
+  notApplicableReason?: CaptureNotApplicableReason | null;
+  /** Em `REFUSED` (e no `WAITING` do SIEG): o code da recusa. */
+  code?: string | null;
 }
 
 // -------------------------------------------------------- Completude (CMP) --
@@ -727,6 +750,10 @@ export const CAPTURE_ERRORS = {
   cooldown: 'error.capture.priority.cooldown',
   firmOpenLimit: 'error.capture.priority.firm.open.limit',
   firmDailyLimit: 'error.capture.priority.firm.daily.limit',
+  /** 409 do "Sincronizar agora" em todas as fontes; `sources` vem no topo do corpo. */
+  nothingApplicable: 'error.capture.syncnow.nothing.applicable',
+  /** Só em `sources[].code`: sem vaga para sincronizações em segundo plano. */
+  syncBusy: 'error.capture.syncnow.busy',
 } as const;
 
 /** Posição da API (0 = a próxima) como a tela mostra (1 = a próxima). Nulo continua nulo. */

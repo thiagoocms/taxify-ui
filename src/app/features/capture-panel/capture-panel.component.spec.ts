@@ -230,6 +230,75 @@ describe('CapturePanelComponent', () => {
     controller.expectNone(`${firmBase}/companies/z/sync-now`);
   });
 
+  describe('todas as fontes (spec SNA)', () => {
+    const SOURCES = [
+      { source: 'SIEG', status: 'STARTED', retryAt: null, notApplicableReason: null, code: null },
+      { source: 'SEFAZ_NFE', status: 'WAITING', retryAt: '2026-12-03T11:12:00-03:00', notApplicableReason: null, code: null },
+      { source: 'SEFAZ_CTE', status: 'STARTED', retryAt: null, notApplicableReason: null, code: null },
+      { source: 'ADN', status: 'NOT_APPLICABLE', retryAt: null, notApplicableReason: 'NOT_IN_PLAN', code: null },
+    ];
+
+    it('chave ligada: confirmação do SNA-RN-14 e uma linha por fonte depois do 202', async () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush({ ...response(), syncNowAllSources: true });
+      const confirm = spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
+      await component.syncNow(ROW);
+      expect(confirm.calls.mostRecent().args[0]).toContain('em todas as fontes?');
+      expect(confirm.calls.mostRecent().args[0]).not.toContain('Só o SIEG');
+      controller.expectOne(`${firmBase}/companies/z/sync-now`).flush(
+        { requestId: 'r9', status: 'PENDING', position: 0, estimatedAt: null, outcome: 'QUEUED', sources: SOURCES },
+        { status: 202, statusText: 'Accepted' },
+      );
+      fixture.detectChanges();
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Na fila: posição 1');
+      expect(text).toContain('Aguardando até 11:12');
+      expect(text).toContain('Não se aplica: fora do plano');
+      expect(component.rows()[0].channels.SIEG.priorityRequest?.requestId).toBe('r9');
+      controller.expectNone((r) => r.url === firmBase); // a tela não atualiza sozinha (P-SNA-03)
+    });
+
+    it('202 sem pedido do SIEG na fila (SIEG em cooldown) não cria pedido e mostra as linhas', async () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush({ ...response(), syncNowAllSources: true });
+      spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
+      await component.syncNow(ROW);
+      controller.expectOne(`${firmBase}/companies/z/sync-now`).flush(
+        {
+          requestId: null, status: null, position: null, estimatedAt: null, outcome: null,
+          sources: [{ source: 'SIEG', status: 'WAITING', retryAt: '2026-12-04T00:30:00-03:00', code: 'error.capture.priority.cooldown' }, SOURCES[2]],
+        },
+        { status: 202, statusText: 'Accepted' },
+      );
+      expect(component.rows()[0].channels.SIEG.priorityRequest).toBeNull();
+      expect(component.syncResult()?.lines[0].text).toBe('Aguardando até 04/12 00:30');
+    });
+
+    it('409 nothing.applicable mostra o motivo de cada fonte', async () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush({ ...response(), syncNowAllSources: true });
+      spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
+      await component.syncNow(ROW);
+      controller.expectOne(`${firmBase}/companies/z/sync-now`).flush(
+        { status: 409, code: 'error.capture.syncnow.nothing.applicable', message: 'Nenhuma fonte de captura se aplica.', sources: [SOURCES[3]] },
+        { status: 409, statusText: 'Conflict' },
+      );
+      expect(toastr.warning.calls.mostRecent().args[1]).toBe('Nenhuma fonte se aplica');
+      expect(component.syncResult()?.lines.length).toBe(1);
+    });
+
+    it('chave desligada: resposta antiga, sem sources, segue o fluxo de antes', async () => {
+      setup('firm', true);
+      controller.expectOne((r) => r.url === firmBase).flush(response());
+      spyOn(TestBed.inject(ConfirmDialogService), 'ask').and.resolveTo(true);
+      await component.syncNow(ROW);
+      controller.expectOne(`${firmBase}/companies/z/sync-now`).flush({ requestId: 'r1', status: 'PENDING', position: 0, estimatedAt: null }, { status: 202, statusText: 'Accepted' });
+      expect(component.allSources()).toBeFalse();
+      expect(component.syncResult()).toBeNull();
+      expect(toastr.success.calls.mostRecent().args[0]).toBe('Na fila do SIEG: posição 1.');
+    });
+  });
+
   it('429 do teto diário vira mensagem clara com o limite', async () => {
     setup('firm', true);
     controller.expectOne((r) => r.url === firmBase).flush(response());

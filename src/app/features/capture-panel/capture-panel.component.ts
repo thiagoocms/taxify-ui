@@ -48,6 +48,7 @@ import {
   CapturePanelQueueDTO,
   CapturePanelRowDTO,
   CapturePanelSummaryDTO,
+  CaptureSyncNowResponseDTO,
   CaptureScope,
   CaptureSideDTO,
   CaptureSort,
@@ -84,7 +85,9 @@ import {
 import { EMPTY_FILTER, filterFromParams, hasActiveFilter, paramsFromFilter, sameFilter, toggleCompleteness, toggleStatus } from './capture-url';
 import { completenessBadge, COUNT_NOTE, nfeCountOf, usesPresent } from './capture-completeness';
 import { captureMode, NO_COUNT_TEXT, noCountInNsu, syncOutcomeView } from './capture-nsu';
+import { SYNC_ALL_CONFIRM, SyncSourceLine, sourcesFromError, syncSourceLines, syncSourcesSummary } from './capture-sync-sources';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
+import { SyncResultComponent } from './sync-result.component';
 import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
 
 /**
@@ -104,7 +107,7 @@ const OPTIONAL_CARD_STATUSES: ReadonlySet<CaptureStatus> = new Set<CaptureStatus
 @Component({
   selector: 'app-capture-panel',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent, NsuHealthStripComponent],
+  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent, NsuHealthStripComponent, SyncResultComponent],
   templateUrl: './capture-panel.component.html',
   styleUrl: './capture-panel.component.scss',
 })
@@ -180,6 +183,10 @@ export class CapturePanelComponent implements OnInit {
   readonly nsuMode = computed(() => captureMode(this.nsuChannel()?.mode));
   readonly summary = signal<CapturePanelSummaryDTO | null>(null);
   readonly queue = signal<CapturePanelQueueDTO | null>(null);
+  /** Chave "Sincronizar agora em todas as fontes" (syncNowAllSources do GET); ausente = só o SIEG, como antes. */
+  readonly allSources = signal(false);
+  /** Resultado por fonte do último "Sincronizar agora" (uma linha por fonte); some ao fechar ou ao pedir de novo. */
+  readonly syncResult = signal<{ companyName: string; summary: string; lines: SyncSourceLine[] } | null>(null);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
   readonly loading = signal(false);
@@ -375,6 +382,7 @@ export class CapturePanelComponent implements OnInit {
         }
         this.summary.set(response.summary);
         this.queue.set(response.queue);
+        this.allSources.set(response.syncNowAllSources === true);
         this.rows.set(response.page.content);
         this.totalPages.set(response.page.totalPages);
         this.totalElements.set(response.page.totalElements);
@@ -473,6 +481,7 @@ export class CapturePanelComponent implements OnInit {
       readOnly: this.readOnly(),
       queueHealth: this.queue()?.health ?? null,
       busy: this.syncing().has(row.companyId),
+      allSources: this.allSources(),
     });
   }
 
@@ -520,18 +529,25 @@ export class CapturePanelComponent implements OnInit {
       return;
     }
     const name = row.establishment ? `${row.companyName} /${row.establishment}` : row.companyName;
-    const confirmed = await this.confirmDialog.ask(
-      `${name}\n\nO Taxify consulta o SIEG agora. Se o escritório usa o NSU e a consulta resolve, nada entra na fila; senão, a empresa entra no início da fila do SIEG e a posição e a estimativa aparecem depois do pedido.\n\nSó o SIEG: o pedido gasta consultas do SIEG, e há limite de pedidos por escritório e um intervalo mínimo entre dois atendimentos da mesma empresa.`,
-      { title: 'Sincronizar agora', confirmLabel: 'Sincronizar agora' },
-    );
+    const message = this.allSources()
+      ? `${name}
+
+${SYNC_ALL_CONFIRM}`
+      : `${name}\n\nO Taxify consulta o SIEG agora. Se o escritório usa o NSU e a consulta resolve, nada entra na fila; senão, a empresa entra no início da fila do SIEG e a posição e a estimativa aparecem depois do pedido.\n\nSó o SIEG: o pedido gasta consultas do SIEG, e há limite de pedidos por escritório e um intervalo mínimo entre dois atendimentos da mesma empresa.`;
+    const confirmed = await this.confirmDialog.ask(message, { title: 'Sincronizar agora', confirmLabel: 'Sincronizar agora' });
     if (!confirmed) {
       return;
     }
 
     this.setSyncing(row.companyId, true);
+    this.syncResult.set(null);
     this.service.syncNow(this.scope, row.companyId).subscribe({
       next: (response) => {
         this.setSyncing(row.companyId, false);
+        if (response.sources?.length) {
+          this.onAllSourcesResponse(row, name, response);
+          return;
+        }
         const outcome = syncOutcomeView(response);
         if (outcome.kind === 'resolved') {
           // 200: resolveu pelo NSU, sem pedido na fila. Recarrega a lista e o detalhe com o que chegou.
@@ -564,11 +580,55 @@ export class CapturePanelComponent implements OnInit {
         this.setSyncing(row.companyId, false);
         const view = syncNowErrorView(error, this.scope);
         this.toastr.warning(view.message, view.title);
+        const sources = sourcesFromError(error);
+        if (sources.length) {
+          // 409 nothing.applicable: mostra por que cada fonte não se aplica.
+          this.syncResult.set({ companyName: name, summary: view.message, lines: syncSourceLines(sources) });
+        }
         if (view.reloadFirmAccess) {
           this.firmAccess.reload();
         }
       },
     });
+  }
+
+  /**
+   * 202 com `sources`: uma linha por fonte. Os campos do topo descrevem só o SIEG (nulos se ele não entrou na fila).
+   * As outras fontes rodam em segundo plano e a tela não atualiza sozinha (P-SNA-03): a última execução por canal
+   * está no detalhe da empresa.
+   */
+  private onAllSourcesResponse(row: CapturePanelRowDTO, name: string, response: CaptureSyncNowResponseDTO): void {
+    const sources = response.sources ?? [];
+    const lines = syncSourceLines(sources, response);
+    const summary = syncSourcesSummary(lines, sources);
+    this.syncResult.set({ companyName: name, summary, lines });
+    this.toastr.success(summary, name);
+    if (response.outcome === 'RESOLVED_BY_NSU') {
+      this.load();
+    } else if (response.requestId) {
+      const request = {
+        requestId: response.requestId,
+        status: response.status ?? 'PENDING',
+        requestedAt: null,
+        position: response.position,
+        estimatedAt: response.estimatedAt,
+      };
+      const withRequest = (item: CapturePanelRowDTO): CapturePanelRowDTO =>
+        item.companyId === row.companyId
+          ? { ...item, channels: { ...item.channels, SIEG: { ...item.channels.SIEG, priorityRequest: request } } }
+          : item;
+      this.rows.update((rows) => rows.map(withRequest));
+      if (this.selected()?.companyId === row.companyId) {
+        this.selected.update((item) => (item ? withRequest(item) : item));
+      }
+    }
+    if (this.selected()?.companyId === row.companyId) {
+      this.loadDetail(row.companyId);
+    }
+  }
+
+  closeSyncResult(): void {
+    this.syncResult.set(null);
   }
 
   private setSyncing(companyId: string, on: boolean): void {
