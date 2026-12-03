@@ -1,7 +1,12 @@
-@if (keyMissing()) {
+@if (blocked()) {
   <div class="notice notice-danger" role="alert">
     <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
     <span>{{ keyMissingText }}</span>
+  </div>
+} @else if (unencryptedWarning()) {
+  <div class="notice notice-warn" role="status">
+    <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+    <span>{{ unencryptedText }}</span>
   </div>
 }
 
@@ -106,13 +111,13 @@
       <app-button
         label="Conferir"
         icon="magnifying-glass"
-        [disabled]="busy() || keyMissing() || toCheckAll().length === 0"
+        [disabled]="busy() || blocked() || toCheckAll().length === 0"
         (onClick)="check(false)"
       ></app-button>
       <app-button
         label="Conferir só os com erro ou sem conferência"
         variant="outlined"
-        [disabled]="busy() || keyMissing() || checkedCount() === 0 || toCheckFailed().length === 0"
+        [disabled]="busy() || blocked() || checkedCount() === 0 || toCheckFailed().length === 0"
         (onClick)="check(true)"
       ></app-button>
       <app-button
@@ -120,7 +125,7 @@
         icon="file-import"
         severity="success"
         [write]="true"
-        [disabled]="busy() || keyMissing() || toImport().length === 0"
+        [disabled]="busy() || blocked() || toImport().length === 0"
         (onClick)="importAll()"
       ></app-button>
     </div>

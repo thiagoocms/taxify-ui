@@ -91,7 +91,8 @@ export class CertificateImportWizardComponent implements OnDestroy {
   readonly hasNotFound = computed(() => notFoundRows(this.rows()).length > 0);
   readonly selectedCount = computed(() => this.rows().filter((r) => r.selected).length);
   readonly allShownSelected = computed(() => this.pageRows().length > 0 && this.pageRows().every((r) => r.selected));
-  readonly keyMissing = computed(() => !this.settings.encryptionConfigured);
+  readonly blocked = computed(() => !this.settings.encryptionConfigured && !this.settings.allowWithoutEncryptionKey);
+  readonly unencryptedWarning = computed(() => !this.settings.encryptionConfigured && this.settings.allowWithoutEncryptionKey);
   readonly summaryEntries = computed(() => {
     const summary = this.summary();
     return CERTIFICATE_IMPORT_RESULTS.filter((r) => summary[r] > 0).map((r) => ({
@@ -107,6 +108,8 @@ export class CertificateImportWizardComponent implements OnDestroy {
   });
   readonly passwordInNameWarning =
     'Guardar a senha no nome do arquivo expõe o certificado a quem tem acesso à pasta. Recomendamos renomear os arquivos depois.';
+  readonly unencryptedText =
+    'Atenção: o servidor está sem a chave de criptografia. Os certificados e as senhas serão gravados sem criptografia até a chave ser configurada.';
   readonly keyMissingText = CERTIFICATE_IMPORT_ERROR_FALLBACK['error.certificate.import.encryption.key.missing'];
   readonly resultOptions = CERTIFICATE_IMPORT_RESULTS.map((r) => ({ value: r, label: resultLabel(r) }));
 

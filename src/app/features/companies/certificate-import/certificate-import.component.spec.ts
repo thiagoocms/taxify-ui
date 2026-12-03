@@ -16,6 +16,7 @@ import { CertificateImportComponent } from './certificate-import.component';
 const SETTINGS: CertificateImportSettings = {
   enabled: true,
   encryptionConfigured: true,
+  allowWithoutEncryptionKey: false,
   maxFilesPerRequest: 25,
   maxFilesPerBatch: 500,
   maxFileSizeBytes: 51200,
@@ -79,13 +80,33 @@ describe('CertificateImportWizardComponent', () => {
     expect(component.notice()).toContain('1 ficaram de fora');
   });
 
-  it('chave de criptografia ausente: aviso fixo e Conferir/Importar desabilitados', () => {
+  function conferirButton(): HTMLButtonElement {
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-button button')) as HTMLButtonElement[];
+    return buttons.find((b) => b.textContent?.trim() === 'Conferir')!;
+  }
+
+  it('chave configurada: sem aviso e Conferir habilitado', () => {
+    setup();
+    choose('a.pfx');
+    expect(text()).not.toContain('sem a chave de criptografia');
+    expect(conferirButton().disabled).toBeFalse();
+  });
+
+  it('chave ausente e sem liberação: aviso de bloqueio e Conferir desabilitado', () => {
     setup({ ...SETTINGS, encryptionConfigured: false });
     choose('a.pfx');
     expect(text()).toContain('sem a chave de criptografia');
-    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-button button')) as HTMLButtonElement[];
-    const conferir = labels.find((b) => b.textContent?.trim() === 'Conferir')!;
-    expect(conferir.disabled).toBeTrue();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.notice-danger')).not.toBeNull();
+    expect(conferirButton().disabled).toBeTrue();
+  });
+
+  it('chave ausente com liberação: aviso amarelo não bloqueante e Conferir habilitado', () => {
+    setup({ ...SETTINGS, encryptionConfigured: false, allowWithoutEncryptionKey: true });
+    choose('a.pfx');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.notice-warn')?.textContent).toContain('serão gravados sem criptografia');
+    expect(el.querySelector('.notice-danger')).toBeNull();
+    expect(conferirButton().disabled).toBeFalse();
   });
 
   it('aplicar senha aos selecionados e aos sem senha', () => {

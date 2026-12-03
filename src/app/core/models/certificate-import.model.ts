@@ -38,6 +38,8 @@ export type CertificateImportSummary = Record<CertificateImportResult, number>;
 export interface CertificateImportSettings {
   enabled: boolean;
   encryptionConfigured: boolean;
+  /** Decisão temporária: sem chave, grava sem criptografia. */
+  allowWithoutEncryptionKey: boolean;
   maxFilesPerRequest: number;
   maxFilesPerBatch: number;
   maxFileSizeBytes: number;
