@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Página FICTÍCIA no formato observado (LEV-PE, 03/12/2026). Sem dado real. -->
+<html><head><title>Consulta e Download de NF-e (simulada)</title></head>
+<body>
+<form name="formConsulta" method="post" action="downloadNfe">
+  <input type="hidden" name="chamadaInterna" value="S">
+  <input type="hidden" name="execCons" value="S">
+  <input type="hidden" name="cd_usuario" value="000">
+  <label>Data inicial <input name="dataIni" value=""></label>
+  <label>Data final <input name="dataFim" value=""></label>
+  <label><input type="radio" name="tipoContrib" value="E"> Emitente</label>
+  <label><input type="radio" name="tipoContrib" value="D" checked> Destinatário</label>
+  <input name="ieEmitente"><input name="cpfCnpjEmitDest"><input name="numNota" value="123"><input name="serie" value="1">
+  <input name="chave"><input name="prot"><input type="hidden" name="pages" value="25">
+  <div class="g-recaptcha" data-sitekey="SITE-KEY-FICTICIA"></div>
+  <textarea name="g-recaptcha-response" style="display:none"></textarea>
+  <input type="submit" value="Consultar">
+</form>
+</body></html>

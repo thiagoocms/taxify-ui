@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Resultado FICTÍCIO (displaytag, 25 por página). Chaves inventadas. -->
+<html><body>
+<form name="formConsulta" method="post" action="downloadNfe">
+  <input name="dataIni" value="24/11/2026"><input name="dataFim" value="30/11/2026">
+  <input type="radio" name="tipoContrib" value="E" checked>
+  <span class="pagebanner">60 itens encontrados, exibindo 1 a 25.</span>
+  <span class="pagelinks">[Primeira/Anterior] <strong>1</strong>, <a href="downloadNfe?d-1234-p=2">2</a>, <a href="downloadNfe?d-1234-p=3">3</a> [<a href="downloadNfe?d-1234-p=2">Próxima</a>/<a href="downloadNfe?d-1234-p=3">Última</a>]</span>
+  <table class="displaytag" id="row">
+    <thead><tr><th></th><th>Chave</th><th>Número</th></tr></thead>
+    <tbody>
+      <tr><td><input type="checkbox" name="cb" value="0"></td><td>26261112345678000195550010000000011000000011</td><td>1</td></tr>
+      <tr><td><input type="checkbox" name="cb" value="1"></td><td>26261112345678000195550010000000021000000021</td><td>2</td></tr>
+      <tr><td><input type="checkbox" name="cb" value="2"></td><td>26261112345678000195550010000000031000000031</td><td>3</td></tr>
+    </tbody>
+  </table>
+  <input type="submit" name="download" value="Download">
+</form>
+</body></html>

@@ -1,0 +1,14 @@
+{
+  "name": "taxify-coletor-efisco",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Extensão do Chrome (Manifest V3) que coleta as NF-e e NFC-e de saída no e-Fisco (PE) na sessão do Fiscal e envia ao Taxify.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.mjs --target=prod",
+    "build:dev": "node build.mjs --target=dev"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15"
+  }
+}
