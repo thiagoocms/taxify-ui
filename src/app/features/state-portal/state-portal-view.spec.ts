@@ -14,6 +14,8 @@ import {
   formatDateTimeIso,
   hoursSince,
   portalChannelView,
+  rejectionText,
+  runImportText,
   runOutcomeText,
   totalPagesOf,
   totalsHeadline,
@@ -85,6 +87,8 @@ describe('state-portal-view (regras de exibição das saídas PE)', () => {
     expect(errorText(httpError(413, { code: 'error.stateportal.import.too.large', maxMb: 50 }), 'x')).toBe('Os arquivos passam de 50 MB. Envie em partes.');
     expect(errorText(httpError(413, {}), 'x')).toContain('Envie em partes');
     expect(errorText(httpError(500, {}), 'reserva')).toBe('reserva');
+    expect(errorText(httpError(400, { code: 'error.stateportal.import.unreadable' }), 'x')).toContain('ZIP corrompido');
+    expect(rejectionText('error.stateportal.import.unreadable')).toContain('ZIP corrompido');
   });
 
   it('arquivos: só ZIP e XML; tamanho legível', () => {
@@ -100,6 +104,8 @@ describe('state-portal-view (regras de exibição das saídas PE)', () => {
     expect(runOutcomeText({ status: 'STARTED', stopReason: null, httpStatus: null })).toBe('Em andamento');
     expect(runOutcomeText({ status: 'ABANDONED', stopReason: null, httpStatus: null })).toContain('Abandonada');
     expect(runOutcomeText({ status: 'FINISHED', stopReason: 'XPTO', httpStatus: null })).toBe('XPTO');
+    expect(runImportText({ importTotals: { stored: 1, alreadyPresent: 3 }, skippedTooMany: 0 })).toBe('1 nova · 3 já existentes');
+    expect(runImportText({ importTotals: null, skippedTooMany: 2, extensionVersion: '0.1.0' })).toBe('0 novas · 0 já existentes · 2 dias acima de 500 · extensão 0.1.0');
   });
 
   it('canal do painel e utilitários', () => {

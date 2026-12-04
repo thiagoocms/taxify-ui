@@ -10,7 +10,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { Table, TableColumn, TableConfig } from '../../../shared/components/table/table';
 import { pageFrom } from '../state-portal-url';
-import { errorText, formatDateTimeIso, RUN_TYPE_LABELS, runOutcomeText, runOutcomeTone, totalPagesOf, totalsLines } from '../state-portal-view';
+import { errorText, formatDateTimeIso, RUN_TYPE_LABELS, runImportText, runOutcomeText, runOutcomeTone, totalPagesOf, totalsLines } from '../state-portal-view';
 
 interface Section<T> {
   rows: T[];
@@ -53,6 +53,7 @@ export class StatePortalHistoryComponent implements OnInit {
 
   readonly formatDateTime = formatDateTimeIso;
   readonly outcomeText = runOutcomeText;
+  readonly importText = runImportText;
   readonly outcomeTone = runOutcomeTone;
   readonly runTypeLabels: Record<string, string> = RUN_TYPE_LABELS;
 

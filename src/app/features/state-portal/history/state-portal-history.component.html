@@ -74,6 +74,6 @@
 <ng-template #runCountsCell let-row="row">
   <div>{{ row.requests ?? 0 }} requisições · {{ row.daysDone ?? 0 }} dias concluídos</div>
   <div class="cell-sub">
-    {{ row.stored ?? 0 }} novas · {{ row.alreadyPresent ?? 0 }} já existentes{{ row.skippedTooMany ? ' · ' + row.skippedTooMany + ' dias acima de 500' : '' }}
+    {{ importText(row) }}
   </div>
 </ng-template>

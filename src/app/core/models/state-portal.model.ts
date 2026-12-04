@@ -136,26 +136,33 @@ export type CollectorStopReason =
 export type CollectorRunType = 'MAIN' | 'INTRADAY' | 'CATCH_UP' | 'MANUAL';
 export type CollectorRunStatus = 'STARTED' | 'FINISHED' | 'ABANDONED';
 
-/** Linha do histórico das execuções (SUPOSIÇÃO 2 do contrato): só contagens e códigos. */
+/** Linha do histórico das execuções (`StatePortalDTOs.CollectionRun` do backend): só contagens e códigos. */
 export interface CollectionRunDTO {
-  runId: string;
-  userName: string | null;
-  runType: CollectorRunType | null;
-  phase: 'INITIAL_LOAD' | 'ROUTINE' | null;
+  collectionRunId: string;
   status: CollectorRunStatus;
+  phase: 'INITIAL_LOAD' | 'ROUTINE' | null;
+  mode: string | null;
+  runType: CollectorRunType | null;
   stopReason: CollectorStopReason | null;
   httpStatus: number | null;
+  userName: string | null;
   startedAt: string;
+  heartbeatAt: string | null;
   finishedAt: string | null;
-  requests: number | null;
-  queries: number | null;
-  pages: number | null;
-  downloads: number | null;
-  skippedTooMany: number | null;
-  daysDone: number | null;
-  stored: number | null;
-  alreadyPresent: number | null;
-  extensionVersion: string | null;
+  requests: number;
+  granted: number;
+  captchas: number;
+  queries: number;
+  pages: number;
+  downloads: number;
+  skippedTooMany: number;
+  daysDone: number;
+  zipsAccepted: number;
+  importFailures: number;
+  /** Totais da importação dos ZIPs da execução; pode faltar numa execução sem download. */
+  importTotals: StatePortalImportTotalsDTO | null;
+  /** O backend ainda não manda; a tela mostra só se vier. */
+  extensionVersion?: string | null;
 }
 
 // ------------------------------------------------------------------ 6.8 --
@@ -193,6 +200,7 @@ export const STATE_PORTAL_ERRORS = {
   providerNotFound: 'error.stateportal.provider.not.found',
   providerDisabled: 'error.stateportal.provider.disabled',
   importEmpty: 'error.stateportal.import.empty',
+  importUnreadable: 'error.stateportal.import.unreadable',
   tooManyFiles: 'error.stateportal.import.too.many.files',
   tooLarge: 'error.stateportal.import.too.large',
   noXmlFound: 'error.fiscalXml.import.no.xml.found',
@@ -214,6 +222,7 @@ export const STATE_PORTAL_ERROR_TEXTS: Record<string, string> = {
   [STATE_PORTAL_ERRORS.importEmpty]: 'Envie ao menos um arquivo ZIP ou XML baixado do portal.',
   [STATE_PORTAL_ERRORS.tooManyFiles]: 'Envie no máximo {maxFiles} arquivos por vez.',
   [STATE_PORTAL_ERRORS.tooLarge]: 'Os arquivos passam de {maxMb} MB. Envie em partes.',
+  [STATE_PORTAL_ERRORS.importUnreadable]: 'O arquivo não pôde ser aberto (ZIP corrompido). Baixe de novo no portal e envie outra vez.',
   [STATE_PORTAL_ERRORS.noXmlFound]: 'Nenhum XML foi encontrado nos arquivos enviados.',
   [STATE_PORTAL_ERRORS.collectorDisabled]: 'A coleta no e-Fisco não está disponível.',
   [STATE_PORTAL_ERRORS.linkedListMissing]: 'Atualize a lista de empresas vinculadas ao contador antes de coletar.',
@@ -228,4 +237,5 @@ export const STATE_PORTAL_ERROR_TEXTS: Record<string, string> = {
 /** Códigos das rejeições por arquivo (`rejections[].code`). Code desconhecido aparece como veio. */
 export const STATE_PORTAL_REJECTION_TEXTS: Record<string, string> = {
   'error.fiscalXml.import.parse': 'XML que não abre (corrompido ou incompleto)',
+  'error.stateportal.import.unreadable': 'arquivo que não abre (ZIP corrompido); baixe de novo no portal',
 };

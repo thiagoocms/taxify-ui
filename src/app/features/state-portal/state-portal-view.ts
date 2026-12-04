@@ -267,6 +267,20 @@ export function runOutcomeText(run: { status: string; stopReason: string | null;
   return run.stopReason === 'HTTP_ERROR' && run.httpStatus ? `${label} (${run.httpStatus})` : label;
 }
 
+/** Segunda linha das contagens de uma execução: notas novas e já existentes (de `importTotals`) e a versão, se vier. */
+export function runImportText(run: {
+  importTotals?: { stored: number; alreadyPresent: number } | null;
+  skippedTooMany?: number | null;
+  extensionVersion?: string | null;
+}): string {
+  const stored = run.importTotals?.stored ?? 0;
+  const present = run.importTotals?.alreadyPresent ?? 0;
+  const parts = [`${stored} ${stored === 1 ? 'nova' : 'novas'}`, `${present} ${present === 1 ? 'já existente' : 'já existentes'}`];
+  if (run.skippedTooMany) parts.push(`${run.skippedTooMany} ${run.skippedTooMany === 1 ? 'dia' : 'dias'} acima de 500`);
+  if (run.extensionVersion) parts.push(`extensão ${run.extensionVersion}`);
+  return parts.join(' · ');
+}
+
 export function runOutcomeTone(run: { status: string; stopReason: string | null }): string {
   if (run.status === 'STARTED') return 'info';
   if (run.status === 'ABANDONED') return 'warn';
