@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild, ViewContainerRef } from '@angular/core';
+import { AfterViewInit, Component, computed, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild, ViewContainerRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBars, faBuilding, faChartLine, faUserGear, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -20,7 +20,7 @@ import { LoaderComponent } from '../../components/loader/loader';
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent {
+export class HeaderComponent implements AfterViewInit {
   private readonly accountingFirmService = inject(AccountingFirmService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -60,7 +60,13 @@ export class HeaderComponent {
     readonly authService: AuthService,
     private readonly router: Router,
   ) {
-    import('../efisco-indicator/efisco-indicator.component').then((m) => this.efiscoSlot?.createComponent(m.EfiscoIndicatorComponent));
+  }
+
+  /** O slot só existe depois da 1ª renderização: criar o indicador antes disso o perdia em silêncio. */
+  ngAfterViewInit(): void {
+    import('../efisco-indicator/efisco-indicator.component').then((m) => {
+      if (this.efiscoSlot && this.efiscoSlot.length === 0) this.efiscoSlot.createComponent(m.EfiscoIndicatorComponent);
+    });
   }
 
   get userInitial(): string {
