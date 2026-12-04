@@ -26,6 +26,17 @@
     }
   }
 
+  const QUOTA_REFUSALS = [
+    { status: 429, code: 'error.stateportal.collector.daily.limit' },
+    { status: 409, code: 'error.stateportal.collector.session.limit' },
+  ];
+  const HEARTBEAT_MS = 120000;
+
+  /** Recusa de cota do Taxify, tratada como "0 concedido". */
+  function isQuotaRefusal(error) {
+    return !!error && QUOTA_REFUSALS.some((r) => r.status === error.status && r.code === error.code);
+  }
+
   /** Erro de rede vindo da porta do e-Fisco (fetch falhou, sem resposta). */
   function isNetworkError(error) {
     return !!error && error.kind === 'NETWORK';
@@ -35,7 +46,7 @@
    * @param {object} ports
    *  - api: { plan(runType), quota(runId, requested, usedSinceLast), missingKeys(runId, companyId, model, keys),
    *           importZip(runId, bytes, fileName), days(runId, body), finish(runId, body) }
-   *  - efisco: { openQueryScreen(model, {interactive, request}), inspect(), fill(query), waitCaptcha(),
+   *  - efisco: { openQueryScreen(model, {interactive, request, withHeartbeat}), inspect(), fill(query), waitCaptcha(),
    *              submitQuery(), gotoNextPage(pagination), download(keys) }
    *  - stats: session-stats; ui: { progress(view) }; now(); sleep(ms); random(); today(); shouldStop()
    *  - networkRetryDelayMs (30 s)
@@ -45,6 +56,9 @@
     const sleep = ports.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
     const ui = ports.ui || { progress() {} };
     const shouldStop = ports.shouldStop || (() => false);
+    const every = ports.setInterval || ((fn, ms) => setInterval(fn, ms));
+    const cancel = ports.clearInterval || ((id) => clearInterval(id));
+    const heartbeatMs = ports.heartbeatMs || HEARTBEAT_MS;
 
     async function run(runType, options) {
       const interactive = !!(options && options.interactive);
@@ -63,12 +77,36 @@
         sleep,
         random: ports.random,
         reserveQuota: async (requested, usedSinceLast) => {
-          const reply = await ports.api.quota(plan.runId, requested, usedSinceLast);
+          let reply;
+          try {
+            reply = await ports.api.quota(plan.runId, requested, usedSinceLast);
+          } catch (error) {
+            // Cota do dia (429) ou teto da sessão (409): o backend recusa em vez de mandar granted=0 (CT-PES-15).
+            if (isQuotaRefusal(error)) return 0;
+            throw error;
+          }
           return reply && typeof reply.granted === 'number' ? reply.granted : 0;
         },
       });
       const total = plan.items.length;
       const view = (index, item) => ({ index, total, companyName: item ? item.companyName : '', counters: Object.assign({}, counters), used: pacer.used });
+
+      /**
+       * Enquanto espera o Fiscal (captcha até 30 min, login até 5 min): `quota` com requested=0 a cada ~2 min, só
+       * para o Taxify saber que a execução está viva (não consome cota). Nenhuma chamada ao e-Fisco.
+       */
+      async function withHeartbeat(fn) {
+        const timer = every(() => {
+          Promise.resolve()
+            .then(() => ports.api.quota(plan.runId, 0, 0))
+            .catch(() => undefined);
+        }, heartbeatMs);
+        try {
+          return await fn();
+        } finally {
+          cancel(timer);
+        }
+      }
 
       async function request(fn) {
         if (shouldStop()) throw new Stop('STOPPED_BY_USER', { sessionEnd: 'USER_STOPPED' });
@@ -111,7 +149,7 @@
         if (ports.stats.open && ports.stats.state.requestsOk > 0) {
           result.pendingSessionSummary = ports.stats.end('CAPTCHA_AGAIN', now(), ports.version);
         }
-        const outcome = await ports.efisco.waitCaptcha();
+        const outcome = await withHeartbeat(() => ports.efisco.waitCaptcha());
         if (outcome === 'STOPPED') throw new Stop('STOPPED_BY_USER', { sessionEnd: 'USER_STOPPED' });
         if (outcome !== 'CHECKED') throw new Stop('CAPTCHA_ABANDONED');
         ports.stats.start(now());
@@ -187,7 +225,7 @@
           ui.progress(view(index, item));
           // Pode não custar nada (janela auxiliar já aberta) ou várias requisições (entrada, login, menu): cada uma
           // passa pelo `request` (ritmo e cota).
-          const screen = checkPage(await ports.efisco.openQueryScreen(item.model, { interactive, request }));
+          const screen = checkPage(await ports.efisco.openQueryScreen(item.model, { interactive, request, withHeartbeat }));
           if (!screen.hasForm) throw new Stop('UNEXPECTED_PAGE');
           const queue = expandRanges(item.ranges, item.preferredGranularity);
           const halves = new Map(); // dia → metades concluídas

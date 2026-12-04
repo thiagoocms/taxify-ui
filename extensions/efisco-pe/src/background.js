@@ -208,7 +208,7 @@ async function navigateAndInspect(tabId, command) {
   return sendCmd(tabId, { cmd: 'inspect' });
 }
 
-async function ensureEfiscoMenu({ interactive, request }) {
+async function ensureEfiscoMenu({ interactive, request, withHeartbeat }) {
   let tabId = (await tabExists(state.efiscoTabId)) ? state.efiscoTabId : null;
   let page;
   if (tabId == null) {
@@ -230,27 +230,32 @@ async function ensureEfiscoMenu({ interactive, request }) {
       await sendCmd(tabId, { cmd: 'clickLogin' });
       return { kind: 'EFISCO_MENU' }; // a resposta real vem no laço abaixo
     });
-    const deadline = Date.now() + C.LOGIN_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      const outcome = await waitForLoad(tabId, Math.max(1000, deadline - Date.now()));
-      if (outcome === 'TAB_CLOSED') return { kind: 'TAB_CLOSED' };
-      page = await sendCmd(tabId, { cmd: 'inspect' });
-      if (page.kind === 'EFISCO_MENU') break;
-    }
+    // Espera o Fiscal entrar (até 5 min), com o heartbeat só para o Taxify.
+    const closed = await withHeartbeat(async () => {
+      const deadline = Date.now() + C.LOGIN_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        const outcome = await waitForLoad(tabId, Math.max(1000, deadline - Date.now()));
+        if (outcome === 'TAB_CLOSED') return true;
+        page = await sendCmd(tabId, { cmd: 'inspect' });
+        if (page.kind === 'EFISCO_MENU') break;
+      }
+      return false;
+    });
+    if (closed) return { kind: 'TAB_CLOSED' };
   }
   return { tabId, page };
 }
 
 /** Porta do e-Fisco usada pelo runner. */
 const efiscoPort = {
-  async openQueryScreen(model, { interactive, request }) {
+  async openQueryScreen(model, { interactive, request, withHeartbeat }) {
     currentModel = model;
     const existing = state.auxTabs[model];
     if (await tabExists(existing)) {
       const page = await sendCmd(existing, { cmd: 'inspect' });
       if (page.hasForm || page.kind === 'LOGIN') return page;
     }
-    const { tabId, page } = await ensureEfiscoMenu({ interactive, request });
+    const { tabId, page } = await ensureEfiscoMenu({ interactive, request, withHeartbeat });
     if (page.kind !== 'EFISCO_MENU') return page.kind === 'LOGIN' || page.kind === 'TAB_CLOSED' ? page : { kind: 'UNEXPECTED', hasForm: false };
     return request(async () => {
       const host = C.QUERY_HOSTS[model];
@@ -318,7 +323,7 @@ const efiscoPort = {
 function summaryText(result) {
   const c = result.counters;
   const reasons = {
-    COMPLETED: 'concluída', LIMIT_REACHED: 'cota do dia atingida', LOGGED_OUT: 'sessão do e-Fisco expirou', HTTP_ERROR: 'erro do e-Fisco',
+    COMPLETED: 'concluída', LIMIT_REACHED: 'limite de consultas atingido (cota do dia ou da sessão)', LOGGED_OUT: 'sessão do e-Fisco expirou', HTTP_ERROR: 'erro do e-Fisco',
     UNEXPECTED_PAGE: 'página inesperada do e-Fisco', UNEXPECTED_DOWNLOAD: 'download inesperado', TAB_CLOSED: 'aba do e-Fisco fechada',
     IMPORT_FAILED: 'falha ao enviar ao Taxify', STOPPED_BY_USER: 'parada por você', CAPTCHA_ABANDONED: 'captcha não confirmado',
   };

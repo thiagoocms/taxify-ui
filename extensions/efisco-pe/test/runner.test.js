@@ -256,3 +256,70 @@ test('intervalo entre requisições ao e-Fisco nunca menor que 2,5 s na rodada (
   assert.ok(stamps.length >= 6);
   for (let i = 1; i < stamps.length; i++) assert.ok(stamps[i] - stamps[i - 1] >= 2500);
 });
+
+test('cota recusada pelo backend (429 daily.limit ou 409 session.limit) = 0 concedido: LIMIT_REACHED e sessão QUOTA (CT-PES-15)', async () => {
+  for (const refusal of [
+    { status: 429, code: 'error.stateportal.collector.daily.limit' },
+    { status: 409, code: 'error.stateportal.collector.session.limit' },
+  ]) {
+    const api = fakeApi(PLAN);
+    let calls = 0;
+    api.quota = async () => {
+      calls += 1;
+      if (calls === 1) return { granted: 1 };
+      throw Object.assign(new Error('limite'), refusal);
+    };
+    const efisco = fakeEfisco({ answer: () => ({ kind: 'NO_RESULTS' }) });
+    const result = await makeRunner(api, efisco).runner.run('CATCH_UP');
+    assert.equal(result.stopReason, 'LIMIT_REACHED', refusal.code);
+    assert.equal(result.sessionEnd, 'QUOTA');
+    assert.equal(api.calls.finish[0].stopReason, 'LIMIT_REACHED');
+    assert.equal(efisco.log.filter((e) => e[0] === 'query').length, 0);
+  }
+});
+
+test('outro erro na cota (500) não vira LIMIT_REACHED', async () => {
+  const api = fakeApi(PLAN);
+  api.quota = async () => { throw Object.assign(new Error('x'), { status: 500, code: null }); };
+  const result = await makeRunner(api, fakeEfisco({ answer: () => ({ kind: 'NO_RESULTS' }) })).runner.run('MAIN');
+  assert.notEqual(result.stopReason, 'LIMIT_REACHED');
+});
+
+test('heartbeat: quota com requested=0 a cada ~2 min só enquanto espera o captcha; nada ao e-Fisco', async () => {
+  const api = fakeApi(PLAN);
+  const timers = new Map();
+  let nextId = 1;
+  const efisco = fakeEfisco({ captchaFirst: true, answer: () => ({ kind: 'NO_RESULTS' }) });
+  const originalWait = efisco.waitCaptcha;
+  const logBefore = [];
+  efisco.waitCaptcha = async () => {
+    assert.equal(timers.size, 1);
+    const [{ fn, ms }] = timers.values();
+    assert.equal(ms, 120000);
+    logBefore.push(efisco.log.length);
+    fn(); fn(); fn(); // 6 min de espera
+    await new Promise((r) => setImmediate(r));
+    assert.equal(efisco.log.length, logBefore[0], 'nenhuma chamada ao e-Fisco durante a espera');
+    return originalWait();
+  };
+  const result = await makeRunner(api, efisco, {
+    setInterval: (fn, ms) => { const id = nextId++; timers.set(id, { fn, ms }); return id; },
+    clearInterval: (id) => timers.delete(id),
+  }).runner.run('MANUAL', { interactive: true });
+  assert.equal(result.stopReason, 'COMPLETED');
+  assert.equal(api.calls.quota.filter(([requested]) => requested === 0).length, 3);
+  assert.equal(timers.size, 0, 'heartbeat desligado depois do captcha');
+});
+
+test('heartbeat disponível para a espera do login (porta do e-Fisco recebe withHeartbeat)', async () => {
+  const api = fakeApi(PLAN);
+  const efisco = fakeEfisco({ answer: () => ({ kind: 'NO_RESULTS' }) });
+  let received = null;
+  const open = efisco.openQueryScreen;
+  efisco.openQueryScreen = async (model, ctx) => {
+    received = ctx;
+    return open(model, ctx);
+  };
+  await makeRunner(api, efisco).runner.run('MANUAL', { interactive: true });
+  assert.equal(typeof received.withHeartbeat, 'function');
+});
