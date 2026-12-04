@@ -1,0 +1,122 @@
+@if (disabled()) {
+  <div class="state-box" role="status">
+    <h6>Importação do portal estadual desligada</h6>
+    <p>A importação das saídas pelo e-Fisco ainda não está ligada para este escritório. Fale com a CS Hub.</p>
+  </div>
+} @else {
+  <app-collector-strip [collector]="collector()"></app-collector-strip>
+
+  <div class="quick-filters" role="group" aria-label="Situação (clique para filtrar)">
+    @for (chip of chips(); track chip.status) {
+      <button
+        type="button"
+        [class]="'quick-card ' + statusTones[chip.status]"
+        [class.active]="chip.active"
+        [attr.aria-pressed]="chip.active"
+        [title]="statusHints[chip.status]"
+        (click)="toggleStatus(chip.status)"
+      >
+        <span class="quick-value">{{ chip.count }}</span>
+        <fa-icon [icon]="['fas', statusIcons[chip.status]]" aria-hidden="true"></fa-icon>
+        {{ statusLabels[chip.status] }}
+      </button>
+    }
+  </div>
+
+  <div class="toolbar" role="search">
+    <div class="field-company">
+      <app-input
+        [formControl]="companyControl"
+        label="Empresa (opcional)"
+        type="autocomplete"
+        [searchFn]="searchCompanies"
+        [displayFn]="companyLabel"
+        displayField="name"
+        displayFieldTooltip="documentNumber"
+      ></app-input>
+    </div>
+    <div class="field-select"><app-input type="select" label="Modelo" [options]="modelOptions" [formControl]="modelControl"></app-input></div>
+    @if (hasRefinement()) {
+      <app-button label="Limpar filtros" variant="text" severity="secondary" icon="xmark" (onClick)="clearFilters()"></app-button>
+    }
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="state-box error" role="alert">
+      <h6>Não foi possível carregar a cobertura</h6>
+      <p>{{ message }}</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+    </div>
+  } @else if (loading() && !loaded()) {
+    <app-loader message="Carregando a cobertura..."></app-loader>
+  } @else if (!rows().length && !loading()) {
+    <div class="state-box">
+      <h6>Nenhuma empresa para mostrar</h6>
+      <p>{{ emptyText() }}</p>
+      @if (filter().page > 0) {
+        <app-button label="Ir para a primeira página" variant="outlined" (onClick)="onPageIndexChange(0)"></app-button>
+      } @else if (hasRefinement()) {
+        <app-button label="Limpar filtros" variant="text" (onClick)="clearFilters()"></app-button>
+      }
+    </div>
+  } @else {
+    <div class="table-wrapper" [class.is-loading]="loading()">
+      <app-table [columns]="columns()" [data]="rows()" [config]="tableConfig"></app-table>
+      @if (loading()) {
+        <app-loader variant="overlay" message="Carregando..."></app-loader>
+      }
+    </div>
+    <p class="count-line" aria-live="polite">
+      {{ totalElements() }} {{ totalElements() === 1 ? 'empresa' : 'empresas' }}. "Importado até" é a nota mais recente importada do
+      e-Fisco: não garante que nenhuma página ficou de fora no meio do período.
+    </p>
+    <app-pagination [pageIndex]="filter().page" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+  }
+}
+
+<ng-template #companyCell let-row="row">
+  <div class="company-name" [title]="row.companyName">{{ row.companyName }}</div>
+  @if (row.companyDocument) {
+    <div class="cell-sub">{{ formatDocument(row.companyDocument) }}</div>
+  }
+</ng-template>
+
+<ng-template #ieCell let-row="row">
+  @if (row.stateRegistration) {
+    <span class="ie">
+      <span class="ie-value">{{ row.stateRegistration }}</span>
+      <app-button icon="copy" variant="text" [tooltip]="'Copiar a IE de ' + row.companyName" (onClick)="copyIe(row)"></app-button>
+    </span>
+  } @else {
+    <span class="cell-sub">Sem IE (a NFC-e exige)</span>
+  }
+</ng-template>
+
+<ng-template #statusCell let-row="row">
+  <span [class]="'state-badge ' + statusTones[row.status]" [title]="statusHints[row.status]">
+    <fa-icon [icon]="['fas', statusIcons[row.status] || 'circle-minus']" aria-hidden="true"></fa-icon>
+    {{ statusLabels[row.status] || row.status }}
+  </span>
+  @if (row.status === 'NOT_LINKED') {
+    <div class="cell-sub reason">Vincule a empresa ao contador no e-Fisco.</div>
+  } @else if (row.status === 'NOT_APPLICABLE') {
+    <div class="cell-sub reason">{{ notApplicableText(row.reason) }}</div>
+  }
+</ng-template>
+
+<ng-template #modelsCell let-row="row">
+  <ul class="models">
+    @for (item of row.models; track item.model) {
+      <li>
+        <span class="model-key">{{ modelLabel(item.model) }}</span>
+        <span [class]="'mini-status ' + statusTones[item.status]">{{ statusLabels[item.status] || item.status }}</span>
+        <span class="model-text">{{ modelText(item) }}</span>
+        @if (item.lastImportAt) {
+          <span class="cell-sub model-last">última importação {{ formatDateTime(item.lastImportAt) }}</span>
+        }
+      </li>
+    } @empty {
+      <li class="cell-sub">—</li>
+    }
+  </ul>
+</ng-template>

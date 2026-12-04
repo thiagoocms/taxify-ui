@@ -114,6 +114,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/capture-panel/nsu-comparison.component').then((m) => m.NsuComparisonComponent),
       },
+      // Saídas de PE pelo portal estadual (spec 2026-12-04-captura-saidas-por-uf): mesma permissão do painel; a API
+      // filtra a carteira do FISCAL e responde 404 com a funcionalidade desligada (a tela explica).
+      {
+        path: 'captura/saidas-pe',
+        canActivate: [permissionGuard('INVOICES_SYNC')],
+        loadComponent: () => import('./features/state-portal/state-portal.component').then((m) => m.StatePortalComponent),
+      },
       {
         path: 'captura/pedidos',
         canActivate: [permissionGuard('INVOICES_SYNC')],

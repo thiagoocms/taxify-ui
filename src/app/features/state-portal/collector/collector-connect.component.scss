@@ -1,0 +1,71 @@
+@use '../state-portal' as *;
+
+.captcha-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid #dde1ea;
+  border-left: 4px solid var(--color-primary);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  background: #f3f7fd;
+  max-width: 900px;
+}
+
+.ext-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.ext-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide-link {
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.action-error {
+  margin: 10px 0 0;
+  color: #842029;
+  font-size: 14px;
+}
+
+.linked-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.linked-list {
+  font-size: 13px;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-primary);
+  }
+
+  ul {
+    columns: 2;
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .linked-list ul {
+    columns: 1;
+  }
+}

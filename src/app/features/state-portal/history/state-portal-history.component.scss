@@ -1,0 +1,11 @@
+@use '../state-portal' as *;
+
+.section-title:first-child {
+  margin-top: 4px;
+}
+
+.summary-text {
+  max-width: 520px;
+  white-space: normal;
+  font-size: 13px;
+}

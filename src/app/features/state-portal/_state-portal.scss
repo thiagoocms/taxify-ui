@@ -1,0 +1,70 @@
+@use '../../shared/styles/list-patterns' as *;
+@use '../../shared/styles/page-patterns' as *;
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 16px;
+  border: 1px dashed #dde1ea;
+  border-radius: var(--border-radius);
+  text-align: center;
+
+  h6 {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 6px;
+    max-width: 520px;
+    font-size: 14px;
+    color: #6c757d;
+  }
+
+  &.error {
+    border-color: #f1c0c5;
+    background: #fdf3f4;
+  }
+}
+
+.count-line {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6c757d;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.field-select {
+  width: 200px;
+}
+
+.field-company {
+  flex: 1 1 280px;
+  max-width: 380px;
+}
+
+.company-name {
+  font-weight: 500;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .field-select,
+  .field-company {
+    flex-basis: 100%;
+    max-width: none;
+    width: 100%;
+  }
+}

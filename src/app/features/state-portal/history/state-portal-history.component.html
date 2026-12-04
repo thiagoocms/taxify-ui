@@ -1,0 +1,79 @@
+<h2 class="section-title">Importações de ZIP</h2>
+@let imp = imports();
+@if (imp.unavailable) {
+  <div class="state-box"><p>A importação do portal estadual não está ligada para este escritório.</p></div>
+} @else if (imp.error) {
+  <div class="state-box error" role="alert">
+    <h6>Não foi possível carregar as importações</h6>
+    <p>{{ imp.error }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="loadImports()"></app-button>
+  </div>
+} @else if (imp.loading && !imp.loaded) {
+  <app-loader message="Carregando as importações..."></app-loader>
+} @else if (!imp.rows.length) {
+  <div class="state-box">
+    <p>{{ importsPage() > 0 ? 'Esta página não existe mais. Volte para a primeira.' : 'Nenhuma importação até agora.' }}</p>
+    @if (importsPage() > 0) {
+      <app-button label="Ir para a primeira página" variant="outlined" (onClick)="goTo('page', 0)"></app-button>
+    }
+  </div>
+} @else {
+  <div class="table-wrapper" [class.is-loading]="imp.loading">
+    <app-table [columns]="importColumns()" [data]="imp.rows" [config]="tableConfig"></app-table>
+  </div>
+  <p class="count-line">{{ imp.totalElements }} {{ imp.totalElements === 1 ? 'importação' : 'importações' }}</p>
+  <app-pagination [pageIndex]="importsPage()" [totalPages]="imp.totalPages" (pageIndexChange)="goTo('page', $event)"></app-pagination>
+}
+
+<h2 class="section-title">Execuções da extensão do Chrome</h2>
+@let run = runs();
+@if (run.unavailable) {
+  <div class="state-box"><p>A coleta pela extensão do Chrome não está ligada para este escritório.</p></div>
+} @else if (run.error) {
+  <div class="state-box error" role="alert">
+    <h6>Não foi possível carregar as execuções</h6>
+    <p>{{ run.error }}</p>
+    <app-button label="Tentar de novo" variant="outlined" (onClick)="loadRuns()"></app-button>
+  </div>
+} @else if (run.loading && !run.loaded) {
+  <app-loader message="Carregando as execuções..."></app-loader>
+} @else if (!run.rows.length) {
+  <div class="state-box">
+    <p>{{ runsPage() > 0 ? 'Esta página não existe mais. Volte para a primeira.' : 'Nenhuma execução da extensão até agora.' }}</p>
+    @if (runsPage() > 0) {
+      <app-button label="Ir para a primeira página" variant="outlined" (onClick)="goTo('runsPage', 0)"></app-button>
+    }
+  </div>
+} @else {
+  <div class="table-wrapper" [class.is-loading]="run.loading">
+    <app-table [columns]="runColumns()" [data]="run.rows" [config]="tableConfig"></app-table>
+  </div>
+  <p class="count-line">{{ run.totalElements }} {{ run.totalElements === 1 ? 'execução' : 'execuções' }}</p>
+  <app-pagination [pageIndex]="runsPage()" [totalPages]="run.totalPages" (pageIndexChange)="goTo('runsPage', $event)"></app-pagination>
+}
+
+<ng-template #importWhenCell let-row="row">
+  <div>{{ formatDateTime(row.createdAt) }}</div>
+  <div class="cell-sub">{{ row.userName ? 'Por ' + row.userName : '—' }}</div>
+</ng-template>
+
+<ng-template #importTotalsCell let-row="row">
+  <div class="summary-text">{{ importSummary(row) }}</div>
+  <div class="cell-sub">{{ row.totals?.xmlRead ?? 0 }} XMLs lidos</div>
+</ng-template>
+
+<ng-template #runWhenCell let-row="row">
+  <div>{{ formatDateTime(row.startedAt) }}{{ row.finishedAt ? ' – ' + formatDateTime(row.finishedAt).slice(11) : '' }}</div>
+  <div class="cell-sub">{{ runTypeLabels[row.runType] || 'Rodada' }}{{ row.userName ? ' · ' + row.userName : '' }}</div>
+</ng-template>
+
+<ng-template #runOutcomeCell let-row="row">
+  <span [class]="'state-badge ' + outcomeTone(row)">{{ outcomeText(row) }}</span>
+</ng-template>
+
+<ng-template #runCountsCell let-row="row">
+  <div>{{ row.requests ?? 0 }} requisições · {{ row.daysDone ?? 0 }} dias concluídos</div>
+  <div class="cell-sub">
+    {{ row.stored ?? 0 }} novas · {{ row.alreadyPresent ?? 0 }} já existentes{{ row.skippedTooMany ? ' · ' + row.skippedTooMany + ' dias acima de 500' : '' }}
+  </div>
+</ng-template>

@@ -1,0 +1,41 @@
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid #dde1ea;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tab {
+  flex: 0 0 auto;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  padding: 8px 14px;
+  font-size: 14px;
+  color: #4b5563;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--text-title);
+  }
+
+  &.active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(32, 80, 162, 0.35);
+    outline-offset: -2px;
+  }
+}

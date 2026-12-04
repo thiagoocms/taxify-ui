@@ -1,0 +1,46 @@
+<app-page
+  helpId="captura"
+  pageTitle="Saídas de PE (e-Fisco)"
+  pageDescription="NF-e e NFC-e de saída das empresas de PE vindas do e-Fisco: até quando cada empresa está importada, a importação dos ZIPs e a coleta pela extensão do Chrome."
+>
+  <a class="back-link" routerLink="/captura"><fa-icon [icon]="['fas', 'arrow-left']" aria-hidden="true"></fa-icon> Voltar para Captura de XML</a>
+
+  <div class="tabs" role="tablist" aria-label="Saídas de PE">
+    @for (item of tabs; track item.id; let i = $index) {
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [id]="'sp-tab-' + item.id"
+        [class.active]="tab() === item.id"
+        [attr.aria-selected]="tab() === item.id"
+        [attr.aria-controls]="'sp-panel-' + item.id"
+        [attr.tabindex]="tab() === item.id ? 0 : -1"
+        (click)="select(item.id)"
+        (keydown)="onTabKey($event, i)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </div>
+
+  <div class="tab-panel" role="tabpanel" [id]="'sp-panel-' + tab()" [attr.aria-labelledby]="'sp-tab-' + tab()">
+    @switch (tab()) {
+      @case ('importar') {
+        <app-import-upload></app-import-upload>
+      }
+      @case ('coletor') {
+        <app-collector-connect></app-collector-connect>
+      }
+      @case ('historico') {
+        <app-state-portal-history></app-state-portal-history>
+      }
+      @case ('guia') {
+        <app-state-portal-guide></app-state-portal-guide>
+      }
+      @default {
+        <app-coverage-list></app-coverage-list>
+      }
+    }
+  </div>
+</app-page>

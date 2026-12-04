@@ -1,0 +1,76 @@
+<div class="captcha-note" role="note">
+  <fa-icon [icon]="['fas', 'circle-info']" aria-hidden="true"></fa-icon>
+  <span>
+    <strong>O captcha é sempre seu.</strong> A extensão nunca resolve nem contorna o "Não sou um robô": quando a SEFAZ pedir, ela traz
+    a janela da SEFAZ para a frente e espera você marcar. Ela roda no seu Chrome, na sessão que você abriu, e o identificador da
+    sessão do e-Fisco nunca sai do navegador.
+  </span>
+</div>
+
+<section class="ext-card" aria-labelledby="ext-title">
+  <h2 id="ext-title" class="section-title">Extensão do Chrome</h2>
+  @if (checking()) {
+    <app-loader message="Procurando a extensão..."></app-loader>
+  } @else {
+    @let s = statusView(ping(), pingProblem());
+    <div class="ext-status">
+      <span [class]="'state-badge ' + s.tone">
+        <fa-icon [icon]="['fas', s.icon]" aria-hidden="true"></fa-icon>
+        {{ s.title }}
+      </span>
+      <span class="cell-sub">{{ s.detail }}</span>
+    </div>
+    <div class="ext-actions">
+      <app-button
+        label="Importar saídas de PE"
+        [write]="true"
+        [disabled]="starting() || !!ping()?.running || pingProblem() === 'NOT_INSTALLED'"
+        [tooltip]="pingProblem() === 'NOT_INSTALLED' ? 'Instale a extensão no Chrome para usar (veja o guia)' : ping()?.running ? 'Já há uma rodada em andamento' : 'Conecta a extensão e começa uma rodada'"
+        (onClick)="start()"
+      ></app-button>
+      @if (ping()?.connected) {
+        <app-button label="Desconectar" icon="xmark" variant="outlined" severity="secondary" (onClick)="disconnect()"></app-button>
+      }
+      <app-button label="Verificar de novo" variant="text" (onClick)="checkExtension()"></app-button>
+      <a class="guide-link" routerLink="." [queryParams]="{ aba: 'guia' }" queryParamsHandling="merge">Como instalar e usar</a>
+    </div>
+    @if (actionError(); as message) {
+      <p class="action-error" role="alert">{{ message }}</p>
+    }
+  }
+</section>
+
+<section aria-labelledby="linked-title">
+  <h2 id="linked-title" class="section-title">Empresas vinculadas ao contador no e-Fisco</h2>
+  @if (linkedUnavailable()) {
+    <p class="cell-sub">A leitura da lista de vinculadas não está ligada para este escritório.</p>
+  } @else if (linkedLoading()) {
+    <app-loader message="Carregando a lista..."></app-loader>
+  } @else if (linkedError()) {
+    <div class="state-box error" role="alert">
+      <p>{{ linkedError() }}</p>
+      <app-button label="Tentar de novo" variant="outlined" (onClick)="loadLinked()"></app-button>
+    </div>
+  } @else {
+    <p class="linked-line">
+      {{ linkedStatusText(linked()) }}
+      @if (isAdmin) {
+        <app-button label="Atualizar lista" icon="arrows-rotate" variant="outlined" [write]="true" [disabled]="refreshing()" (onClick)="refreshLinked()"></app-button>
+      }
+    </p>
+    <p class="cell-sub">
+      A extensão só coleta as empresas desta lista que estão no Taxify. Empresa de PE fora dela aparece como "Não vinculada" na
+      cobertura: vincule a empresa ao contador no e-Fisco.
+    </p>
+    @if (linked()?.companies?.length) {
+      <details class="linked-list">
+        <summary>Ver as {{ linked()!.companies.length }} empresas {{ isAdmin ? 'do escritório' : 'da sua carteira' }}</summary>
+        <ul>
+          @for (company of linked()!.companies; track company.companyId) {
+            <li>{{ company.companyName }}</li>
+          }
+        </ul>
+      </details>
+    }
+  }
+</section>

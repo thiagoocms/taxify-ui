@@ -1,0 +1,85 @@
+<p class="intro">
+  Solte aqui os <strong>downloadNotas_*.zip</strong> baixados em "Consulta e Download de NFe" e "NFCe" do e-Fisco. Pode misturar
+  empresas, semanas, NF-e e NFC-e: o Taxify grava cada nota na empresa emitente e não duplica nota que já existe. Os arquivos
+  <code>_cteAtz</code> e <code>_RegPassag</code> podem ir junto (são ignorados).
+</p>
+
+<div
+  class="dropzone"
+  [class.dragging]="dragging()"
+  [class.disabled]="uploading()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave()"
+  (drop)="onDrop($event)"
+>
+  <fa-icon [icon]="['fas', 'upload']" class="drop-icon" aria-hidden="true"></fa-icon>
+  <p class="mb-1">Arraste os arquivos ZIP ou XML para cá</p>
+  <label class="btn btn-sm btn-outline-primary" [class.disabled]="uploading()" for="state-portal-files">Escolher arquivos</label>
+  <input
+    id="state-portal-files"
+    class="visually-hidden"
+    type="file"
+    multiple
+    accept=".zip,.xml,application/zip,text/xml,application/xml"
+    [disabled]="uploading()"
+    (change)="onPick($event)"
+  />
+</div>
+
+@if (refused().length) {
+  <p class="cell-sub refused" role="status">
+    Fora da lista (só ZIP ou XML): {{ refused().join(', ') }}
+  </p>
+}
+
+@if (files().length) {
+  <div class="file-head">
+    <strong>{{ files().length }} {{ files().length === 1 ? 'arquivo' : 'arquivos' }} · {{ totalSize() }}</strong>
+    @if (!uploading()) {
+      <app-button label="Limpar lista" variant="text" severity="secondary" (onClick)="clear()"></app-button>
+    }
+  </div>
+  <ul class="file-list">
+    @for (item of files(); track item.id) {
+      <li>
+        <fa-icon [icon]="['fas', 'file-zipper']" aria-hidden="true"></fa-icon>
+        <span class="file-name" [title]="item.file.name">{{ item.file.name }}</span>
+        <span class="cell-sub">{{ sizeText(item.file.size) }}</span>
+        @if (!uploading()) {
+          <app-button icon="trash" variant="text" severity="secondary" [tooltip]="'Tirar ' + item.file.name + ' da lista'" (onClick)="remove(item.id)"></app-button>
+        }
+      </li>
+    }
+  </ul>
+
+  <div class="actions">
+    <app-button [label]="buttonLabel()" icon="upload" [write]="true" [disabled]="uploading()" (onClick)="upload()"></app-button>
+    @if (uploading()) {
+      <app-button label="Cancelar" variant="outlined" severity="secondary" (onClick)="cancel()"></app-button>
+    }
+  </div>
+}
+
+@if (uploading()) {
+  <div class="progress-box" role="status" aria-live="polite">
+    @if (progress() != null) {
+      <div class="progress" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100" aria-label="Envio dos arquivos">
+        <div class="progress-bar" [style.width.%]="progress()"></div>
+      </div>
+      <span class="cell-sub">Enviando... {{ progress() }}%</span>
+    } @else {
+      <span class="cell-sub">Arquivos enviados. O Taxify está lendo as notas e gravando em cada empresa; pacotes grandes levam alguns minutos.</span>
+    }
+  </div>
+}
+
+@if (error(); as message) {
+  <div class="error-box" role="alert">
+    <fa-icon [icon]="['fas', 'triangle-exclamation']" aria-hidden="true"></fa-icon>
+    <span>{{ message }}</span>
+  </div>
+}
+
+@if (result(); as r) {
+  <app-import-result [result]="r"></app-import-result>
+}
