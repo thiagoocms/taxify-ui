@@ -76,8 +76,32 @@
   gap: 8px;
 }
 
+// Celular: só a bolinha de estado num botão redondo (o texto fica no title/aria-label e no menu), para não
+// empurrar o avatar e o "Sair" para fora da tela.
 @media (max-width: 575.98px) {
   .efisco-trigger {
-    max-width: 150px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    flex: 0 0 auto;
+
+    .dot {
+      width: 10px;
+      height: 10px;
+    }
+  }
+
+  .efisco-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .efisco-menu {
+    width: min(280px, calc(100vw - 24px));
   }
 }
