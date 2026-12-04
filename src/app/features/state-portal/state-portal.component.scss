@@ -1,3 +1,15 @@
+// O conteúdo das abas nunca alarga a página (a tabela rola no próprio contêiner).
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tab-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .back-link {
   display: inline-block;
   margin-bottom: 12px;
@@ -37,5 +49,20 @@
   &:focus-visible {
     outline: 2px solid rgba(32, 80, 162, 0.35);
     outline-offset: -2px;
+  }
+}
+
+// Celular: as abas quebram em linhas em vez de sair da tela.
+@media (max-width: 575.98px) {
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    contain: inline-size;
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    text-align: center;
   }
 }

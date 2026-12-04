@@ -60,7 +60,24 @@
   white-space: nowrap;
 }
 
+// As abas da tela e as tabelas nunca alargam a página: no celular a tabela rola dentro do próprio contêiner.
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 575.98px) {
+  .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    contain: inline-size;
+  }
+
+  .company-name {
+    max-width: 180px;
+  }
+
   .field-select,
   .field-company {
     flex-basis: 100%;
