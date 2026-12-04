@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Taxify Coletor e-Fisco",
+  "short_name": "Taxify e-Fisco",
+  "version": "0.1.0",
+  "description": "Importa ao Taxify as NF-e e NFC-e de saída do e-Fisco (PE) na sessão do Fiscal. O captcha é sempre do Fiscal.",
+  "key": "__MANIFEST_KEY__",
+  "minimum_chrome_version": "116",
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup/popup.html", "default_title": "Taxify Coletor e-Fisco", "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" } },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["alarms", "storage", "notifications"],
+  "host_permissions": [
+    "https://nfeconsulta.sefaz.pe.gov.br/*",
+    "https://nfce.sefaz.pe.gov.br/*",
+    "https://efisco.sefaz.pe.gov.br/*",
+    "https://efiscoi.sefaz.pe.gov.br/*",
+    "__TAXIFY_HOST_PERMISSIONS__"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://nfeconsulta.sefaz.pe.gov.br/*",
+        "https://nfce.sefaz.pe.gov.br/*",
+        "https://efisco.sefaz.pe.gov.br/*",
+        "https://efiscoi.sefaz.pe.gov.br/*"
+      ],
+      "js": ["lib/config.js", "lib/plan.js", "lib/zip.js", "lib/selectors.js", "content/driver.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "externally_connectable": { "matches": ["__TAXIFY_EXTERNAL_MATCHES__"] }
+}

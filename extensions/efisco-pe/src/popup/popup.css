@@ -1,0 +1,12 @@
+body { width: 320px; margin: 0; padding: 12px 14px; font: 13px/1.45 system-ui, sans-serif; color: #1f2937; }
+h1 { font-size: 14px; margin: 0 0 8px; }
+.status { font-weight: 600; margin: 0 0 6px; }
+.status.ok { color: #2f7d4f; } .status.warn { color: #8a6100; } .status.error { color: #b42318; }
+.progress, .summary { margin: 0 0 6px; }
+.summary { color: #4b5563; }
+.actions { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+button { border: 1px solid #1f3f7a; background: #1f3f7a; color: #fff; border-radius: 6px; padding: 5px 12px; font: inherit; cursor: pointer; }
+button.danger { background: #fff; color: #b42318; border-color: #b42318; }
+button.link { background: #fff; color: #1f3f7a; }
+button:focus-visible { outline: 2px solid #5b8def; outline-offset: 2px; }
+.note { font-size: 11px; color: #6b7280; margin: 6px 0 0; }

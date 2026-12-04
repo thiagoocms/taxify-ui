@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Taxify Coletor e-Fisco</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Taxify · Saídas de PE</h1>
+    <p id="status" class="status" role="status" aria-live="polite">Carregando...</p>
+    <p id="progress" class="progress" hidden></p>
+    <p id="summary" class="summary" hidden></p>
+    <div class="actions">
+      <button id="start" type="button">Importar agora</button>
+      <button id="stop" type="button" class="danger" hidden>Parar</button>
+      <button id="connect" type="button" class="link" hidden>Conectar pelo Taxify</button>
+    </div>
+    <p class="note">O captcha é sempre seu: a extensão nunca resolve nem contorna o "Não sou um robô". Ela faz no máximo uma requisição a cada 2,5 s.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>
