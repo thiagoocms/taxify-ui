@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, ViewChild, ViewContainerRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBars, faBuilding, faChartLine, faUserGear, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -32,6 +32,8 @@ export class HeaderComponent {
   @Output() contextCleared = new EventEmitter<void>();
   @ViewChild('contextButton') private contextButton?: ElementRef<HTMLButtonElement>;
   @ViewChild('avatarButton') private avatarButton?: ElementRef<HTMLButtonElement>;
+  /** Indicador do e-Fisco (saídas de PE), criado quando o pedaço dele chega. */
+  @ViewChild('efiscoSlot', { read: ViewContainerRef }) private efiscoSlot?: ViewContainerRef;
 
   readonly menuIcon = faBars;
   readonly brandIcon = faChartLine;
@@ -53,10 +55,13 @@ export class HeaderComponent {
   readonly firmLoading = signal(false);
   readonly firm = signal<AccountingFirmDTO | null>(null);
 
+
   constructor(
     readonly authService: AuthService,
     private readonly router: Router,
-  ) {}
+  ) {
+    import('../efisco-indicator/efisco-indicator.component').then((m) => this.efiscoSlot?.createComponent(m.EfiscoIndicatorComponent));
+  }
 
   get userInitial(): string {
     return (this.authService.userName() ?? '?').charAt(0).toUpperCase();

@@ -1,0 +1,36 @@
+@if (enabled()) {
+  @let v = view();
+  <div class="efisco" (keydown.escape)="closeMenu(true)">
+    <button
+      #trigger
+      type="button"
+      [class]="'efisco-trigger ' + v.tone"
+      [attr.aria-label]="v.ariaLabel"
+      [attr.title]="v.ariaLabel"
+      [attr.aria-expanded]="v.action === 'menu' ? menuOpen() : null"
+      [attr.aria-controls]="menuOpen() ? 'efisco-menu' : null"
+      [disabled]="busy()"
+      (click)="onClick()"
+    >
+      <span class="dot" aria-hidden="true"></span>
+      <span class="efisco-label">{{ busy() ? 'e-Fisco: abrindo...' : v.label }}</span>
+    </button>
+    @if (menuOpen() && ping(); as p) {
+      <div class="efisco-menu" id="efisco-menu" role="dialog" aria-label="Coleta no e-Fisco">
+        <p class="menu-line"><strong>{{ v.label }}</strong></p>
+        @if (p.progress) {
+          <p class="menu-line">{{ p.progress }}</p>
+        }
+        @if (p.lastSummary) {
+          <p class="menu-line muted">{{ p.lastSummary }}</p>
+        }
+        <div class="menu-actions">
+          @if (p.running) {
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="stop()">Parar</button>
+          }
+          <a class="btn btn-sm btn-link" routerLink="/captura/saidas-pe" (click)="closeMenu()">Ver a cobertura</a>
+        </div>
+      </div>
+    }
+  </div>
+}

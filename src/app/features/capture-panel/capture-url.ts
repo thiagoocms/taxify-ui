@@ -13,6 +13,8 @@ import {
   CaptureSort,
   CaptureStatus,
 } from '../../core/models/capture-panel.model';
+import { StatePortalStatus } from '../../core/models/state-portal.model';
+import { STATUS_ORDER as STATE_PORTAL_STATUSES } from '../state-portal/state-portal-view';
 
 /**
  * Filtros do painel na URL (CP-RN-13): `?situacao=COM_ERRO&situacao=ATRASADA&canal=SIEG&tipo=EVENTOS&busca=textil
@@ -34,6 +36,7 @@ export const EMPTY_FILTER: CapturePanelFilter = {
   sort: null,
   page: 0,
   firmId: null,
+  statePortalStatus: null,
 };
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T | null {
@@ -72,6 +75,7 @@ export function filterFromParams(params: ParamMap, scope: CaptureScope): Capture
     sort: oneOf(params.get('sort'), Object.keys(CAPTURE_SORT_LABELS) as CaptureSort[]),
     page: Number.isInteger(page) && page > 0 && page <= MAX_PAGE ? page : 0,
     firmId: scope === 'platform' ? firmId : null,
+    statePortalStatus: oneOf<StatePortalStatus>(params.get('portal')?.toUpperCase() ?? null, STATE_PORTAL_STATUSES),
   };
 }
 
@@ -88,6 +92,7 @@ export function paramsFromFilter(filter: CapturePanelFilter): Params {
     sort: filter.sort && filter.sort !== 'status' ? filter.sort : null,
     page: filter.page > 0 ? filter.page : null,
     firmId: filter.firmId,
+    portal: filter.statePortalStatus ?? null,
   };
 }
 
@@ -105,7 +110,8 @@ export function hasActiveFilter(filter: CapturePanelFilter): boolean {
     !!filter.busca.trim() ||
     filter.incluirInativas ||
     filter.semCertificado ||
-    !!filter.firmId
+    !!filter.firmId ||
+    !!filter.statePortalStatus
   );
 }
 

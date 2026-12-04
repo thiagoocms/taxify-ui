@@ -1,4 +1,6 @@
 import { NsuFirstLoadDTO, NsuHealth, NsuHealthReason } from './nsu-health.model';
+import { StatePortalCollectorStatusDTO, StatePortalSyncReason } from './state-portal-contract';
+import { CaptureStatePortalChannelDTO, StatePortalStatus } from './state-portal.model';
 /**
  * Painel de controle da captura de XML (spec 2026-11-27-painel-captura-xml, seção 8).
  * Contrato de `GET /capture-panel` (escritório) e `GET /platform/capture-panel` (plataforma), do detalhe por empresa e
@@ -67,6 +69,10 @@ export interface CapturePanelSummaryDTO {
   missingCertificate?: CaptureMissingCertificateDTO | null;
   /** Maior `last_attempt_at` do escopo: a última empresa atendida. */
   lastAttemptAt: string | null;
+  /** Saídas pelo portal estadual (PES 6.4): empresas `STALE`. Ausente com a importação desligada. */
+  statePortalStale?: number | null;
+  /** Faixa da coleta da 1b (SUPOSIÇÃO 4 de `state-portal-contract.ts`). */
+  statePortalCollector?: StatePortalCollectorStatusDTO | null;
 }
 
 /**
@@ -247,6 +253,8 @@ export interface CaptureChannelsDTO {
   ADN: CaptureAdnChannelDTO;
   /** CT-e pela SEFAZ (CTD-RN-21); ausente em backend sem o canal. */
   SEFAZ_CTE?: CaptureSefazChannelDTO;
+  /** Saídas pelo portal estadual (PES 6.4); ausente com a importação desligada. */
+  STATE_PORTAL?: CaptureStatePortalChannelDTO;
 }
 
 /** Última falha da empresa (a etapa mais recente com falha). A mensagem vem do i18n do backend (CP-RN-11). */
@@ -359,6 +367,8 @@ export interface CapturePanelFilter {
   page: number;
   /** Só na plataforma. */
   firmId: string | null;
+  /** Situação do canal do portal estadual (`statePortalStatus` na API, `portal` na URL). */
+  statePortalStatus?: StatePortalStatus | null;
 }
 
 export type CaptureSyncReason = 'MISSING' | 'COUNT_STALE' | 'NSU_UNAVAILABLE' | 'NSU_NOT_ENABLED';
@@ -409,10 +419,17 @@ export interface CaptureSyncNowResponseDTO {
 }
 
 /** Fontes do "Sincronizar agora" (spec 2026-12-03, SNA-RN-01). */
-export type CaptureSyncSource = 'SIEG' | 'SEFAZ_NFE' | 'SEFAZ_CTE' | 'ADN';
+/** `STATE_PORTAL`: saídas pelo portal estadual (SUPOSIÇÃO 7 de `state-portal-contract.ts`). */
+export type CaptureSyncSource = 'SIEG' | 'SEFAZ_NFE' | 'SEFAZ_CTE' | 'ADN' | 'STATE_PORTAL';
 export type CaptureSyncSourceStatus = 'STARTED' | 'ALREADY_RUNNING' | 'WAITING' | 'NOT_APPLICABLE' | 'REFUSED';
 /** Lista fechada de motivos de "não se aplica" (SNA-RN-05). */
-export type CaptureNotApplicableReason = 'SOURCE_DISABLED' | 'NOT_IN_PLAN' | 'NO_CERTIFICATE' | 'UF_NOT_COVERED' | 'NO_CREDENTIAL';
+export type CaptureNotApplicableReason =
+  | 'SOURCE_DISABLED'
+  | 'NOT_IN_PLAN'
+  | 'NO_CERTIFICATE'
+  | 'UF_NOT_COVERED'
+  | 'NO_CREDENTIAL'
+  | StatePortalSyncReason;
 
 export interface CaptureSyncSourceDTO {
   source: CaptureSyncSource;

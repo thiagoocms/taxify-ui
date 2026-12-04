@@ -7,6 +7,7 @@ import {
   displayPosition,
 } from '../../core/models/capture-panel.model';
 import { shortDateTime, timeOf } from './capture-format';
+import { SOURCE_LABEL as STATE_PORTAL_LABEL, SYNC_REASON_TEXT as STATE_PORTAL_REASONS } from '../state-portal/state-portal-view';
 
 /**
  * "Sincronizar agora" em todas as fontes (spec 2026-12-03-sincronizar-agora-todas-as-fontes, SNA-RN-14 e item 6).
@@ -18,6 +19,7 @@ export const SYNC_SOURCE_LABEL: Record<CaptureSyncSource, string> = {
   SEFAZ_NFE: 'SEFAZ NF-e',
   SEFAZ_CTE: 'SEFAZ CT-e',
   ADN: 'Ambiente Nacional (NFS-e)',
+  STATE_PORTAL: STATE_PORTAL_LABEL,
 };
 
 /** Textos do botão (SNA-RN-14). Sem a chave, os de antes (só SIEG). */
@@ -33,6 +35,7 @@ const NOT_APPLICABLE_TEXT: Record<CaptureNotApplicableReason, string> = {
   NO_CERTIFICATE: 'sem certificado A1',
   UF_NOT_COVERED: 'UF não coberta',
   NO_CREDENTIAL: 'sem chave do SIEG no escritório',
+  ...STATE_PORTAL_REASONS,
 };
 
 /** Por que a espera existe (SNA-RN-03); o SIEG usa o motivo do code. */
@@ -41,6 +44,7 @@ const WAITING_REASON: Record<CaptureSyncSource, string> = {
   SEFAZ_NFE: 'a SEFAZ pede 1 hora entre consultas quando a empresa está em dia ou depois de aviso de consumo indevido',
   SEFAZ_CTE: 'a SEFAZ pede 1 hora entre consultas quando a empresa está em dia ou depois de aviso de consumo indevido',
   ADN: 'o Ambiente Nacional pediu um intervalo entre consultas',
+  STATE_PORTAL: 'o portal estadual pediu um intervalo entre consultas',
 };
 
 const REFUSED_TEXT: Record<string, string> = {

@@ -54,6 +54,7 @@ export class CapturePanelService {
     if (filter.incluirInativas) params = params.set('incluirInativas', true);
     if (filter.semCertificado) params = params.set('missingCertificate', true);
     if (filter.sort) params = params.set('sort', filter.sort);
+    if (filter.statePortalStatus) params = params.set('statePortalStatus', filter.statePortalStatus);
     if (scope === 'platform' && filter.firmId) params = params.set('firmId', filter.firmId);
     return this.http.get<CapturePanelResponseDTO>(this.base(scope), { params });
   }

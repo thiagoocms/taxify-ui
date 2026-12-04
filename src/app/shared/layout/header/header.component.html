@@ -61,6 +61,8 @@
   }
 
   <div class="user-area">
+    <!-- Indicador do e-Fisco (saídas de PE): importado à parte, fora do pacote inicial. -->
+    <ng-container #efiscoSlot></ng-container>
     <!-- Menu do avatar: Minha conta e Dados do escritório (abre e fecha pelo teclado; Esc fecha). -->
     <div class="user-menu" (keydown.escape)="closeUserMenu(true)">
       <button

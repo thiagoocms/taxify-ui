@@ -88,6 +88,8 @@ import { captureMode, NO_COUNT_TEXT, noCountInNsu, syncOutcomeView } from './cap
 import { SYNC_ALL_CONFIRM, SyncSourceLine, sourcesFromError, syncSourceLines, syncSourcesSummary } from './capture-sync-sources';
 import { NsuHealthStripComponent } from './nsu-strip/nsu-health-strip.component';
 import { SyncResultComponent } from './sync-result.component';
+import { CollectorStripComponent } from '../state-portal/strip/collector-strip.component';
+import { portalChannelView, STATUS_LABELS as STATE_PORTAL_STATUS_LABELS } from '../state-portal/state-portal-view';
 import { CAPTURE_STATUS_ICONS, certificateActionView, CertificateActionView, syncButtonView, SyncButtonView } from './capture-view';
 
 /**
@@ -107,7 +109,7 @@ const OPTIONAL_CARD_STATUSES: ReadonlySet<CaptureStatus> = new Set<CaptureStatus
 @Component({
   selector: 'app-capture-panel',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent, NsuHealthStripComponent, SyncResultComponent],
+  imports: [ReactiveFormsModule, RouterLink, FaIconComponent, Button, InputComponent, LoaderComponent, Page, Pagination, Table, Toggle, CaptureDetailPanelComponent, NsuHealthStripComponent, SyncResultComponent, CollectorStripComponent],
   templateUrl: './capture-panel.component.html',
   styleUrl: './capture-panel.component.scss',
 })
@@ -206,6 +208,19 @@ export class CapturePanelComponent implements OnInit {
   private listSub: Subscription | null = null;
 
   readonly hasFilter = computed(() => hasActiveFilter(this.filter()));
+
+  // ------------------------------------------- Saídas pelo portal estadual --
+  readonly portalChannel = portalChannelView;
+  readonly portalStatusLabels: Record<string, string> = STATE_PORTAL_STATUS_LABELS;
+  /** O canal só existe com a importação ligada (PES-RN-03): o resumo traz a contagem ou alguma linha traz o canal. */
+  readonly statePortalEnabled = computed(
+    () => this.summary()?.statePortalStale != null || this.rows().some((row) => !!row.channels?.STATE_PORTAL),
+  );
+  readonly statePortalStale = computed(() => this.summary()?.statePortalStale ?? 0);
+
+  toggleStatePortalStale(): void {
+    this.navigate({ statePortalStatus: this.filter().statePortalStatus === 'STALE' ? null : 'STALE' });
+  }
 
   readonly summaryCards = computed(() => {
     const byStatus = this.summary()?.byStatus ?? {};

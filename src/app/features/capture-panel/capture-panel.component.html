@@ -98,7 +98,27 @@
       <nav class="nsu-links" aria-label="NSU e pedidos de período">
         <a class="link" routerLink="/captura/comparacao">Comparação NSU × período</a>
         <a class="link" routerLink="/captura/pedidos">Pedidos de período</a>
+        @if (statePortalEnabled()) {
+          <a class="link" routerLink="/captura/saidas-pe">Saídas de PE (e-Fisco)</a>
+        }
       </nav>
+      @if (statePortalEnabled()) {
+        <app-collector-strip [collector]="summary()?.statePortalCollector" [showLink]="true"></app-collector-strip>
+        @if (statePortalStale() > 0 || filter().statePortalStatus) {
+          <div class="quick-filters">
+            <button
+              type="button"
+              class="quick-card warn"
+              [class.active]="filter().statePortalStatus === 'STALE'"
+              [attr.aria-pressed]="filter().statePortalStatus === 'STALE'"
+              title="Empresas de PE cuja última saída importada do e-Fisco é mais antiga que o prazo do lembrete"
+              (click)="toggleStatePortalStale()"
+            >
+              <span class="quick-value">{{ statePortalStale() }}</span> com saídas de PE desatualizadas no portal estadual
+            </button>
+          </div>
+        }
+      }
     }
 
     <!-- Saúde do NSU do escritório e, para o ADMIN em paralelo, o relatório do critério de saída -->
@@ -172,6 +192,10 @@
           <strong>{{ statusLabels[status] }}</strong>{{ last ? '' : ', ' }}
         }
       </p>
+    }
+
+    @if (filter().statePortalStatus; as portal) {
+      <p class="cell-sub active-filter">Portal estadual – saídas: <strong>{{ portalStatusLabels[portal] }}</strong></p>
     }
 
     @if (filter().completude.length) {
@@ -308,6 +332,15 @@
           }
         </li>
       }
+    }
+    @if (portalChannel(row.channels?.STATE_PORTAL); as portal) {
+      <li>
+        <span class="channel-key" title="Portal estadual – saídas">Portal PE</span>
+        <span [class]="'mini-status ' + portal.tone">{{ portal.label }}</span>
+        @if (portal.text) {
+          <span class="cell-sub freshness-info">{{ portal.text }}</span>
+        }
+      </li>
     }
   </ul>
 </ng-template>

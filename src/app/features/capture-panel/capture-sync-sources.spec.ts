@@ -99,4 +99,14 @@ describe('capture-view (botão com a chave de todas as fontes)', () => {
     expect(syncButtonView(row(channels('EM_DIA', 'EM_DIA', 'EM_DIA')), { ...all, readOnly: true }).disabled).toBeTrue();
     expect(noSourceUsable({ channels: {} } as never)).toBeFalse();
   });
+
+  it('fonte do portal estadual: rótulo próprio e motivo de "não se aplica" da importação assistida', () => {
+    const lines = syncSourceLines([
+      { source: 'STATE_PORTAL', status: 'NOT_APPLICABLE', notApplicableReason: 'ASSISTED_ONLY' },
+      { source: 'STATE_PORTAL', status: 'NOT_APPLICABLE', notApplicableReason: 'NOT_LINKED' },
+    ]);
+    expect(lines[0].label).toBe('Portal estadual – saídas');
+    expect(lines[0].text).toBe('Não se aplica: importação pelo ZIP do e-Fisco ou pela extensão do Chrome');
+    expect(lines[1].text).toBe('Não se aplica: empresa não vinculada ao contador no e-Fisco');
+  });
 });

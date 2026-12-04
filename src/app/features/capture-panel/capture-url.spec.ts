@@ -35,6 +35,7 @@ describe('capture-url (filtros na URL, CP-RN-13)', () => {
       sort: null,
       page: null,
       firmId: null,
+      portal: null,
     });
     const params = paramsFromFilter({ ...EMPTY_FILTER, situacao: ['COM_ERRO'], canal: 'SIEG', incluirInativas: true, sort: 'name', page: 1 });
     expect(params['situacao']).toEqual(['COM_ERRO']);
@@ -83,5 +84,13 @@ describe('capture-url: canal SEFAZ_CTE (F-CTD-01)', () => {
     const filter = filterFromParams(convertToParamMap({ canal: 'sefaz_cte' }), 'firm');
     expect(filter.canal).toBe('SEFAZ_CTE');
     expect(paramsFromFilter(filter)['canal']).toBe('SEFAZ_CTE');
+  });
+
+  it('situação do portal estadual na URL (portal=STALE); valor desconhecido vira o padrão', () => {
+    expect(filterFromParams(convertToParamMap({ portal: 'stale' }), 'firm').statePortalStatus).toBe('STALE');
+    expect(filterFromParams(convertToParamMap({ portal: 'XPTO' }), 'firm').statePortalStatus).toBeNull();
+    const params = paramsFromFilter({ ...EMPTY_FILTER, statePortalStatus: 'NOT_LINKED' });
+    expect(params['portal']).toBe('NOT_LINKED');
+    expect(hasActiveFilter({ ...EMPTY_FILTER, statePortalStatus: 'STALE' })).toBeTrue();
   });
 });
