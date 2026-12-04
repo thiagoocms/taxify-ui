@@ -231,6 +231,13 @@ describe('CapturePanelComponent', () => {
   });
 
   describe('todas as fontes (spec SNA)', () => {
+    // As datas das respostas são fixas (03/12 e 04/12): o relógio também, para o "mesmo dia" valer em qualquer dia.
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-12-03T10:00:00-03:00'));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
     const SOURCES = [
       { source: 'SIEG', status: 'STARTED', retryAt: null, notApplicableReason: null, code: null },
       { source: 'SEFAZ_NFE', status: 'WAITING', retryAt: '2026-12-03T11:12:00-03:00', notApplicableReason: null, code: null },
