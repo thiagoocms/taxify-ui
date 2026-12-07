@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { InvoiceStateService } from '../invoice-state.service';
 import { Component, computed, inject, OnDestroy, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -130,6 +131,7 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
   private readonly toastr = inject(ToastrService);
   protected readonly authService = inject(AuthService);
   private readonly fiscalXmlService = inject(FiscalXmlService);
+  private readonly invoiceState = inject(InvoiceStateService);
   private readonly invoiceAuditLogService = inject(InvoiceAuditLogService);
   private readonly productFiscalRuleService = inject(ProductFiscalRuleService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -486,6 +488,7 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
     this.fiscalXmlService.review(documentId, status, note).subscribe({
       next: (detail) => {
         this.xml.set(detail);
+        this.invoiceState.applyReview(detail);
         this.reviewSaving.set(false);
         this.divergenceOpen.set(false);
         this.loadAuditLogs();
@@ -691,6 +694,7 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
         next: (result) => {
           this.rectifying.set(false);
           this.rectificationResult.set(result);
+          this.invoiceState.patchXml(documentId, { retificada: true });
           // The rectification is logged server-side: refresh the Auditoria tab and its count,
           // and the divergences, which the rectified version no longer has.
           this.loadAuditLogs();

@@ -257,6 +257,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     // CF-RN-32: o ?cfops= da URL vale mais que o estado salvo.
     const urlCfopsParam = this.route.snapshot.queryParamMap.get('cfops');
     const inUse = this.workContext.company();
+    let restoredFilter: FiscalXmlSearchFilterDTO | null = null;
     if (linkedCompanyId) {
       this.applyContextPeriod(urlPeriod);
       this.openLinkedCompany(linkedCompanyId, urlPeriod);
@@ -282,6 +283,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.queriedCompany.set(saved.company);
       this.appliedFilter.set(saved.appliedFilter ?? null);
       this.hasSearched.set(true);
+      restoredFilter = saved.appliedFilter ?? null;
     } else {
       this.applyContextPeriod();
     }
@@ -300,6 +302,10 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     // O tipo da URL manda (MENU-RN-08): a busca restaurada de outro tipo não vale, busca de novo.
     if (!linkedCompanyId && this.hasSearched() && this.savedType !== this.invoiceType()) {
       this.buscarXmls();
+    }
+    // Voltando do detalhe: a cópia guardada pode estar velha (outras pessoas, rotinas); atualiza sem piscar.
+    if (restoredFilter && !this.loading()) {
+      this.refreshInBackground(restoredFilter);
     }
     // Clicar em NFC-e (menu) estando em NF-e reaproveita o componente: só o `queryParamMap` avisa.
     this.route.queryParamMap
@@ -646,6 +652,37 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
           this.saveState();
         },
         error: () => this.loading.set(false),
+      });
+  }
+
+  /**
+   * Refaz em segundo plano a página restaurada, com o filtro exato que a gerou: sem loading e sem mexer na página.
+   * Qualquer busca iniciada pelo usuário cancela esta (mesmo listSub).
+   */
+  private refreshInBackground(filter: FiscalXmlSearchFilterDTO): void {
+    const pageIndex = this.pageIndex();
+    const { direction, ...totalsFilter } = filter;
+    this.totalsSub?.unsubscribe();
+    this.totalsSub = this.fiscalXmlService
+      .totals(totalsFilter)
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe({
+        next: (totals) => {
+          this.totals.set(totals);
+          this.saveState();
+        },
+      });
+    this.listSub?.unsubscribe();
+    this.listSub = this.fiscalXmlService
+      .search({ ...filter, pagination: { page: pageIndex, size: this.pageSize } })
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe({
+        next: (page) => {
+          this.xmls.set(page.content);
+          this.totalPages.set(page.totalPages);
+          this.totalElements.set(page.totalElements);
+          this.saveState();
+        },
       });
   }
 

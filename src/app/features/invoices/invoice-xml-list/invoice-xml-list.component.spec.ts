@@ -71,6 +71,29 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
     TestBed.inject(InvoiceStateService).search.set(null);
   });
 
+  it('voltando do detalhe: recarrega em segundo plano a mesma página com o mesmo filtro, sem loading', () => {
+    const filter = { companyId: 'c1', reviewStatus: 'PENDING', direction: 'INBOUND' } as any;
+    const row = (reviewStatus: string) => ({ id: 'x1', quantidadeItens: 1, retificada: false, ownIssue: false, reviewStatus }) as any;
+    const saved = {
+      company, dataEmissaoInicio: '2026-12-01', dataEmissaoFim: '2026-12-31', numero: '', participant: '', direction: null,
+      totals: totals(), period: 'MONTH', pageIndex: 2, totalPages: 5, totalElements: 50, xmls: [row('PENDING')], appliedFilter: filter,
+    } as unknown as InvoiceSearchState;
+    const fixture = create(null, saved);
+    const list = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    expect(list.request.body.pagination).toEqual({ page: 2, size: 10 });
+    expect(list.request.body.reviewStatus).toBe('PENDING');
+    expect(list.request.body.direction).toBe('INBOUND');
+    const tot = controller.expectOne((r) => r.url.endsWith('/integrations/xmls/totais'));
+    expect('direction' in tot.request.body).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.xmls()[0].reviewStatus).toBe('PENDING');
+    list.flush({ content: [row('REVIEWED')], totalPages: 5, totalElements: 50 });
+    tot.flush(totals());
+    expect(fixture.componentInstance.xmls()[0].reviewStatus).toBe('REVIEWED');
+    expect(fixture.componentInstance.pageIndex()).toBe(2);
+    expect(TestBed.inject(InvoiceStateService).search()!.xmls[0].reviewStatus).toBe('REVIEWED');
+  });
+
   it('CT-29 / CA-27: abre com ?cfops= inválido, descarta em silêncio e reescreve a URL sem histórico (depois da transição da abertura)', async () => {
     const fixture = create('1102,11,1.102,2102');
     expect(fixture.componentInstance.form.controls.cfops.value).toEqual(['1102', '2102']);
