@@ -284,6 +284,9 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       this.appliedFilter.set(saved.appliedFilter ?? null);
       this.hasSearched.set(true);
       restoredFilter = saved.appliedFilter ?? null;
+      // Conferência e origem não ficam no formulário: voltam do filtro aplicado, para select, recarga e página baterem.
+      this.reviewFilter.set(restoredFilter?.reviewStatus ?? null);
+      this.sourceFilter.set(restoredFilter?.origem ?? restoredFilter?.fonte ?? '');
     } else {
       this.applyContextPeriod();
     }
@@ -678,6 +681,12 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroyed$))
       .subscribe({
         next: (page) => {
+          if (page.content.length === 0 && pageIndex > 0) {
+            // A página some quando o que havia nela deixa de casar com o filtro: vai para a última válida.
+            this.pageIndex.set(Math.max(0, Math.min(pageIndex - 1, page.totalPages - 1)));
+            this.refreshInBackground(filter);
+            return;
+          }
           this.xmls.set(page.content);
           this.totalPages.set(page.totalPages);
           this.totalElements.set(page.totalElements);
