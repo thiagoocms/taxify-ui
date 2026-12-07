@@ -27,14 +27,14 @@
           · contrato nº {{ subscription?.externalContractNumber }}
         }
         @if (subscription?.lastSyncedAt) {
-          · atualizado em {{ subscription?.lastSyncedAt | date: 'dd/MM/yyyy HH:mm' }}
+          · atualizado em {{ subscription?.lastSyncedAt | displayDate: 'datetime' }}
         }
       </div>
       <div class="mt-1">
         Honorário: <strong>{{ subscription?.fee != null ? (subscription!.fee | currency: 'BRL') : '—' }}</strong>
         · Status: <strong>{{ statusLabels[subscription?.status ?? 'ACTIVE'] }}</strong>
         @if (subscription?.nextDueDate) {
-          · Próximo vencimento: <strong>{{ subscription?.nextDueDate | date: 'dd/MM/yyyy' }}</strong>
+          · Próximo vencimento: <strong>{{ subscription?.nextDueDate | displayDate: 'date' }}</strong>
         }
       </div>
       @if (subscription?.syncWarning) {

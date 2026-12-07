@@ -54,7 +54,7 @@
       </div>
       <div class="summary-item">
         <span class="summary-label">Última auditoria</span>
-        <span class="summary-value">{{ r.run ? (r.run.ranAt | date: 'dd/MM HH:mm') : '—' }}</span>
+        <span class="summary-value">{{ r.run ? (r.run.ranAt | displayDate: 'daymonthtime') : '—' }}</span>
         <span class="summary-sub">{{ r.run ? r.run.notesChecked + ' nota(s) do mês · por ' + r.run.ranBy : 'ainda não rodou' }}</span>
       </div>
     </div>
@@ -115,7 +115,7 @@
     @if (row.status !== 'ABERTA') {
       <div class="cell-sub fst-italic">
         {{ row.status === 'RESOLVIDA' ? 'Resolvido' : 'Desconsiderado' }}
-        {{ row.autoClosed ? 'automaticamente' : 'por ' + row.closedBy }} em {{ row.closedAt | date: 'dd/MM/yyyy' }}
+        {{ row.autoClosed ? 'automaticamente' : 'por ' + row.closedBy }} em {{ row.closedAt | displayDate: 'date' }}
         @if (row.closeComment && !row.autoClosed) { — "{{ row.closeComment }}" }
       </div>
     }
@@ -147,8 +147,8 @@
     {{ row.legalBasis || '—' }}
     @if (row.link) { <div><a [href]="row.link" target="_blank" rel="noopener">fonte oficial</a></div> }
     @if (row.validFrom || row.validUntil) {
-      <div class="cell-sub">Vigência: {{ row.validFrom ? (row.validFrom | date: 'dd/MM/yyyy') : 'início' }} a
-        {{ row.validUntil ? (row.validUntil | date: 'dd/MM/yyyy') : 'hoje' }}</div>
+      <div class="cell-sub">Vigência: {{ row.validFrom ? (row.validFrom | displayDate: 'date') : 'início' }} a
+        {{ row.validUntil ? (row.validUntil | displayDate: 'date') : 'hoje' }}</div>
     }
   </div>
 </ng-template>
@@ -162,7 +162,7 @@
     } @else {
       <span class="state-badge warn">a conferir</span>
     }
-    @if (row.reviewed) { <div class="cell-sub">por {{ row.reviewedBy }} em {{ row.reviewedAt | date: 'dd/MM/yyyy' }}</div> }
+    @if (row.reviewed) { <div class="cell-sub">por {{ row.reviewedBy }} em {{ row.reviewedAt | displayDate: 'date' }}</div> }
   </div>
 </ng-template>
 

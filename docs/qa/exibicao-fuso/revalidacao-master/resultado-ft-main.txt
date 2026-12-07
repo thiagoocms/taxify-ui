@@ -1,0 +1,35 @@
+1 detalhe (datas) ["05/12/2026 21:16","05/12/2026 21:16","07/12/2026 10:35"]
+1 tem 10:35 (SIEG)? true
+1 auditoria 13:35 -> 10:35 true
+1 auditoria 01:30 08/12 -> 22:30 07/12 true
+1 auditoria NAO mostra 13:35/01:30/08/12 {"has1335":true,"has0130":true,"has0812":false}
+6 plain: etiqueta Original (autorizado na SEFAZ)
+6 plain: botao de troca? false
+6 plain: xml carregou false
+6 retif: etiqueta inicial Versão retificada pelo Taxify Ver original (autorizado na SEFAZ)
+6 retif: mostra 2556 e nao 6105 {"has2556":true,"has6105":false}
+6 retif: requests do xml ["OPTIONS /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80","GET /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80","OPTIONS /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80/transport-documents","GET /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80/transport-documents","GET /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80/xml","OPTIONS /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80/xml"]
+6 copiar retificado: 2556? {"has2556":false,"has6105":false}
+6 baixar retificado ["26261138340032000109550010000020011123456700.xml"]
+6 retif: etiqueta apos alternar Original (autorizado na SEFAZ) Ver versão retificada pelo Taxify
+6 original: mostra 6105 e nao 2556 {"has6105":true,"has2556":false}
+6 original: requests do xml ["GET /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80/xml?retificado=false","OPTIONS /integrations/xmls/927b5374-ba2a-4b8d-adfe-d636fb9ebe80/xml?retificado=false"]
+6 copiar original {"has6105":false,"has2556":false}
+6 baixar original ["26261138340032000109550010000020011123456700-original.xml","26261138340032000109550010000020011123456700.xml"]
+6 volta ao retificado Versão retificada pelo Taxify Ver original (autorizado na SEFAZ)
+agora em Recife 07/12/2026, 14:52
+scan /home {"url":"/home","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /notas-fiscais {"url":"/notas-fiscais","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /notas-servico {"url":"/notas-servico","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /ct-e {"url":"/ct-e","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /captura {"url":"/captura","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /pendencias {"url":"/pendencias","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /apuracao {"url":"/apuracao","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /assinatura {"url":"/assinatura","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /auditoria {"url":"/auditoria","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /fronteira {"url":"/fronteira","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /retencoes {"url":"/retencoes","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /manifestacao {"url":"/manifestacao","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+scan /cadastro {"url":"/cadastro/empresas","horarios":[],"consoleNovo":["error: Failed to load resource: the server responded with a status of 404 ()"],"http4xx5xx":["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]}
+console total ["error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()","error: Failed to load resource: the server responded with a status of 404 ()"]
+http 4xx/5xx total ["404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1","404 /integrations/state-portal/coverage?uf=PE&page=0&size=1"]

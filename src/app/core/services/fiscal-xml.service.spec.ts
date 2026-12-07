@@ -44,3 +44,21 @@ describe('consultas com filtro de CFOP', () => {
     without.flush({});
   });
 });
+
+describe('FiscalXmlService.getXml', () => {
+  it('padrão pede o retificado (sem parâmetro); o original manda retificado=false', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const controller = TestBed.inject(HttpTestingController);
+    const service = TestBed.inject(FiscalXmlService);
+    service.getXml('d1').subscribe();
+    const padrao = controller.expectOne((r) => r.url.endsWith('/xmls/d1/xml'));
+    expect(padrao.request.params.has('retificado')).toBe(false);
+    padrao.flush('<a/>');
+    service.getXml('d1', false).subscribe();
+    service.downloadXml('d1', false).subscribe();
+    const originais = controller.match((r) => r.url.endsWith('/xmls/d1/xml'));
+    expect(originais.length).toBe(2);
+    originais.forEach((r) => expect(r.request.params.get('retificado')).toBe('false'));
+    controller.verify();
+  });
+});

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -8,6 +7,7 @@ import { EfiscoService, FirmCertificateDTO } from '../../../core/services/efisco
 import { Button } from '../../../shared/components/button/button';
 import { InputComponent } from '../../../shared/components/input/input';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 
 /**
  * Integrações → e-Fisco PE: o certificado A1 do contador (e-CPF). Com ele, o Taxify busca sozinho no e-Fisco o
@@ -16,7 +16,7 @@ import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/
 @Component({
   selector: 'app-efisco-certificate-card',
   standalone: true,
-  imports: [DatePipe, FormsModule, Button, InputComponent, FaIconComponent],
+  imports: [DisplayDatePipe, FormsModule, Button, InputComponent, FaIconComponent],
   template: `
     @let s = status();
     <div class="integration-card">
@@ -31,11 +31,11 @@ import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/
           </div>
           @if (s?.present) {
             <div class="integration-desc">
-              {{ s?.holder }} · CPF {{ s?.cpf }} · {{ s?.expired ? 'vencido em' : 'válido até' }} {{ s?.validUntil | date: 'dd/MM/yyyy' }}
+              {{ s?.holder }} · CPF {{ s?.cpf }} · {{ s?.expired ? 'vencido em' : 'válido até' }} {{ s?.validUntil | displayDate: 'date' }}
             </div>
             @if (s?.lastSyncAt) {
               <small class="text-muted d-block">
-                Última sincronização: {{ s?.lastSyncAt | date: 'dd/MM/yyyy HH:mm' }} · {{ syncLabel(s?.lastSyncStatus) }}
+                Última sincronização: {{ s?.lastSyncAt | displayDate: 'datetime' }} · {{ syncLabel(s?.lastSyncStatus) }}
               </small>
             }
           } @else {

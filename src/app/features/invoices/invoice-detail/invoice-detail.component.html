@@ -455,6 +455,16 @@
         }
 
         @case ('xml') {
+          <div class="xml-version" data-testid="xml-version">
+            <span class="status-pill" [class.rectified]="xmlTag().rectified">
+              {{ xmlTag().label }}
+            </span>
+            @if (xmlTag().canToggle) {
+              <button type="button" class="btn btn-sm btn-link p-0" data-testid="xml-version-toggle" (click)="selectXmlVersion(xmlTag().toggleTo)">
+                {{ xmlTag().toggleLabel }}
+              </button>
+            }
+          </div>
           @if (xmlLoading()) {
             <app-loader message="Carregando XML..."></app-loader>
           } @else if (xmlContent()) {

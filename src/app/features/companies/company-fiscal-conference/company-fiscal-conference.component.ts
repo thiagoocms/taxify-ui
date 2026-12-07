@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, Input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -10,6 +9,7 @@ import { Button } from '../../../shared/components/button/button';
 import { InputComponent, SelectOption } from '../../../shared/components/input/input';
 import { IbsCbsReferenceComponent } from '../../reform/ibs-cbs-reference/ibs-cbs-reference.component';
 import { findingGroup, FINDING_GROUPS } from './finding-groups';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 
 /** Primeiro e último dia do mês anterior, AAAA-MM-DD. */
 function previousMonthRange(): { from: string; to: string } {
@@ -29,7 +29,7 @@ function previousMonthRange(): { from: string; to: string } {
 @Component({
   selector: 'app-company-fiscal-conference',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, FaIconComponent, Button, InputComponent, IbsCbsReferenceComponent],
+  imports: [ReactiveFormsModule, DisplayDatePipe, FaIconComponent, Button, InputComponent, IbsCbsReferenceComponent],
   templateUrl: './company-fiscal-conference.component.html',
   styleUrl: './company-fiscal-conference.component.scss',
 })

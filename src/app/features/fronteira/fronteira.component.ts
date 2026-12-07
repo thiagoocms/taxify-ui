@@ -95,10 +95,11 @@ import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.c
 import { EfiscoService, FirmCertificateDTO } from '../../core/services/efisco.service';
 import { EfiscoMemoryDTO, EfiscoMemoryItemDTO } from '../../core/models/fronteira.model';
 import { LoaderComponent } from '../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-fronteira',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent],
+  imports: [DisplayDatePipe, LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent],
   templateUrl: './fronteira.component.html',
   styleUrl: './fronteira.component.scss',
 })

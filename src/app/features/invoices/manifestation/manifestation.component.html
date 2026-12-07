@@ -123,7 +123,7 @@
 <ng-template #deadlineCell let-row="row">
   <div>
     <span [class]="'deadline-badge ' + deadlineClass(row)">{{ deadlineLabel(row) }}</span>
-    <div class="cell-sub">{{ row.prazo | date: 'dd/MM/yyyy' }}</div>
+    <div class="cell-sub">{{ row.prazo | displayDate: 'date' }}</div>
   </div>
 </ng-template>
 
@@ -147,7 +147,7 @@
 </ng-template>
 
 <ng-template #dateCell let-row="row">
-  <span>{{ row.dataEmissao | date: 'dd/MM/yyyy' }}</span>
+  <span>{{ row.dataEmissao | displayDate: 'date' }}</span>
 </ng-template>
 
 <ng-template #valueCell let-row="row">

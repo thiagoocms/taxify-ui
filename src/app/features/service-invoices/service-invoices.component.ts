@@ -56,6 +56,7 @@ import {
   siegFetchLabel,
   siegFetchRange,
 } from './service-invoice-filter';
+import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 
 /**
  * Notas fiscais de serviço (NFS-e) prestadas e tomadas, com ISS e retenções. Vêm do SIEG
@@ -65,7 +66,7 @@ import {
 @Component({
   selector: 'app-service-invoices',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, PeriodChipsComponent, Table, HelpTipComponent],
+  imports: [DisplayDatePipe, LoaderComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, PeriodChipsComponent, Table, HelpTipComponent],
   templateUrl: './service-invoices.component.html',
   styleUrl: './service-invoices.component.scss',
 })

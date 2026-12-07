@@ -27,6 +27,7 @@ import { AUDIT_STATUS_LABELS, InvoiceAuditLogDTO, InvoiceAuditStatus, MANUAL_AUD
 import { FiscalCheckFindingDTO, ProductFiscalDivergenceDTO } from '../../../core/models/product-fiscal-rule.model';
 import { findingGroupLabel } from '../../companies/company-fiscal-conference/finding-groups';
 import { AuthService } from '../../../core/services/auth.service';
+import { XmlVersion, xmlVersionView } from './xml-version';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
 import { InvoiceAuditLogService } from '../../../core/services/invoice-audit-log.service';
 import { ProductFiscalRuleService } from '../../../core/services/product-fiscal-rule.service';
@@ -160,6 +161,8 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
 
   readonly xmlContent = signal<string | null>(null);
   readonly xmlLoading = signal(false);
+  readonly xmlVersion = signal<XmlVersion>('rectified');
+  readonly xmlTag = computed(() => xmlVersionView(!!this.xml()?.retificada, this.xmlVersion()));
   private xmlLoaded = false;
 
   // DANFE PDF: fetched as a blob (the API needs the auth header, so the iframe can't
@@ -586,7 +589,7 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
     this.xmlLoaded = true;
     this.xmlLoading.set(true);
     this.fiscalXmlService
-      .getXml(documentId)
+      .getXml(documentId, this.xmlTag().rectified)
       .pipe(takeUntil(this.destroyed$))
       .subscribe({
         next: (content) => {
@@ -615,6 +618,17 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
     copyToClipboard(this.accessKey()).then(() => this.toastr.success('Chave de acesso copiada.'));
   }
 
+  /** Troca entre o XML retificado e o original e recarrega o conteúdo da aba. */
+  selectXmlVersion(version: XmlVersion): void {
+    if (version === this.xmlVersion()) {
+      return;
+    }
+    this.xmlVersion.set(version);
+    this.xmlContent.set(null);
+    this.xmlLoaded = false;
+    this.loadXmlContent();
+  }
+
   copyXml(): void {
     const content = this.xmlContent();
     if (content) {
@@ -627,14 +641,14 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
     if (!documentId) {
       return;
     }
-    const fileName = `${this.accessKey() || 'nota-fiscal'}.xml`;
+    const fileName = `${this.accessKey() || 'nota-fiscal'}${this.xmlTag().fileSuffix}.xml`;
     const content = this.xmlContent();
     if (content) {
       downloadBlob(new Blob([content], { type: 'application/xml' }), fileName);
       return;
     }
     this.fiscalXmlService
-      .downloadXml(documentId)
+      .downloadXml(documentId, this.xmlTag().rectified)
       .pipe(takeUntil(this.destroyed$))
       .subscribe((blob) => downloadBlob(blob, fileName));
   }

@@ -76,12 +76,17 @@ export class FiscalXmlService {
     return this.http.get<FiscalXmlProdutoDTO[]>(`${this.baseUrl}/${documentId}/produtos`);
   }
 
-  getXml(documentId: string): Observable<string> {
-    return this.http.get(`${this.baseUrl}/${documentId}/xml`, { responseType: 'text' });
+  /** `rectified = false` pede o XML original autorizado na SEFAZ; o padrão da API (`retificado=true`) é o retificado, quando existir. */
+  getXml(documentId: string, rectified = true): Observable<string> {
+    return this.http.get(`${this.baseUrl}/${documentId}/xml`, { params: this.xmlParams(rectified), responseType: 'text' });
   }
 
-  downloadXml(documentId: string): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/${documentId}/xml`, { responseType: 'blob' });
+  downloadXml(documentId: string, rectified = true): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${documentId}/xml`, { params: this.xmlParams(rectified), responseType: 'blob' });
+  }
+
+  private xmlParams(rectified: boolean): Record<string, string> {
+    return rectified ? {} : { retificado: 'false' };
   }
 
   /** DANFE (PDF) rendered by the backend from the stored XML. */

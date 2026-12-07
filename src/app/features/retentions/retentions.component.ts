@@ -39,10 +39,11 @@ import { periodFromParams } from '../../shared/utils/work-period';
 import { WorkContextService } from '../../core/services/work-context.service';
 import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-retentions',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, InputComponent, Page, Table, HelpTipComponent],
+  imports: [DisplayDatePipe, LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, InputComponent, Page, Table, HelpTipComponent],
   templateUrl: './retentions.component.html',
   styleUrl: './retentions.component.scss',
 })

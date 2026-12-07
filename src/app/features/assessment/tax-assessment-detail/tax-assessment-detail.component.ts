@@ -32,10 +32,11 @@ import { WorkContextService } from '../../../core/services/work-context.service'
 import { CompanyService } from '../../../core/services/company.service';
 import { MonthNavComponent } from '../../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-tax-assessment-detail',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Page, Button, InputComponent, Toggle],
+  imports: [DisplayDatePipe, LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, ReactiveFormsModule, FaIconComponent, Page, Button, InputComponent, Toggle],
   templateUrl: './tax-assessment-detail.component.html',
   styleUrl: './tax-assessment-detail.component.scss',
 })

@@ -1,0 +1,13 @@
+import { open, login, info, BASE, sleep, clickText, OUT } from './ft-lib.mjs';
+const { browser, page, log } = await open(390, 844);
+await login(page);
+await page.goto(`${BASE}/notas-fiscais/${info.plain}`, { waitUntil: 'networkidle2' }); await sleep(1500);
+await clickText(page, 'Auditoria', 'nav.tabs button'); await sleep(1200);
+await page.screenshot({ path: OUT + '/ft-m-01-auditoria-390.png' });
+await page.goto(`${BASE}/notas-fiscais/${info.rectified}`, { waitUntil: 'networkidle2' }); await sleep(1500);
+await clickText(page, 'XML', 'nav.tabs button'); await sleep(1800);
+await page.screenshot({ path: OUT + '/ft-m-02-xml-retificado-390.png' });
+await page.click('[data-testid=xml-version-toggle]'); await sleep(1500);
+await page.screenshot({ path: OUT + '/ft-m-03-xml-original-390.png' });
+console.log('console', log.console.filter(c => !c.includes('404')));
+await browser.close();

@@ -121,7 +121,7 @@
     @if (row.status !== 'ABERTA') {
       <div class="cell-sub fst-italic">
         {{ row.status === 'RESOLVIDA' ? 'Resolvida' : 'Desconsiderada' }}
-        {{ row.autoClosed ? 'automaticamente' : 'por ' + row.closedBy }} em {{ row.closedAt | date: 'dd/MM/yyyy HH:mm' }}
+        {{ row.autoClosed ? 'automaticamente' : 'por ' + row.closedBy }} em {{ row.closedAt | displayDate: 'datetime' }}
         @if (row.closeComment && !row.autoClosed) { — "{{ row.closeComment }}" }
       </div>
     }
@@ -129,11 +129,11 @@
 </ng-template>
 
 <ng-template #competenceCell let-row="row">
-  <span>{{ row.competence ? (row.competence + '-01' | date: 'MM/yyyy') : '—' }}</span>
+  <span>{{ row.competence ? (row.competence + '-01' | displayDate: 'monthyear') : '—' }}</span>
 </ng-template>
 
 <ng-template #sinceCell let-row="row">
-  <span>{{ row.firstSeenAt | date: 'dd/MM/yyyy' }}</span>
+  <span>{{ row.firstSeenAt | displayDate: 'date' }}</span>
 </ng-template>
 
 <ng-template #actionsCell let-row="row">
@@ -154,7 +154,7 @@
 </ng-template>
 
 <ng-template #healthRunCell let-row="row">
-  <span>{{ row.lastRunAt ? (row.lastRunAt | date: 'dd/MM/yyyy HH:mm') : 'ainda não rodou' }}</span>
+  <span>{{ row.lastRunAt ? (row.lastRunAt | displayDate: 'datetime') : 'ainda não rodou' }}</span>
 </ng-template>
 
 <ng-template #healthStatusCell let-row="row">
