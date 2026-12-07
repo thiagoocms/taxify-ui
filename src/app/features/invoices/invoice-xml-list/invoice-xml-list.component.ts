@@ -32,6 +32,9 @@ import { downloadBlob } from '../../../shared/utils/download-blob';
 import { exportButton, fallbackZipName } from '../../../shared/utils/xml-export';
 import { ExportLimitsService } from '../../../core/services/export-limits.service';
 import { XmlExportRunner } from '../../../core/services/xml-export-runner.service';
+import { DominioExportService } from '../../../core/services/dominio-export.service';
+import { dominioButton } from '../../../shared/utils/dominio-export';
+import { DominioExportDialogComponent } from '../dominio-export-dialog/dominio-export-dialog.component';
 import { CompanyService } from '../../../core/services/company.service';
 import { WorkContextService } from '../../../core/services/work-context.service';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
@@ -78,7 +81,7 @@ function companySelected(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-invoice-xml-list',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, XmlImportModalComponent, Page, Pagination, Table, HelpTipComponent, ChipsInput],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, XmlImportModalComponent, DominioExportDialogComponent, Page, Pagination, Table, HelpTipComponent, ChipsInput],
   templateUrl: './invoice-xml-list.component.html',
   styleUrl: './invoice-xml-list.component.scss',
 })
@@ -96,6 +99,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
   private readonly state = inject(InvoiceStateService);
   private readonly exportLimits = inject(ExportLimitsService);
   private readonly exportRunner = inject(XmlExportRunner);
+  private readonly dominioExport = inject(DominioExportService);
 
   private readonly destroyed$ = new Subject<void>();
 
@@ -182,6 +186,9 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
 
   readonly importModalOpen = signal(false);
+  readonly dominioDialogOpen = signal(false);
+  /** Corpo da última busca aplicada, para o diálogo do Domínio. */
+  readonly dominioFilter = computed(() => this.appliedFilter());
 
   private readonly noteCell = viewChild.required<TemplateRef<unknown>>('noteCell');
   private readonly partyCell = viewChild.required<TemplateRef<unknown>>('partyCell');
@@ -217,6 +224,19 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
       },
       () => this.exportXml(),
     ),
+    dominioButton(
+      {
+        enabled: this.dominioExport.settings().enabled,
+        invoiceType: this.invoiceType(),
+        companyId: this.queriedCompany()?.id,
+        searched: this.hasSearched() && !!this.appliedFilter(),
+        loading: this.loading(),
+        periodStart: this.appliedFilter()?.dataEmissaoInicio,
+        periodEnd: this.appliedFilter()?.dataEmissaoFim,
+        exporting: false,
+      },
+      () => this.dominioDialogOpen.set(true),
+    ),
     {
       label: 'Importar XML',
       icon: 'upload',
@@ -245,6 +265,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.exportLimits.load();
+    this.dominioExport.loadSettings();
     const saved = this.state.search();
     const params = this.route.snapshot.queryParamMap;
     const linkedCompanyId = params.get('empresa');

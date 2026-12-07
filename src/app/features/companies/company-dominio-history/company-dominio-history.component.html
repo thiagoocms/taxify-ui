@@ -1,0 +1,45 @@
+<div class="accordion-section">
+  <button type="button" class="accordion-toggle" [attr.aria-expanded]="open()" (click)="toggle()">
+    <span>Exportações para o Domínio</span>
+    <fa-icon class="chevron" [class.open]="open()" [icon]="chevronIcon"></fa-icon>
+  </button>
+
+  @if (open()) {
+    <div class="accordion-body">
+      @if (loading()) {
+        <app-loader variant="inline"></app-loader>
+      } @else if (loadError()) {
+        <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
+          <span>Não foi possível carregar o histórico.</span>
+          <app-button label="Tentar de novo" variant="outlined" (onClick)="load()"></app-button>
+        </div>
+      } @else if (!rows().length) {
+        <p class="hist-empty">Nenhuma exportação para o Domínio desta empresa ainda.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>Data</th><th>Usuário</th><th>Período</th>
+                <th class="text-end">Notas</th><th class="text-end">Itens</th><th class="text-end">Fora</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <td class="text-nowrap">{{ formatInstant(row.createdDate) }}</td>
+                  <td>{{ row.userName }}</td>
+                  <td class="text-nowrap">{{ formatDate(row.periodStart) }} a {{ formatDate(row.periodEnd) }}</td>
+                  <td class="text-end">{{ row.exportedNotes.toLocaleString('pt-BR') }}</td>
+                  <td class="text-end">{{ row.exportedItems.toLocaleString('pt-BR') }}</td>
+                  <td class="text-end">{{ row.excludedNotes.toLocaleString('pt-BR') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination [pageIndex]="pageIndex()" [totalPages]="totalPages()" (pageIndexChange)="onPageIndexChange($event)"></app-pagination>
+      }
+    </div>
+  }
+</div>

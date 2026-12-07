@@ -1,0 +1,36 @@
+@use '../../../shared/styles/accordion-section' as accordion;
+
+@include accordion.accordion-section;
+
+.acc-help,
+.acc-empty {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.acc-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.acc-field {
+  flex: 1 1 160px;
+  max-width: 240px;
+}
+
+.acc-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 575px) {
+  .acc-field {
+    max-width: none;
+    flex-basis: 100%;
+  }
+}

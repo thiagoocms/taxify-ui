@@ -65,6 +65,8 @@ const INLINE_ERROR_URLS = [
   /\/companies\/[^/]+\/obligation-settings$/,
   // Importação de certificados em lote: a tela mostra cada recusa (chave ausente, lote encerrado, bloqueio, ocupado).
   /\/certificate-imports(\/|$)/,
+  // Exportação para o Domínio: o diálogo e os acumuladores mostram cada recusa no lugar.
+  /\/dominio-exports(\/|$)/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;

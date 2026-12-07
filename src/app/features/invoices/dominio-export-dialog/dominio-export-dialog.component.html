@@ -1,0 +1,135 @@
+<app-modal [open]="open()" title="Exportar entradas para o Domínio" size="xl" (closed)="close()">
+  @if (open()) {
+    <div class="dom-dialog">
+      <p class="dom-head">
+        <strong>{{ companyName() }}</strong>
+        @if (preview(); as p) {
+          <span> · {{ formatDate(p.periodStart) }} a {{ formatDate(p.periodEnd) }}</span>
+        }
+        <br />
+        <span class="dom-note">Só notas de entrada (NF-e). O CFOP de cada item vem das regras do Taxify.</span>
+      </p>
+
+      @if (loading() && !preview()) {
+        <app-loader variant="inline"></app-loader>
+      } @else if (error()) {
+        <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
+          <span>{{ error() }}</span>
+          <app-button label="Tentar de novo" variant="outlined" (onClick)="loadPreview()"></app-button>
+        </div>
+      } @else if (preview()) {
+        @let p = preview()!;
+        <div class="dom-cards" [class.is-loading]="loading()" aria-live="polite">
+          <div class="dom-card"><span class="dom-card-n">{{ p.notesInFilter.toLocaleString('pt-BR') }}</span><span>No filtro</span></div>
+          <div class="dom-card dom-ok"><span class="dom-card-n">{{ p.exportableNotes.toLocaleString('pt-BR') }}</span><span>Vão para o arquivo ({{ p.exportableItems.toLocaleString('pt-BR') }} itens)</span></div>
+          <div class="dom-card" [class.dom-bad]="excludedTotal() > 0"><span class="dom-card-n">{{ excludedTotal().toLocaleString('pt-BR') }}</span><span>Ficam de fora</span></div>
+        </div>
+
+        <label class="dom-check">
+          <input type="checkbox" [checked]="includeDivergent()" (change)="toggleDivergent($any($event.target).checked)" />
+          Incluir notas marcadas com divergência
+        </label>
+
+        @if (p.exportableNotes === 0) {
+          <div class="alert alert-warning" role="alert">Nenhuma nota pode ser exportada agora. Veja abaixo o que impede cada uma.</div>
+        }
+
+        @for (w of p.warnings; track w.code) {
+          <div class="alert alert-info py-2" role="status">{{ w.notes.toLocaleString('pt-BR') }} {{ warningText(w.code) }}</div>
+        }
+
+        @if (p.cfops.length) {
+          <h6 class="dom-title">CFOPs que vão sair</h6>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead>
+                <tr><th>CFOP</th><th class="text-end">Notas</th><th class="text-end">Itens</th><th class="text-end">Valor dos produtos</th><th>Acumulador</th></tr>
+              </thead>
+              <tbody>
+                @for (c of p.cfops; track c.cfop) {
+                  <tr>
+                    <td><strong>{{ c.cfop }}</strong></td>
+                    <td class="text-end">{{ c.notes.toLocaleString('pt-BR') }}</td>
+                    <td class="text-end">{{ c.items.toLocaleString('pt-BR') }}</td>
+                    <td class="text-end">{{ formatAmount(c.productsAmount) }}</td>
+                    <td>
+                      @if (c.accumulatorCode) {
+                        {{ c.accumulatorCode }} <span class="dom-scope">({{ scopeLabel(c.accumulatorScope) }})</span>
+                      } @else {
+                        <span class="dom-missing">Sem acumulador</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (missingAccumulator().length) {
+            <p class="dom-missing">
+              Cadastre o acumulador de {{ missingAccumulator().length }} CFOP(s) no cadastro da empresa
+              (<a [routerLink]="['/cadastro/empresas']" [queryParams]="{ empresa: p.companyId }" (click)="close()">Acumuladores do Domínio</a>);
+              as notas desses CFOPs ficam de fora.
+            </p>
+          }
+        }
+
+        @if (p.excludedByReason.length) {
+          <h6 class="dom-title">Ficam de fora</h6>
+          <ul class="dom-list">
+            @for (r of p.excludedByReason; track r.reason) {
+              <li><strong>{{ r.notes.toLocaleString('pt-BR') }}</strong> nota(s): {{ reasonLabel(r.reason) }}</li>
+            }
+          </ul>
+        }
+
+        @if (p.productsWithoutRule.length) {
+          <h6 class="dom-title">Produtos sem regra ({{ p.productsWithoutRuleTotal.toLocaleString('pt-BR') }})</h6>
+          <div class="table-responsive dom-scroll">
+            <table class="table table-sm align-middle">
+              <thead><tr><th>Código</th><th>Descrição</th><th>Fornecedor</th><th>CFOP do fornecedor</th><th class="text-end">Itens</th></tr></thead>
+              <tbody>
+                @for (x of p.productsWithoutRule; track x.productCode + '|' + x.supplierDocument) {
+                  <tr>
+                    <td><strong>{{ x.productCode }}</strong></td>
+                    <td>{{ x.description }}</td>
+                    <td>{{ x.supplierDocument ? formatDocument(x.supplierDocument) : '—' }}</td>
+                    <td>{{ x.supplierCfop || '—' }}</td>
+                    <td class="text-end">{{ x.occurrences.toLocaleString('pt-BR') }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (hiddenProducts() > 0) {
+            <p class="dom-note">Mostrando {{ p.productsWithoutRule.length }} de {{ p.productsWithoutRuleTotal.toLocaleString('pt-BR') }} produtos.</p>
+          }
+          <p class="dom-note">
+            Crie a regra de cada produto em
+            <a [routerLink]="['/cadastro/empresas']" [queryParams]="{ empresa: p.companyId }" (click)="close()">Regras fiscais da empresa</a>
+            (use "Sugerir regras").
+          </p>
+        }
+
+        @if (p.productsWithInvalidRule.length) {
+          <h6 class="dom-title">Regras com CFOP de saída</h6>
+          <ul class="dom-list">
+            @for (x of p.productsWithInvalidRule; track x.ruleId) {
+              <li><strong>{{ x.productCode }}</strong>: a regra tem o CFOP {{ x.ruleCfop }}, que não é de entrada ({{ x.occurrences.toLocaleString('pt-BR') }} item(ns)). Corrija para um CFOP iniciado em 1, 2 ou 3.</li>
+            }
+          </ul>
+        }
+      }
+
+      <div class="dom-actions">
+        <app-button label="Cancelar" variant="outlined" severity="secondary" [disabled]="exporting()" (onClick)="close()"></app-button>
+        <app-button
+          [label]="exporting() ? 'Exportando...' : 'Exportar'"
+          icon="file-export"
+          [disabled]="!canExport()"
+          [tooltip]="preview() && preview()!.exportableNotes === 0 ? 'Nenhuma nota para exportar.' : ''"
+          (onClick)="exportFile()"
+        ></app-button>
+      </div>
+    </div>
+  }
+</app-modal>

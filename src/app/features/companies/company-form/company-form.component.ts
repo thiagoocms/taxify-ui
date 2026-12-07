@@ -13,6 +13,9 @@ import {
   TaxRegime,
 } from '../../../core/models/tax-assessment.model';
 import { CompanyService } from '../../../core/services/company.service';
+import { CompanyDominioAccumulatorsComponent } from '../company-dominio-accumulators/company-dominio-accumulators.component';
+import { CompanyDominioHistoryComponent } from '../company-dominio-history/company-dominio-history.component';
+import { DominioExportService } from '../../../core/services/dominio-export.service';
 import { CompanyProductFiscalRulesComponent } from '../company-product-fiscal-rules/company-product-fiscal-rules.component';
 import { CompanyFiscalConferenceComponent } from '../company-fiscal-conference/company-fiscal-conference.component';
 import { CompanyBillingComponent } from '../company-billing/company-billing.component';
@@ -27,7 +30,7 @@ import { FeatureFlagsService } from '../../../core/services/feature-flags.servic
 @Component({
   selector: 'app-company-form',
   standalone: true,
-  imports: [ReactiveFormsModule, InputComponent, Button, CompanySubscriptionsComponent, CompanyTaxRegimesComponent, CompanyCertificateComponent, CompanyCertidaoComponent, CompanyBillingComponent, CompanyProductFiscalRulesComponent, CompanyFiscalConferenceComponent, CompanyObligationsComponent],
+  imports: [ReactiveFormsModule, InputComponent, Button, CompanySubscriptionsComponent, CompanyTaxRegimesComponent, CompanyCertificateComponent, CompanyCertidaoComponent, CompanyBillingComponent, CompanyProductFiscalRulesComponent, CompanyFiscalConferenceComponent, CompanyDominioAccumulatorsComponent, CompanyDominioHistoryComponent, CompanyObligationsComponent],
   templateUrl: './company-form.component.html',
   styles: `
     .form-container { max-width: 900px; }
@@ -37,6 +40,11 @@ import { FeatureFlagsService } from '../../../core/services/feature-flags.servic
 })
 export class CompanyFormComponent implements OnChanges {
   protected readonly auth = inject(AuthService);
+  protected readonly dominio = inject(DominioExportService);
+
+  constructor() {
+    this.dominio.loadSettings();
+  }
   private readonly flags = inject(FeatureFlagsService);
   /** Ajuste das obrigações do fechamento do mês: só ADMIN e só com a funcionalidade ligada. */
   protected readonly showObligations = computed(() => this.auth.isAdmin && this.flags.isEnabled(FEATURE_KEYS.monthClosingBoard));

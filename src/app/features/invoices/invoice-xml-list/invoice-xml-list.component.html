@@ -289,3 +289,10 @@
   (closed)="closeImportModal()"
   (imported)="onImported($event)"
 ></app-xml-import-modal>
+
+<app-dominio-export-dialog
+  [open]="dominioDialogOpen()"
+  [filter]="dominioFilter()"
+  [companyName]="queriedCompany()?.name ?? ''"
+  (closed)="dominioDialogOpen.set(false)"
+></app-dominio-export-dialog>
