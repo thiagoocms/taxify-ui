@@ -84,7 +84,7 @@
 <ng-template #noteCell let-row="row">
   <div>
     <button type="button" class="note-link" title="Abrir a nota" (click)="$event.stopPropagation(); openNote(row)">{{ row.documentType === 'NFSE' ? 'NFS-e' : 'NF-e' }} {{ row.numero || '' }}</button>
-    <div class="cell-sub">{{ row.issueDate | date: 'dd/MM/yyyy' }}</div>
+    <div class="cell-sub">{{ row.issueDate | displayDate: 'date' }}</div>
   </div>
 </ng-template>
 
@@ -107,7 +107,7 @@
 </ng-template>
 
 <ng-template #dueCell let-row="row">
-  <span>{{ row.dueDate ? (row.dueDate | date: 'dd/MM/yyyy') : '—' }}</span>
+  <span>{{ row.dueDate ? (row.dueDate | displayDate: 'date') : '—' }}</span>
 </ng-template>
 
 <ng-template #actionCell let-row="row">
@@ -115,7 +115,7 @@
     @if (row.undue) { <span class="state-badge warn">provável indevida</span> }
     {{ row.action }}
     @if (row.reviewed) {
-      <div class="cell-sub text-success">Conferida por {{ row.reviewedBy }} em {{ row.reviewedAt | date: 'dd/MM/yyyy' }}</div>
+      <div class="cell-sub text-success">Conferida por {{ row.reviewedBy }} em {{ row.reviewedAt | displayDate: 'date' }}</div>
     }
   </div>
 </ng-template>

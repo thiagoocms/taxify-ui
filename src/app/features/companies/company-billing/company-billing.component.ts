@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { Component, inject, Input, OnChanges, signal, SimpleChanges } from '@angular/core';
@@ -16,10 +16,11 @@ import { Button } from '../../../shared/components/button/button';
 import { InputComponent } from '../../../shared/components/input/input';
 import { Toggle } from '../../../shared/components/toggle/toggle';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-company-billing',
   standalone: true,
-  imports: [LoaderComponent, Button, CurrencyPipe, DatePipe, FaIconComponent, FormsModule, InputComponent, Toggle],
+  imports: [LoaderComponent, Button, CurrencyPipe, DisplayDatePipe, FaIconComponent, FormsModule, InputComponent, Toggle],
   templateUrl: './company-billing.component.html',
   styleUrl: './company-billing.component.scss',
 })

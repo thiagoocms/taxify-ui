@@ -8,6 +8,7 @@ import { Button } from '../../../shared/components/button/button';
 import { InputComponent } from '../../../shared/components/input/input';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 import { CteSefazStatusComponent } from './cte-sefaz-status.component';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 
 /**
  * Certificado A1 da empresa e captura de XML direto da SEFAZ (NFeDistribuicaoDFe). O .pfx
@@ -17,7 +18,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
 @Component({
   selector: 'app-company-certificate',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, Button, InputComponent, CteSefazStatusComponent],
+  imports: [DisplayDatePipe, LoaderComponent, CommonModule, FormsModule, Button, InputComponent, CteSefazStatusComponent],
   template: `
     <section class="mt-4">
       <h6 class="section-title">Certificado A1 e captura pela SEFAZ (NF-e e CT-e)</h6>
@@ -41,7 +42,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
             <div><strong>{{ s.subjectName ? holder(s.subjectName) : 'Certificado A1' }}</strong></div>
             <div class="small">
               @if (s.cnpj) { CNPJ {{ formatCnpj(s.cnpj) }} · }
-              Válido até <strong>{{ s.validUntil | date: 'dd/MM/yyyy' }}</strong>
+              Válido até <strong>{{ s.validUntil | displayDate: 'date' }}</strong>
               @if (s.expired) {
                 <span class="badge text-bg-danger ms-1">Vencido</span>
               } @else if (expiresSoon(s.validUntil)) {
@@ -60,7 +61,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
           <div class="sefaz small mt-2">
             Última captura:
             @if (sefaz.lastRunAt) {
-              {{ sefaz.lastRunAt | date: 'dd/MM/yyyy HH:mm' }}
+              {{ sefaz.lastRunAt | displayDate: 'datetime' }}
               <span class="badge ms-1" [ngClass]="statusClass(sefaz.lastStatus)">{{ statusLabel(sefaz.lastStatus) }}</span>
               @if (sefaz.lastNewNotes) { · {{ sefaz.lastNewNotes }} nota(s) nova(s) }
             } @else {
@@ -70,7 +71,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
               <div class="muted">{{ sefaz.lastDetail }}</div>
             }
             @if (sefaz.nextQueryAt && isFuture(sefaz.nextQueryAt)) {
-              <div class="muted">Próxima consulta liberada pela SEFAZ às {{ sefaz.nextQueryAt | date: 'HH:mm' }}.</div>
+              <div class="muted">Próxima consulta liberada pela SEFAZ às {{ sefaz.nextQueryAt | displayDate: 'time' }}.</div>
             }
           </div>
         }
@@ -87,7 +88,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
             } @else {
               Última captura:
               @if (a.lastRunAt) {
-                {{ a.lastRunAt | date: 'dd/MM/yyyy HH:mm' }}
+                {{ a.lastRunAt | displayDate: 'datetime' }}
                 <span class="badge ms-1" [ngClass]="statusClass(a.lastStatus)">{{ statusLabel(a.lastStatus) }}</span>
                 @if (a.lastNewNotes) { · {{ a.lastNewNotes }} NFS-e nova(s) }
               } @else {
@@ -97,7 +98,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
                 <div class="muted">{{ a.lastDetail }}</div>
               }
               @if (a.nextQueryAt && isFuture(a.nextQueryAt)) {
-                <div class="muted">Próxima consulta às {{ a.nextQueryAt | date: 'HH:mm' }}.</div>
+                <div class="muted">Próxima consulta às {{ a.nextQueryAt | displayDate: 'time' }}.</div>
               }
               @if (!readonly && s.present) {
                 <div class="mt-1">
@@ -147,7 +148,7 @@ import { CteSefazStatusComponent } from './cte-sefaz-status.component';
                     <tbody>
                       @for (nota of n.notas; track nota.chave) {
                         <tr>
-                          <td>{{ nota.dataEmissao | date: 'dd/MM/yyyy' }}</td>
+                          <td>{{ nota.dataEmissao | displayDate: 'date' }}</td>
                           <td>
                             {{ nota.emitenteNome || '—' }}
                             <div class="muted mono">{{ nota.chave }}</div>

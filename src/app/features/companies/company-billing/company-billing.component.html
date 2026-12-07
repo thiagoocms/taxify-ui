@@ -103,8 +103,8 @@
               <tbody>
                 @for (charge of b.charges; track charge.id) {
                   <tr>
-                    <td>{{ charge.dueDate | date: 'dd/MM/yyyy' }}</td>
-                    <td>{{ charge.competenceDate ? (charge.competenceDate | date: 'MM/yyyy') : '—' }}</td>
+                    <td>{{ charge.dueDate | displayDate: 'date' }}</td>
+                    <td>{{ charge.competenceDate ? (charge.competenceDate | displayDate: 'monthyear') : '—' }}</td>
                     <td class="description">{{ charge.description || '—' }}</td>
                     <td class="text-end">{{ charge.amount | currency: 'BRL' }}</td>
                     <td class="text-end">{{ (charge.paidAmount ?? 0) | currency: 'BRL' }}</td>

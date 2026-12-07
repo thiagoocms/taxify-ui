@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map, Observable } from 'rxjs';
@@ -17,6 +17,7 @@ import { SubscriptionDTO } from '../../../../core/models/subscription.model';
 import { PlanService } from '../../../../core/services/plan.service';
 import { SubscriptionService } from '../../../../core/services/subscription.service';
 import { toNumber } from '../../../../shared/utils/to-number';
+import { DisplayDatePipe } from '../../../../shared/pipes/display-date.pipe';
 
 /**
  * Plano e período são sempre do Taxify. Honorário, status e dia de vencimento: editáveis
@@ -26,7 +27,7 @@ import { toNumber } from '../../../../shared/utils/to-number';
 @Component({
   selector: 'app-subscription-form',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, InputComponent, Button],
+  imports: [CurrencyPipe, DisplayDatePipe, ReactiveFormsModule, InputComponent, Button],
   templateUrl: './subscription-form.component.html',
 })
 export class SubscriptionFormComponent implements OnInit {

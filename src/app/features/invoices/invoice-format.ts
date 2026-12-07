@@ -1,4 +1,5 @@
 import { formatDocument } from '../../shared/utils/document-mask';
+import { formatLocalDate, formatLocalDateTime, formatLocalTime } from '../../shared/utils/format';
 import { FiscalXmlEnderecoDTO, FiscalXmlItemDTO, FiscalXmlSummaryDTO } from '../../core/models/fiscal-xml.model';
 
 // Moeda tem um formatador único no app; reexportado aqui para quem já importava daqui.
@@ -92,25 +93,13 @@ export function formatPercent(value?: number | null): string {
   return value == null ? '—' : `${decimal.format(value)}%`;
 }
 
+/** Data (e hora) no horário de Recife; sem offset exibe como veio (ver `displayParts`). */
 export function formatDate(value?: string, withTime = false): string {
-  if (!value) {
-    return '—';
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return date.toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-  });
+  return withTime ? formatLocalDateTime(value) : formatLocalDate(value);
 }
 
 export function formatTime(value?: string): string {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  return formatLocalTime(value);
 }
 
 export { toIsoDate } from '../../shared/utils/period-filter';

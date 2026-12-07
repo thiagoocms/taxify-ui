@@ -86,7 +86,7 @@
       <span [class]="'state-badge ' + certidaoBadge(c).cls" [title]="c.situacaoLabel || ''">{{ certidaoBadge(c).label }}</span>
       @if (c.validaAte) {
         <div class="cell-sub">
-          até {{ c.validaAte | date: 'dd/MM/yyyy' }}
+          até {{ c.validaAte | displayDate: 'date' }}
           @if (c.hasPdf) {
             · <app-button label="PDF" variant="text" styleClass="p-0" (onClick)="openCertidao(c)"></app-button>
           }

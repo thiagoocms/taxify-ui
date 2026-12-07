@@ -6,6 +6,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CertidaoService, openPdf } from '../../../core/services/certidao.service';
 import { Button } from '../../../shared/components/button/button';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
+import { formatLocalDate } from '../../../shared/utils/format';
 
 /**
  * Certidão SEFAZ-PE da empresa (só PE, por CNPJ): a última certidão, o histórico, "Emitir agora" e o envio do PDF
@@ -15,7 +17,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
 @Component({
   selector: 'app-company-certidao',
   standalone: true,
-  imports: [CommonModule, Button, LoaderComponent],
+  imports: [DisplayDatePipe, CommonModule, Button, LoaderComponent],
   template: `
     @if (data(); as d) {
       @if (d.aplicavel) {
@@ -37,12 +39,12 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
               </div>
               <div class="small">
                 @if (c.numero) { Nº {{ c.numero }} · }
-                @if (c.emitidaEm) { Emitida em {{ c.emitidaEm | date: 'dd/MM/yyyy' }} · }
-                Válida até <strong>{{ c.validaAte | date: 'dd/MM/yyyy' }}</strong>
+                @if (c.emitidaEm) { Emitida em {{ c.emitidaEm | displayDate: 'date' }} · }
+                Válida até <strong>{{ c.validaAte | displayDate: 'date' }}</strong>
                 @if (c.status !== 'VENCIDA') { ({{ c.diasRestantes }} dia(s)) }
               </div>
               <div class="small muted">
-                {{ c.origem === 'EFISCO' ? 'Emitida pelo Taxify' : 'PDF enviado por ' + c.importedBy }} em {{ c.importedAt | date: 'dd/MM/yyyy HH:mm' }}
+                {{ c.origem === 'EFISCO' ? 'Emitida pelo Taxify' : 'PDF enviado por ' + c.importedBy }} em {{ c.importedAt | displayDate: 'datetime' }}
               </div>
               @if (c.hasPdf) {
                 <app-button label="Ver PDF" icon="file-pdf" variant="text" styleClass="p-0" (onClick)="open(c)"></app-button>
@@ -54,7 +56,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
 
           @if (d.ultimaTentativa; as t) {
             <div class="small mt-2 attempt">
-              Última tentativa de emissão: {{ t.at | date: 'dd/MM/yyyy HH:mm' }}
+              Última tentativa de emissão: {{ t.at | displayDate: 'datetime' }}
               <span [class]="'state-badge ' + (t.status === 'OK' ? 'ok' : 'danger')">{{ t.status === 'OK' ? 'Emitida' : 'Não emitida' }}</span>
               @if (t.status !== 'OK' && t.detail) { <div class="muted">{{ t.detail }}</div> }
             </div>
@@ -82,7 +84,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader';
               <ul class="history">
                 @for (h of d.historico; track h.id) {
                   <li>
-                    {{ h.situacaoLabel }} · válida até {{ h.validaAte | date: 'dd/MM/yyyy' }}
+                    {{ h.situacaoLabel }} · válida até {{ h.validaAte | displayDate: 'date' }}
                     @if (h.numero) { · Nº {{ h.numero }} }
                     @if (h.hasPdf) {
                       <app-button label="PDF" variant="text" styleClass="p-0 ms-1" (onClick)="open(h)"></app-button>
@@ -162,7 +164,7 @@ export class CompanyCertidaoComponent implements OnChanges {
         this.uploading.set(false);
         this.file = null;
         const c = data.atual;
-        this.toastr.success(c ? `${c.situacaoLabel}, válida até ${new Date(c.validaAte + 'T00:00').toLocaleDateString('pt-BR')}.` : 'Certidão guardada.',
+        this.toastr.success(c ? `${c.situacaoLabel}, válida até ${formatLocalDate(c.validaAte)}.` : 'Certidão guardada.',
           'Certidão SEFAZ-PE');
       },
       error: () => this.uploading.set(false),

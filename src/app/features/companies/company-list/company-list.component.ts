@@ -30,13 +30,14 @@ import { certidaoBadge, CertidaoSummaryDTO } from '../../../core/models/certidao
 import { CertidaoService, openPdf } from '../../../core/services/certidao.service';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
 import { limitNotice } from '../../../shared/utils/plan-limit';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 
 type ViewMode = 'list' | 'form';
 
 @Component({
   selector: 'app-company-list',
   standalone: true,
-  imports: [RouterLink, LoaderComponent, Button, FaIconComponent, CommonModule, ReactiveFormsModule, InputComponent, Modal, Page, Pagination, Table, CompanyFormComponent],
+  imports: [DisplayDatePipe, RouterLink, LoaderComponent, Button, FaIconComponent, CommonModule, ReactiveFormsModule, InputComponent, Modal, Page, Pagination, Table, CompanyFormComponent],
   templateUrl: './company-list.component.html',
   styleUrl: './company-list.component.scss',
 })

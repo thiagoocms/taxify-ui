@@ -11,7 +11,7 @@ import {
   StatePortalNotApplicableReason,
   StatePortalStatus,
 } from '../../core/models/state-portal.model';
-import { formatLocalDate } from '../../shared/utils/format';
+import { formatLocalDate, formatLocalDateTime } from '../../shared/utils/format';
 
 /**
  * Regras de exibição da captura das saídas no portal estadual (PES). Só texto: situação, datas, dias e previsão vêm
@@ -149,10 +149,9 @@ export function collectorStrip(collector: StatePortalCollectorStatusDTO | null |
   return { lastImport: `Última importação de saídas PE: ${lastImport}`, staleBanner, catchUp };
 }
 
-/** ISO com fuso (`2026-12-03T10:02:00-03:00`) → "03/12/2026 10:02", sem conversão (já vem no horário de Recife). */
+/** ISO com fuso (`2026-12-03T13:02:00Z`) → "03/12/2026 10:02" no horário de Recife. */
 export function formatDateTimeIso(value: string | null | undefined): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(value ?? '');
-  return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}` : formatLocalDate(value);
+  return formatLocalDateTime(value);
 }
 
 export interface TotalsLine {

@@ -45,7 +45,7 @@
                     <td><span class="chip" [class.error]="f.severidade === 'ERROR'" [class.warning]="f.severidade === 'WARNING'">{{ severityLabel(f.severidade) }}</span></td>
                     <td>
                       <button type="button" class="note-link" title="Abrir a nota" (click)="$event.stopPropagation(); openNote(f)">{{ noteLabel(f) }}</button>
-                      <div class="cell-sub">{{ f.issueDate | date: 'dd/MM/yyyy' }} · {{ f.emitenteNome || '—' }}</div>
+                      <div class="cell-sub">{{ f.issueDate | displayDate: 'date' }} · {{ f.emitenteNome || '—' }}</div>
                     </td>
                     <td>
                       @if (f.numeroItem) {

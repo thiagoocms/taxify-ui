@@ -23,7 +23,7 @@
             </div>
             @if (current?.configured) {
               <small class="text-muted d-block">
-                Chave {{ current?.apiKeyHint }}@if (current?.lastSyncAt) { · sincronizada em {{ current?.lastSyncAt | date: 'dd/MM/yyyy HH:mm' }}}
+                Chave {{ current?.apiKeyHint }}@if (current?.lastSyncAt) { · sincronizada em {{ current?.lastSyncAt | displayDate: 'datetime' }}}
               </small>
             }
             @if (validationView(current); as validation) {
@@ -75,7 +75,7 @@
               @if (!ca.configured) {
                 Integração ainda não configurada no servidor.
               } @else if (ca.connected) {
-                Contratos e honorários{{ ca.connectedAt ? ' · conectada desde ' + (ca.connectedAt | date: 'dd/MM/yyyy HH:mm') : '' }}
+                Contratos e honorários{{ ca.connectedAt ? ' · conectada desde ' + (ca.connectedAt | displayDate: 'datetime') : '' }}
               } @else {
                 Faça login na Conta Azul para autorizar o Taxify a ler contratos e honorários.
               }
@@ -152,7 +152,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
         <small class="text-muted">
           @if (settings.lastSyncAt) {
-            Última sincronização: {{ settings.lastSyncAt | date: 'dd/MM/yyyy HH:mm' }}
+            Última sincronização: {{ settings.lastSyncAt | displayDate: 'datetime' }}
           }
         </small>
         <div class="d-flex gap-2">
@@ -165,7 +165,7 @@
 
       @if (syncJob()?.status === 'FAILED') {
         <div class="sync-result text-danger">
-          A última sincronização falhou{{ syncJob()?.finishedAt ? ' em ' + (syncJob()?.finishedAt | date: 'dd/MM/yyyy HH:mm') : '' }}:
+          A última sincronização falhou{{ syncJob()?.finishedAt ? ' em ' + (syncJob()?.finishedAt | displayDate: 'datetime') : '' }}:
           {{ syncJob()?.error }}
         </div>
       }

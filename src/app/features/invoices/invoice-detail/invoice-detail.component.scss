@@ -829,3 +829,27 @@ $line: #eef0f4;
     font-size: 13px;
   }
 }
+
+.xml-version {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #e9ecef;
+    color: #343a40;
+
+    &.rectified {
+      background: #fff3cd;
+      color: #664d03;
+    }
+  }
+}

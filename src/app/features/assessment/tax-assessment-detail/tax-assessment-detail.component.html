@@ -56,7 +56,7 @@
         <span class="hero-total-value">{{ formatCurrency(a.revenue.net) }}</span>
         @if (closed()) {
           <span class="hero-total-sub">
-            congelada em {{ a.closing.closedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.closing.closedBy }}
+            congelada em {{ a.closing.closedAt | displayDate: 'datetime' }} por {{ a.closing.closedBy }}
           </span>
         } @else {
           <span class="hero-total-sub">acompanha as notas importadas</span>

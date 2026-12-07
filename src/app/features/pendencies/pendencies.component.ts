@@ -38,10 +38,11 @@ type CloseAction = 'resolver' | 'desconsiderar';
  */
 import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-pendencies',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, Table, HelpTipComponent],
+  imports: [DisplayDatePipe, LoaderComponent, MonthNavComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Pagination, Table, HelpTipComponent],
   templateUrl: './pendencies.component.html',
   styleUrl: './pendencies.component.scss',
 })

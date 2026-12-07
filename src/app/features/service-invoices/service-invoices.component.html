@@ -142,7 +142,7 @@
 
 <ng-template #dateCell let-row="row">
   <div>
-    {{ row.issueDate | date: 'dd/MM/yyyy' }}
+    {{ row.issueDate | displayDate: 'date' }}
     <div class="cell-sub">{{ row.layout === 'NACIONAL' ? 'Nacional' : 'ABRASF' }}</div>
   </div>
 </ng-template>
@@ -183,7 +183,7 @@
     <div class="detail-grid small">
       <div><span class="cell-sub">Prestador</span><div>{{ d.prestadorNome }} · {{ formatDocument(d.prestadorDocumento) }}</div></div>
       <div><span class="cell-sub">Tomador</span><div>{{ d.tomadorNome || '—' }} · {{ formatDocument(d.tomadorDocumento) }}</div></div>
-      <div><span class="cell-sub">Emissão / competência</span><div>{{ d.issueDate | date: 'dd/MM/yyyy HH:mm' }} · {{ d.competence | date: 'MM/yyyy' }}</div></div>
+      <div><span class="cell-sub">Emissão / competência</span><div>{{ d.issueDate | displayDate: 'datetime' }} · {{ d.competence | displayDate: 'monthyear' }}</div></div>
       <div><span class="cell-sub">Layout / origem</span><div>{{ d.layout }} · {{ originLabel(d.origem) }}</div></div>
       <div><span class="cell-sub">Serviço</span><div>{{ d.codigoServico || '—' }} {{ d.codigoTributacaoMunicipal ? '· ' + d.codigoTributacaoMunicipal : '' }}</div></div>
       <div><span class="cell-sub">Município de incidência</span><div>{{ d.municipioIncidencia || '—' }}</div></div>

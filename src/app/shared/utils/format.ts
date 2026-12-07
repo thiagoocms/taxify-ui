@@ -21,19 +21,74 @@ export function formatQuantity(value?: number | null): string {
   return value == null ? '—' : quantity.format(value);
 }
 
-/**
- * "aaaa-mm-dd" (LocalDate) → "dd/mm/aaaa", sem passar por Date: `new Date('2026-12-09')` é meia-noite UTC e no
- * fuso de Recife viraria 08/12.
- */
-export function formatLocalDate(value?: string | null): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : value || '—';
+const RECIFE_TIME_ZONE = 'America/Recife';
+const HAS_OFFSET = /(Z|[+-]\d{2}:?\d{2})$/;
+const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/;
+
+const recifeDateTime = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: RECIFE_TIME_ZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+interface DisplayParts {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
 }
 
-/** "aaaa-mm-ddTHH:mm[:ss]" (LocalDateTime, horário de Recife) → "dd/mm/aaaa HH:mm", sem conversão de fuso. */
+/**
+ * Formatador central de data/hora (horário de exibição: America/Recife, UTC-3).
+ * - com offset ou `Z` (instante, como a API manda os campos gravados): converte para Recife;
+ * - sem offset (data-hora da própria nota/provedor, ou LocalDate): já é hora local, exibe como está, sem `Date`.
+ * Retorna nulo quando a string não é data.
+ */
+export function displayParts(value?: string | null): DisplayParts | null {
+  if (!value) return null;
+  if (HAS_OFFSET.test(value) && value.includes('T')) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    const p = Object.fromEntries(recifeDateTime.formatToParts(date).map((part) => [part.type, part.value]));
+    return { year: p['year'], month: p['month'], day: p['day'], hour: p['hour'], minute: p['minute'] };
+  }
+  const match = LOCAL_DATE_TIME.exec(value) ?? /^(\d{4})-(\d{2})-(\d{2})()()/.exec(value);
+  return match ? { year: match[1], month: match[2], day: match[3], hour: match[4], minute: match[5] } : null;
+}
+
+/** "dd/mm/aaaa" (LocalDate ou data-hora; instante com offset vai para o dia de Recife); inválido volta como veio, vazio vira "—". */
+export function formatLocalDate(value?: string | null): string {
+  const p = displayParts(value);
+  return p ? `${p.day}/${p.month}/${p.year}` : value || '—';
+}
+
+/** "dd/mm/aaaa HH:mm"; sem hora na string cai no `formatLocalDate`. Instante com offset é convertido para Recife. */
 export function formatLocalDateTime(value?: string | null): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(value ?? '');
-  return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}` : formatLocalDate(value);
+  const p = displayParts(value);
+  return p?.hour ? `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}` : formatLocalDate(value);
+}
+
+/** "HH:mm" no horário de Recife; vazio ou sem hora vira "". */
+export function formatLocalTime(value?: string | null): string {
+  const p = displayParts(value);
+  return p?.hour ? `${p.hour}:${p.minute}` : '';
+}
+
+/** "mm/aaaa" (competência). */
+export function formatLocalMonthYear(value?: string | null): string {
+  const p = displayParts(value);
+  return p ? `${p.month}/${p.year}` : value || '—';
+}
+
+/** "dd/mm HH:mm" (sem ano, para resumos). */
+export function formatLocalDayMonthTime(value?: string | null): string {
+  const p = displayParts(value);
+  return p?.hour ? `${p.day}/${p.month} ${p.hour}:${p.minute}` : p ? `${p.day}/${p.month}` : value || '—';
 }
 
 /** Máscara progressiva de telefone: (81) 9999-0000 ou (81) 99999-0000. */
@@ -64,25 +119,7 @@ export function formatPercent(value?: number | null): string {
   return value == null ? '—' : `${percent.format(value)}%`;
 }
 
-const recifeDateTime = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Recife',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-/**
- * Instante com fuso (ISO com `Z` ou offset, como o `OffsetDateTime` da API) → "dd/mm/aaaa HH:mm" no horário de Recife.
- * Sem fuso na string, cai no `formatLocalDateTime` (já é horário de Recife).
- */
+/** Alias de `formatLocalDateTime` (nome usado onde o campo é um instante da API). */
 export function formatInstant(value?: string | null): string {
-  if (!value) return '—';
-  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(value)) return formatLocalDateTime(value);
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const parts = Object.fromEntries(recifeDateTime.formatToParts(date).map((part) => [part.type, part.value]));
-  return `${parts['day']}/${parts['month']}/${parts['year']} ${parts['hour']}:${parts['minute']}`;
+  return formatLocalDateTime(value);
 }

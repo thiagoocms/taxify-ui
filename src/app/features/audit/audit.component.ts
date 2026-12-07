@@ -34,10 +34,11 @@ import { periodFromParams } from '../../shared/utils/work-period';
 import { WorkContextService } from '../../core/services/work-context.service';
 import { MonthNavComponent } from '../../shared/components/month-nav/month-nav.component';
 import { LoaderComponent } from '../../shared/components/loader/loader';
+import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-audit',
   standalone: true,
-  imports: [LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table],
+  imports: [DisplayDatePipe, LoaderComponent, MonthNavComponent, ContextNoticeComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.scss',
 })

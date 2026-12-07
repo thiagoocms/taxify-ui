@@ -43,7 +43,7 @@
 
   @if (view() === 'conferencia' && efiscoCertificate()?.present && efiscoCertificate()?.lastSyncAt && companyId()) {
     <div class="efisco-sync cell-sub" [title]="efiscoCertificate()?.lastSyncDetail ?? ''">
-      e-Fisco: última sincronização em {{ efiscoCertificate()?.lastSyncAt | date: 'dd/MM/yyyy HH:mm' }} ·
+      e-Fisco: última sincronização em {{ efiscoCertificate()?.lastSyncAt | displayDate: 'datetime' }} ·
       {{ efiscoStatusLabel(efiscoCertificate()?.lastSyncStatus) }} — confere sozinho todo dia às 7h
     </div>
   }
@@ -111,14 +111,14 @@
           @if (e.temPdf) {
             <app-button icon="file-pdf" label="Ver PDF" variant="text" tooltip="Abrir o PDF do extrato" (onClick)="openExtractPdf()"></app-button>
           }
-          @if (e.dataVencimento) { · vence em {{ e.dataVencimento | date: 'dd/MM/yyyy' }} }
+          @if (e.dataVencimento) { · vence em {{ e.dataVencimento | displayDate: 'date' }} }
         </div>
         <div class="cell-sub">
           IE {{ e.inscricaoEstadual || '—' }}
           @if (e.credenciamentoInterno) { · Credenciamento: {{ e.credenciamentoInterno }} }
           @if (e.credenciamentoAntecipacao) { · Antecipação: {{ e.credenciamentoAntecipacao }} }
           @if (s.taxaPredominante != null) { · taxa da maioria das notas: {{ formatRate(s.taxaPredominante) }} }
-          · importado por {{ e.importedBy }} em {{ e.importedAt | date: 'dd/MM/yyyy HH:mm' }}
+          · importado por {{ e.importedBy }} em {{ e.importedAt | displayDate: 'datetime' }}
         </div>
       </div>
 
@@ -237,7 +237,7 @@
     </div>
     <div class="cell-sub">
       {{ formatDocument(row.cnpjEmitente) }} · NF {{ formatCurrency(row.valorNota) }}
-      @if (row.nota?.issueDate) { · emitida em {{ row.nota.issueDate | date: 'dd/MM/yyyy' }} }
+      @if (row.nota?.issueDate) { · emitida em {{ row.nota.issueDate | displayDate: 'date' }} }
       @if (row.nota?.cfops?.length) { · CFOP {{ row.nota.cfops.join(', ') }} }
     </div>
   </div>
@@ -291,7 +291,7 @@
       <span class="party" [title]="unchargedTitle(row)">{{ unchargedTitle(row) }}</span>
     </div>
     <div class="cell-sub">
-      emitida em {{ row.issueDate | date: 'dd/MM/yyyy' }}
+      emitida em {{ row.issueDate | displayDate: 'date' }}
       @if (row.cfops?.length) { · CFOP {{ row.cfops.join(', ') }} }
     </div>
   </div>
@@ -351,8 +351,8 @@
       }
     }
     @if (row.validFrom || row.validUntil) {
-      <div class="cell-sub">Vigência: {{ row.validFrom ? (row.validFrom | date: 'dd/MM/yyyy') : 'início' }} a
-        {{ row.validUntil ? (row.validUntil | date: 'dd/MM/yyyy') : 'hoje' }}</div>
+      <div class="cell-sub">Vigência: {{ row.validFrom ? (row.validFrom | displayDate: 'date') : 'início' }} a
+        {{ row.validUntil ? (row.validUntil | displayDate: 'date') : 'hoje' }}</div>
     }
   </div>
 </ng-template>
@@ -363,7 +363,7 @@
       <span class="state-badge">desativada</span>
     } @else if (row.reviewed) {
       <span class="state-badge ok">conferida</span>
-      <div class="cell-sub">por {{ row.reviewedBy }} em {{ row.reviewedAt | date: 'dd/MM/yyyy' }}</div>
+      <div class="cell-sub">por {{ row.reviewedBy }} em {{ row.reviewedAt | displayDate: 'date' }}</div>
     } @else {
       <span class="state-badge warn">a conferir</span>
     }
@@ -407,7 +407,7 @@
       <div class="calc-card">
         <span class="calc-card-label">Cálculo do e-Fisco</span>
         <strong>{{ s.efisco == null ? '—' : formatCurrency(s.efisco) }}</strong>
-        <span class="cell-sub">{{ efiscoMemory() ? 'buscado em ' + (efiscoMemory()!.buscadaEm | date: 'dd/MM/yyyy HH:mm') : 'ainda não buscado' }}</span>
+        <span class="cell-sub">{{ efiscoMemory() ? 'buscado em ' + (efiscoMemory()!.buscadaEm | displayDate: 'datetime') : 'ainda não buscado' }}</span>
       </div>
       <div class="calc-card" [class.calc-card-ok]="s.bate === true" [class.calc-card-warn]="s.bate === false">
         <span class="calc-card-label">Taxify − e-Fisco</span>
