@@ -3,6 +3,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../../../shared/components/button/button';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
+import { Table, TableColumn, TableConfig } from '../../../shared/components/table/table';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { DominioExportHistory } from '../../../core/models/dominio-export.model';
 import { DominioExportService } from '../../../core/services/dominio-export.service';
@@ -12,7 +13,7 @@ import { formatInstant, formatLocalDate } from '../../../shared/utils/format';
 @Component({
   selector: 'app-company-dominio-history',
   standalone: true,
-  imports: [FaIconComponent, Button, LoaderComponent, Pagination],
+  imports: [FaIconComponent, Button, LoaderComponent, Pagination, Table],
   templateUrl: './company-dominio-history.component.html',
   styleUrl: './company-dominio-history.component.scss',
 })
@@ -30,8 +31,15 @@ export class CompanyDominioHistoryComponent implements OnChanges {
   readonly pageIndex = signal(0);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
-  protected readonly formatInstant = formatInstant;
-  protected readonly formatDate = formatLocalDate;
+  readonly columns: TableColumn[] = [
+    { name: 'Data', property: 'createdDate', format: (v) => formatInstant(v) },
+    { name: 'Usuário', property: 'userName' },
+    { name: 'Período', format: (_v, row: DominioExportHistory) => `${formatLocalDate(row.periodStart)} a ${formatLocalDate(row.periodEnd)}` },
+    { name: 'Notas', property: 'exportedNotes', headerClass: 'justify-content-end', cellClass: 'text-end' },
+    { name: 'Itens', property: 'exportedItems', headerClass: 'justify-content-end', cellClass: 'text-end' },
+    { name: 'Fora', property: 'excludedNotes', headerClass: 'justify-content-end', cellClass: 'text-end' },
+  ];
+  readonly tableConfig: TableConfig = { headerVisible: true };
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['companyId']) {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, Input, OnChanges, signal, SimpleChanges } from '@angular/core';
+import { Component, computed, inject, Input, OnChanges, signal, SimpleChanges, TemplateRef, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -6,6 +6,7 @@ import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../../../shared/components/button/button';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { InputComponent, SelectOption } from '../../../shared/components/input/input';
+import { Table, TableColumn, TableConfig } from '../../../shared/components/table/table';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 import { DominioAccumulator } from '../../../core/models/dominio-export.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -28,7 +29,7 @@ const codeValidator = (c: AbstractControl): ValidationErrors | null =>
 @Component({
   selector: 'app-company-dominio-accumulators',
   standalone: true,
-  imports: [ReactiveFormsModule, FaIconComponent, Button, InputComponent, LoaderComponent],
+  imports: [ReactiveFormsModule, FaIconComponent, Button, InputComponent, LoaderComponent, Table],
   templateUrl: './company-dominio-accumulators.component.html',
   styleUrl: './company-dominio-accumulators.component.scss',
 })
@@ -52,10 +53,30 @@ export class CompanyDominioAccumulatorsComponent implements OnChanges {
 
   readonly canManage = computed(() => this.auth.can('FISCAL_RULES_MANAGE'));
   protected readonly scopeLabel = scopeLabel;
-  readonly scopeOptions: SelectOption[] = [
+  /** "Todo o escritório" e as linhas do escritório são só do ADMIN (o backend também recusa com 403). */
+  readonly scopeOptions = computed<SelectOption[]>(() => [
     { value: 'COMPANY', label: 'Só esta empresa' },
-    { value: 'FIRM', label: 'Todo o escritório' },
-  ];
+    ...(this.auth.isAdmin ? [{ value: 'FIRM', label: 'Todo o escritório' }] : []),
+  ]);
+
+  private readonly cfopCell = viewChild.required<TemplateRef<unknown>>('cfopCell');
+  private readonly codeCell = viewChild.required<TemplateRef<unknown>>('codeCell');
+  private readonly useCell = viewChild.required<TemplateRef<unknown>>('useCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
+
+  readonly columns = computed<TableColumn[]>(() => [
+    { name: 'CFOP de entrada', cellTemplate: this.cfopCell(), width: '140px' },
+    { name: 'Acumulador', cellTemplate: this.codeCell() },
+    { name: 'Vale para', property: 'scope', format: (v) => scopeLabel(v) },
+    { name: 'Em uso', cellTemplate: this.useCell() },
+    { name: '', cellTemplate: this.actionsCell(), width: '110px' },
+  ]);
+
+  readonly tableConfig: TableConfig = { headerVisible: true };
+
+  canEditRow(item: DominioAccumulator): boolean {
+    return this.canManage() && (item.scope === 'COMPANY' || this.auth.isAdmin);
+  }
 
   readonly form = this.fb.nonNullable.group({
     entryCfop: ['', [cfopValidator]],

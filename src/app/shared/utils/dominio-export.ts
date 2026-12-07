@@ -23,10 +23,13 @@ export const DOMINIO_REASON_LABELS: Record<string, string> = {
   REGRA_INVALIDA: 'Regra com CFOP que não é de entrada',
   SEM_IDDEST: 'Nota sem o indicador de destino da operação',
   SEM_ACUMULADOR: 'CFOP de entrada sem acumulador cadastrado',
+  XML_ILEGIVEL: 'XML guardado, mas não foi possível ler o arquivo',
 };
 
 export const DOMINIO_WARNING_LABELS: Record<string, string> = {
   NOTA_DIVIDIDA_EM_CFOPS: 'nota(s) com itens em mais de um CFOP: saem em lançamentos separados, um por CFOP.',
+  SOMA_DIFERENTE_VNF:
+    'Nota dividida em CFOPs cuja soma difere do valor da nota (ICMS desonerado, II ou IPI devolvido): confira no arquivo de memória',
 };
 
 export function reasonLabel(reason: string): string {
@@ -35,6 +38,12 @@ export function reasonLabel(reason: string): string {
 
 export function warningText(code: string): string {
   return DOMINIO_WARNING_LABELS[code] ?? code;
+}
+
+/** Linha do aviso da prévia: o texto do code com a quantidade de notas. */
+export function warningLine(code: string, notes: number): string {
+  const n = notes.toLocaleString('pt-BR');
+  return code === 'SOMA_DIFERENTE_VNF' ? `${warningText(code)} (${n} nota(s)).` : `${n} ${warningText(code)}`;
 }
 
 const fmt = (n: number): string => n.toLocaleString('pt-BR');

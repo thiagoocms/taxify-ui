@@ -18,7 +18,7 @@ import {
   reasonLabel,
   scopeLabel,
   toDominioZipResult,
-  warningText,
+  warningLine,
 } from '../../../shared/utils/dominio-export';
 
 /** Prévia obrigatória antes de exportar as entradas para o Domínio (seção 11 da spec). */
@@ -54,7 +54,7 @@ export class DominioExportDialogComponent {
   });
 
   protected readonly reasonLabel = reasonLabel;
-  protected readonly warningText = warningText;
+  protected readonly warningLine = warningLine;
   protected readonly scopeLabel = scopeLabel;
   protected readonly formatAmount = formatAmountText;
   protected readonly formatDate = formatLocalDate;

@@ -15,7 +15,7 @@
         <form class="acc-form" [formGroup]="form" (ngSubmit)="add()">
           <div class="acc-field"><app-input formControlName="entryCfop" label="CFOP de entrada" [maxLength]="4" autocomplete="off"></app-input></div>
           <div class="acc-field"><app-input formControlName="accumulatorCode" label="Acumulador" [maxLength]="10" autocomplete="off"></app-input></div>
-          <div class="acc-field"><app-input formControlName="scope" label="Vale para" type="select" [options]="scopeOptions"></app-input></div>
+          <div class="acc-field"><app-input formControlName="scope" label="Vale para" type="select" [options]="scopeOptions()"></app-input></div>
           <app-button type="submit" label="Adicionar" icon="plus" [write]="true" [disabled]="saving()"></app-button>
         </form>
       }
@@ -30,46 +30,34 @@
       } @else if (!items().length) {
         <p class="acc-empty">Nenhum acumulador cadastrado. As notas desses CFOPs ficam fora da exportação até cadastrar.</p>
       } @else {
-        <div class="table-responsive">
-          <table class="table table-sm align-middle">
-            <thead>
-              <tr><th>CFOP de entrada</th><th>Acumulador</th><th>Vale para</th><th>Em uso</th><th></th></tr>
-            </thead>
-            <tbody>
-              @for (item of items(); track item.id) {
-                <tr>
-                  <td><strong>{{ item.entryCfop }}</strong></td>
-                  <td>
-                    @if (editingId() === item.id) {
-                      <div class="acc-edit">
-                        <app-input [formControl]="editCode" label="Acumulador" [maxLength]="10" size="sm"></app-input>
-                        <app-button label="Salvar" [write]="true" [disabled]="saving()" (onClick)="saveEdit(item)"></app-button>
-                        <app-button label="Cancelar" variant="outlined" severity="secondary" (onClick)="cancelEdit()"></app-button>
-                      </div>
-                    } @else {
-                      {{ item.accumulatorCode }}
-                    }
-                  </td>
-                  <td>{{ scopeLabel(item.scope) }}</td>
-                  <td>
-                    @if (item.effective) {
-                      <span class="badge text-bg-success">Em uso</span>
-                    } @else {
-                      <span class="badge text-bg-secondary" title="A exceção da empresa vale no lugar deste">Substituído pela empresa</span>
-                    }
-                  </td>
-                  <td class="text-end text-nowrap">
-                    @if (canManage() && editingId() !== item.id) {
-                      <app-button icon="pen" variant="text" severity="secondary" tooltip="Editar" [write]="true" (onClick)="startEdit(item)"></app-button>
-                      <app-button icon="trash" variant="text" severity="danger" tooltip="Excluir" [write]="true" (onClick)="remove(item)"></app-button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <app-table [columns]="columns()" [data]="items()" [config]="tableConfig"></app-table>
       }
     </div>
   }
 </div>
+
+<ng-template #cfopCell let-row="row"><strong>{{ row.entryCfop }}</strong></ng-template>
+<ng-template #codeCell let-row="row">
+  @if (editingId() === row.id) {
+    <div class="acc-edit">
+      <app-input [formControl]="editCode" label="Acumulador" [maxLength]="10" size="sm"></app-input>
+      <app-button label="Salvar" [write]="true" [disabled]="saving()" (onClick)="saveEdit(row)"></app-button>
+      <app-button label="Cancelar" variant="outlined" severity="secondary" (onClick)="cancelEdit()"></app-button>
+    </div>
+  } @else {
+    {{ row.accumulatorCode }}
+  }
+</ng-template>
+<ng-template #useCell let-row="row">
+  @if (row.effective) {
+    <span class="badge text-bg-success">Em uso</span>
+  } @else {
+    <span class="badge text-bg-secondary" title="A exceção da empresa vale no lugar deste">Substituído pela empresa</span>
+  }
+</ng-template>
+<ng-template #actionsCell let-row="row">
+  @if (canEditRow(row) && editingId() !== row.id) {
+    <app-button icon="pen" variant="text" severity="secondary" tooltip="Editar" [write]="true" (onClick)="startEdit(row)"></app-button>
+    <app-button icon="trash" variant="text" severity="danger" tooltip="Excluir" [write]="true" (onClick)="remove(row)"></app-button>
+  }
+</ng-template>

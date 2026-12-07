@@ -9,6 +9,7 @@ import {
   formatAmountText,
   periodDays,
   reasonLabel,
+  warningLine,
   toDominioZipResult,
   validateAccumulatorCode,
   validateEntryCfop,
@@ -57,10 +58,15 @@ describe('dominio-export utils', () => {
       { cfop: '1102', notes: 1, items: 1, productsAmount: '10', accumulatorCode: '30', accumulatorScope: 'FIRM' as const },
     ];
     expect(cfopsWithoutAccumulator(cfops).map((c) => c.cfop)).toEqual(['1556']);
-    for (const r of ['CANCELADA', 'EMISSAO_PROPRIA', 'RESUMO_SEM_XML_COMPLETO', 'SEM_XML', 'DIVERGENTE', 'SEM_REGRA', 'REGRA_INVALIDA', 'SEM_IDDEST', 'SEM_ACUMULADOR']) {
+    for (const r of ['CANCELADA', 'EMISSAO_PROPRIA', 'RESUMO_SEM_XML_COMPLETO', 'SEM_XML', 'DIVERGENTE', 'SEM_REGRA', 'REGRA_INVALIDA', 'SEM_IDDEST', 'SEM_ACUMULADOR', 'XML_ILEGIVEL']) {
       expect(reasonLabel(r)).not.toBe(r);
     }
     expect(reasonLabel('OUTRO')).toBe('OUTRO');
+  });
+
+  it('texto dos avisos da prévia', () => {
+    expect(warningLine('SOMA_DIFERENTE_VNF', 2)).toContain('soma difere do valor da nota');
+    expect(warningLine('NOTA_DIVIDIDA_EM_CFOPS', 2)).toMatch(/^2 nota/);
   });
 
   it('formata o valor em reais e lê os cabeçalhos do ZIP', () => {

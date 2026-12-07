@@ -18,7 +18,7 @@ describe('CompanyDominioAccumulatorsComponent', () => {
   let http: HttpTestingController;
   let toastr: jasmine.SpyObj<ToastrService>;
 
-  function create(canManage = true): void {
+  function create(canManage = true, isAdmin = false): void {
     toastr = jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']);
     TestBed.configureTestingModule({
       imports: [CompanyDominioAccumulatorsComponent],
@@ -26,7 +26,7 @@ describe('CompanyDominioAccumulatorsComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: toastr },
-        { provide: AuthService, useValue: { isAdmin: false, can: () => canManage, isAuthenticated: () => true } },
+        { provide: AuthService, useValue: { isAdmin, can: () => canManage, isAuthenticated: () => true } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);
@@ -50,6 +50,18 @@ describe('CompanyDominioAccumulatorsComponent', () => {
     expect(text()).toContain('Empresa');
     expect(text()).toContain('Em uso');
     expect(text()).toContain('Substituído pela empresa');
+  });
+
+  it('só o admin vê "Todo o escritório" e edita as linhas do escritório', () => {
+    create(true, false);
+    expect(fixture.componentInstance.scopeOptions().map((o) => o.value)).toEqual(['COMPANY']);
+    expect(fixture.componentInstance.canEditRow(rows[0])).toBeFalse();
+    expect(fixture.componentInstance.canEditRow(rows[1])).toBeTrue();
+    http.match(() => true);
+    TestBed.resetTestingModule();
+    create(true, true);
+    expect(fixture.componentInstance.scopeOptions().map((o) => o.value)).toEqual(['COMPANY', 'FIRM']);
+    expect(fixture.componentInstance.canEditRow(rows[0])).toBeTrue();
   });
 
   it('sem permissão de gerenciar não mostra o formulário nem as ações', () => {

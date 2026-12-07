@@ -35,7 +35,7 @@
         }
 
         @for (w of p.warnings; track w.code) {
-          <div class="alert alert-info py-2" role="status">{{ w.notes.toLocaleString('pt-BR') }} {{ warningText(w.code) }}</div>
+          <div class="alert alert-info py-2" role="status">{{ warningLine(w.code, w.notes) }}</div>
         }
 
         @if (p.cfops.length) {
