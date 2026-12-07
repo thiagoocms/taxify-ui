@@ -1,0 +1,27 @@
+import { open, SP, info, sleep, login, search, state, clickText, selectByLabel } from './lib.mjs';
+const { browser, page, log } = await open();
+const rec = (k, v) => console.log(k, JSON.stringify(v));
+const bad = []; page.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.request().method() + ' ' + r.url().split('/api/v1')[1]?.slice(0, 90)); });
+await login(page);
+await page.goto('http://localhost:4311/notas-fiscais', { waitUntil: 'networkidle2' });
+await search(page, 'Alfa Lista');
+await selectByLabel(page, 'Conferência', 'PENDING'); await sleep(2000);
+await clickText(page, 'Próxima'); await sleep(2000);
+rec('3b antes', await state(page));
+await page.screenshot({ path: SP + '/qa-30-alfa-antes-regra.png' });
+// navegacao SPA (sem recarregar): menu Cadastro > Empresas > Alfa
+await page.evaluate(() => document.querySelector('a[href="/cadastro/empresas"]').click()); await sleep(2000);
+await page.evaluate(() => [...document.querySelectorAll('tr')].find(r => r.innerText.includes('Alfa Lista')).querySelector('button').click()); await sleep(2000);
+await clickText(page, 'Regras fiscais'); await sleep(1500);
+await clickText(page, 'Sugerir regras'); await sleep(2500);
+await page.evaluate(() => document.querySelector('.suggestions-list button').click()); await sleep(1500);
+const sup = await page.evaluateHandle(() => [...document.querySelectorAll('app-input')].find(e => e.textContent.includes('CNPJ/CPF do fornecedor')).querySelector('input'));
+await sup.asElement().click(); for (let i = 0; i < 20; i++) await page.keyboard.press('Backspace');
+await page.evaluate(() => [...document.querySelectorAll('app-rule-form button')].find(b => b.textContent.trim() === 'Salvar').click()); await sleep(1500);
+await page.evaluate(() => document.querySelector('a[href="/notas-fiscais"]').click()); await sleep(1200);
+rec('3b logo ao voltar (SPA, ~1,5 s)', await state(page));
+await sleep(8000);
+rec('3b apos 8 s (sem recarregar)', await state(page));
+await page.screenshot({ path: SP + '/qa-31-alfa-apos-regra.png' });
+rec('respostas >= 400', bad);
+await browser.close();

@@ -71,6 +71,75 @@ describe('InvoiceXmlListComponent: filtro de CFOP e totais que seguem os filtros
     TestBed.inject(InvoiceStateService).search.set(null);
   });
 
+  const savedWith = (extra: Record<string, unknown> = {}) =>
+    ({
+      company, dataEmissaoInicio: '2026-12-01', dataEmissaoFim: '2026-12-31', numero: '', participant: '', direction: null,
+      totals: totals(), period: 'MONTH', pageIndex: 2, totalPages: 5, totalElements: 50, xmls: [], invoiceType: 'NFE',
+      appliedFilter: { companyId: 'c1', reviewStatus: 'PENDING', origem: 'SIEG' }, ...extra,
+    }) as unknown as InvoiceSearchState;
+  const listReqs = () => controller.match((r) => r.url.endsWith('/integrations/xmls') && !r.url.endsWith('/totais'));
+
+  it('restaura Conferência e Origem do filtro aplicado e a paginação mantém reviewStatus/origem', () => {
+    const fixture = create(null, savedWith());
+    expect(fixture.componentInstance.reviewFilter()).toBe('PENDING');
+    expect(fixture.componentInstance.sourceFilter()).toBe('SIEG');
+    controller.match(() => true);
+    fixture.componentInstance.onPageIndexChange(3);
+    const list = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    expect(list.request.body.reviewStatus).toBe('PENDING');
+    expect(list.request.body.origem).toBe('SIEG');
+    expect(list.request.body.pagination.page).toBe(3);
+  });
+
+  it('a busca do usuário cancela o recarregamento em segundo plano', () => {
+    const fixture = create(null, savedWith());
+    const bg = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    fixture.componentInstance.onPageIndexChange(1);
+    expect(bg.cancelled).toBeTrue();
+    controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+  });
+
+  it('restaurar com outro tipo (NFC-e) só faz a busca nova, sem recarregamento junto', () => {
+    create(null, savedWith(), 'NFCE');
+    const reqs = listReqs();
+    expect(reqs.length).toBe(1);
+    expect(reqs[0].request.body.documentTypes).not.toEqual(['NFE']);
+  });
+
+  it('recarregamento vazio numa página > 0 vai para a última página válida', () => {
+    const fixture = create(null, savedWith());
+    controller.expectOne((r) => r.url.endsWith('/integrations/xmls/totais'));
+    controller.expectOne((r) => r.url.endsWith('/integrations/xmls')).flush({ content: [], totalPages: 2, totalElements: 12 });
+    const retry = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    expect(retry.request.body.pagination.page).toBe(1);
+    retry.flush({ content: [{ id: 'x', quantidadeItens: 1, retificada: false, ownIssue: false }], totalPages: 2, totalElements: 12 });
+    expect(fixture.componentInstance.pageIndex()).toBe(1);
+    expect(fixture.componentInstance.xmls().length).toBe(1);
+  });
+
+  it('voltando do detalhe: recarrega em segundo plano a mesma página com o mesmo filtro, sem loading', () => {
+    const filter = { companyId: 'c1', reviewStatus: 'PENDING', direction: 'INBOUND' } as any;
+    const row = (reviewStatus: string) => ({ id: 'x1', quantidadeItens: 1, retificada: false, ownIssue: false, reviewStatus }) as any;
+    const saved = {
+      company, dataEmissaoInicio: '2026-12-01', dataEmissaoFim: '2026-12-31', numero: '', participant: '', direction: null,
+      totals: totals(), period: 'MONTH', pageIndex: 2, totalPages: 5, totalElements: 50, xmls: [row('PENDING')], appliedFilter: filter,
+    } as unknown as InvoiceSearchState;
+    const fixture = create(null, saved);
+    const list = controller.expectOne((r) => r.url.endsWith('/integrations/xmls'));
+    expect(list.request.body.pagination).toEqual({ page: 2, size: 10 });
+    expect(list.request.body.reviewStatus).toBe('PENDING');
+    expect(list.request.body.direction).toBe('INBOUND');
+    const tot = controller.expectOne((r) => r.url.endsWith('/integrations/xmls/totais'));
+    expect('direction' in tot.request.body).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.xmls()[0].reviewStatus).toBe('PENDING');
+    list.flush({ content: [row('REVIEWED')], totalPages: 5, totalElements: 50 });
+    tot.flush(totals());
+    expect(fixture.componentInstance.xmls()[0].reviewStatus).toBe('REVIEWED');
+    expect(fixture.componentInstance.pageIndex()).toBe(2);
+    expect(TestBed.inject(InvoiceStateService).search()!.xmls[0].reviewStatus).toBe('REVIEWED');
+  });
+
   it('CT-29 / CA-27: abre com ?cfops= inválido, descarta em silêncio e reescreve a URL sem histórico (depois da transição da abertura)', async () => {
     const fixture = create('1102,11,1.102,2102');
     expect(fixture.componentInstance.form.controls.cfops.value).toEqual(['1102', '2102']);

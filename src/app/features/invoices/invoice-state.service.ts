@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { CompanyDTO } from '../../core/models/company.model';
 import { InvoiceTypeParam } from './invoice-type-filter';
-import { FiscalDirection, FiscalXmlSearchFilterDTO, FiscalXmlSummaryDTO, FiscalXmlTotalsDTO } from '../../core/models/fiscal-xml.model';
+import { FiscalDirection, FiscalXmlDetailDTO, FiscalXmlSearchFilterDTO, FiscalXmlSummaryDTO, FiscalXmlTotalsDTO } from '../../core/models/fiscal-xml.model';
 
 export interface InvoiceSearchState {
   company: CompanyDTO | null;
@@ -32,4 +32,31 @@ export interface InvoiceSearchState {
 @Injectable({ providedIn: 'root' })
 export class InvoiceStateService {
   readonly search = signal<InvoiceSearchState | null>(null);
+
+  /** Atualiza na hora a linha da nota na cópia guardada da lista (no-op se a nota não está lá). */
+  patchXml(documentId: string, patch: Partial<FiscalXmlSummaryDTO>): void {
+    this.search.update((state) => patchSavedXml(state, documentId, patch));
+  }
+
+  /** Reflete na lista guardada o resultado de conferir/desfazer/divergência devolvido pelo detalhe. */
+  applyReview(detail: FiscalXmlDetailDTO): void {
+    this.patchXml(detail.id, reviewPatch(detail));
+  }
+}
+
+/** Campos da linha da lista que a conferência muda, tirados do DTO do detalhe. */
+export function reviewPatch(detail: FiscalXmlDetailDTO): Partial<FiscalXmlSummaryDTO> {
+  return { reviewStatus: detail.reviewStatus, retificada: detail.retificada };
+}
+
+/** Função pura: devolve o mesmo estado se a nota não estiver na cópia. */
+export function patchSavedXml(
+  state: InvoiceSearchState | null,
+  documentId: string,
+  patch: Partial<FiscalXmlSummaryDTO>,
+): InvoiceSearchState | null {
+  if (!state || !state.xmls.some((x) => x.id === documentId)) {
+    return state;
+  }
+  return { ...state, xmls: state.xmls.map((x) => (x.id === documentId ? { ...x, ...patch } : x)) };
 }

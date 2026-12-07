@@ -1,0 +1,18 @@
+import { open, SP, info, sleep, login, search, state, clickText } from './lib.mjs';
+const { browser, page, log } = await open();
+const rec = (k, v) => console.log(k, JSON.stringify(v));
+await login(page);
+await page.goto('http://localhost:4311/notas-fiscais', { waitUntil: 'networkidle2' });
+await search(page, 'Gama Retif');
+await page.click('app-table tbody tr .note-link'); await sleep(2500);
+await page.screenshot({ path: SP + '/qa-14-detalhe-retificada.png' });
+rec('badge/aviso no detalhe', await page.evaluate(() => document.body.innerText.match(/[^\n]*(etificad)[^\n]*/gi)));
+await clickText(page, 'Produtos', '[role=tab]'); await sleep(1500);
+rec('produtos', await page.evaluate(() => document.querySelector('.item-row')?.innerText.replace(/\s+/g, ' ')));
+await page.screenshot({ path: SP + '/qa-15-aba-produtos.png' });
+await clickText(page, 'PDF', '[role=tab]'); await sleep(4000);
+rec('pdf tab texto', await page.evaluate(() => document.querySelector('[role=tabpanel], .tab-content, .pdf-panel')?.innerText?.replace(/\s+/g,' ').slice(0,400) ?? document.body.innerText.slice(-400)));
+rec('pdf elementos', await page.evaluate(() => [...document.querySelectorAll('iframe,embed,object,canvas')].map(e => e.tagName + ' ' + (e.src||e.data||'').slice(0,40))));
+await page.screenshot({ path: SP + '/qa-16-aba-pdf.png' });
+rec('console', log.console);
+await browser.close();

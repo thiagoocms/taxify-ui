@@ -1,0 +1,22 @@
+import { open, SP, info, sleep, login, search, state, clickText, selectByLabel } from './lib.mjs';
+const { browser, page, log } = await open();
+const rec = (k, v) => console.log(k, JSON.stringify(v));
+let mark = 0;
+const since = () => { const r = log.requests.slice(mark).filter(x => !/firm-access|features|reform|coverage|signup|password/.test(x)); mark = log.requests.length; return r; };
+await login(page);
+await page.goto('http://localhost:4311/notas-fiscais', { waitUntil: 'networkidle2' });
+// 5 NFC-e
+await page.goto('http://localhost:4311/notas-fiscais?tipo=NFCE', { waitUntil: 'networkidle2' });
+await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Limpar'))?.click()); await sleep(800); await search(page, 'Alfa Lista');
+const s5 = await state(page); rec('5 NFC-e lista', s5);
+await page.screenshot({ path: SP + '/qa-22-nfce-lista.png' });
+since();
+await page.click('app-table tbody tr .note-link'); await sleep(2500);
+rec('5 detalhe', await page.evaluate(() => document.querySelector('h1,.page-title,app-page')?.innerText.slice(0, 40)));
+await page.screenshot({ path: SP + '/qa-23-nfce-detalhe.png' });
+await clickText(page, 'Voltar para '); await sleep(3000);
+const s5b = await state(page); rec('5 NFC-e apos voltar', s5b); rec('5 req', since());
+rec('5 tipo no select', await page.evaluate(() => [...document.querySelectorAll('app-input')].find(e => e.textContent.includes('Tipo de documento')).querySelector('select').selectedOptions[0].textContent));
+await page.screenshot({ path: SP + '/qa-24-nfce-apos-voltar.png' });
+rec('console', log.console);
+await browser.close();
