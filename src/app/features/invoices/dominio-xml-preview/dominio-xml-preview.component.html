@@ -31,7 +31,11 @@
             <td>{{ s.rectifiedCfop }}</td>
             <td>
               <strong>{{ s.mirrorCfop }}</strong>
-              @if (!s.sameAsSupplier) { <span class="dom-diff">diferente do fornecedor</span> }
+              @if (s.operationChanged === true) {
+                <span class="dom-diff">diferente do fornecedor</span>
+              } @else if (!s.sameAsSupplier) {
+                <span class="dom-note">muda só estadual/interestadual</span>
+              }
             </td>
             <td class="text-end">{{ s.notes.toLocaleString('pt-BR') }}</td>
             <td class="text-end">{{ s.items.toLocaleString('pt-BR') }}</td>

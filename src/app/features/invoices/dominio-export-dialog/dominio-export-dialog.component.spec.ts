@@ -156,7 +156,8 @@ describe('DominioExportDialogComponent', () => {
       excludedByReason: [{ reason: 'CFOP_RETIFICADO_SAIDA', notes: 3 }],
       warnings: [{ code: 'ESPELHO_DIFERENTE_DO_FORNECEDOR', notes: 7, items: 9 }],
       mirrorSummary: [
-        { supplierCfop: '6102', rectifiedCfop: '2556', mirrorCfop: '6556', sameAsSupplier: false, notes: 7, items: 9 },
+        { supplierCfop: '6102', rectifiedCfop: '2556', mirrorCfop: '6556', sameAsSupplier: false, operationChanged: true, notes: 7, items: 9 },
+        { supplierCfop: '5102', rectifiedCfop: '2102', mirrorCfop: '6102', sameAsSupplier: false, operationChanged: false, notes: 2, items: 3 },
         { supplierCfop: '6124', rectifiedCfop: '2124', mirrorCfop: '6124', sameAsSupplier: true, notes: 11, items: 32 },
       ],
       items: {
@@ -206,6 +207,7 @@ describe('DominioExportDialogComponent', () => {
       expect(t).toContain('Retificada com CFOP de saída');
       expect(t).toContain('KIT-01');
       expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody .dom-diff').length).toBe(2);
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody .dom-note').length).toBeGreaterThan(0);
       expect(t).toContain('muda só estadual/interestadual');
       expect(t).toContain('11.444.777/0001-61');
       expect(t).toContain('03/11/2026');

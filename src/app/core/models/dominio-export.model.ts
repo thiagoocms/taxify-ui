@@ -167,6 +167,8 @@ export interface DominioMirrorSummary {
   rectifiedCfop: string;
   mirrorCfop: string;
   sameAsSupplier: boolean;
+  /** true: os 3 últimos dígitos mudaram em relação ao fornecedor. Ausente = sem alerta. */
+  operationChanged?: boolean;
   notes: number;
   items: number;
 }
