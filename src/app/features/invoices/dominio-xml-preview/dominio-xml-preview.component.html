@@ -62,7 +62,11 @@
             <td>
               @if (i.status === 'ESPELHO') {
                 <strong>{{ i.mirrorCfop }}</strong>
-                @if (!i.sameAsSupplier) { <span class="dom-diff" title="O fornecedor não usou este CFOP. Confira a tabela de conversão do Domínio.">diferente do fornecedor</span> }
+                @if (i.operationChanged === true) {
+                  <span class="dom-diff" title="O fornecedor não usou este CFOP. Confira a tabela de conversão do Domínio.">diferente do fornecedor</span>
+                } @else if (!i.sameAsSupplier) {
+                  <span class="dom-note">muda só estadual/interestadual</span>
+                }
               } @else {
                 <span class="dom-missing">{{ reasonLabel(i.status) }}</span>
               }

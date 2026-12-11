@@ -161,7 +161,10 @@ describe('DominioExportDialogComponent', () => {
       ],
       items: {
         content: [
-          { documentId: 'd1', number: '9101', series: '1', issueDate: '2026-11-03', accessKey: null, supplierDocument: '11444777000161', supplierName: 'FORNECEDOR EXEMPLO LTDA', itemNumber: 1, productCode: 'KIT-01', description: 'KIT', supplierCfop: '6124', rectifiedCfop: '2124', mirrorCfop: '6124', sameAsSupplier: true, status: 'ESPELHO' },
+          { documentId: 'd1', number: '9101', series: '1', issueDate: '2026-11-03', accessKey: null, supplierDocument: '11444777000161', supplierName: 'FORNECEDOR EXEMPLO LTDA', itemNumber: 1, productCode: 'KIT-01', description: 'KIT', supplierCfop: '6124', rectifiedCfop: '2124', mirrorCfop: '6124', sameAsSupplier: true, operationChanged: false, status: 'ESPELHO' },
+          { documentId: 'd3', number: '9107', series: '1', issueDate: '2026-11-05', accessKey: null, supplierDocument: null, supplierName: null, itemNumber: 1, productCode: 'Y', description: null, supplierCfop: '5102', rectifiedCfop: '2102', mirrorCfop: '6102', sameAsSupplier: false, operationChanged: false, status: 'ESPELHO' },
+          { documentId: 'd4', number: '9108', series: '1', issueDate: '2026-11-05', accessKey: null, supplierDocument: null, supplierName: null, itemNumber: 1, productCode: 'Z', description: null, supplierCfop: '6102', rectifiedCfop: '2556', mirrorCfop: '6556', sameAsSupplier: false, operationChanged: true, status: 'ESPELHO' },
+          { documentId: 'd5', number: '9109', series: '1', issueDate: '2026-11-05', accessKey: null, supplierDocument: null, supplierName: null, itemNumber: 1, productCode: 'W', description: null, supplierCfop: '6102', rectifiedCfop: '2556', mirrorCfop: '6556', sameAsSupplier: false, status: 'ESPELHO' },
           { documentId: 'd2', number: '9106', series: '1', issueDate: '2026-11-04', accessKey: null, supplierDocument: null, supplierName: null, itemNumber: 1, productCode: 'X', description: null, supplierCfop: '6102', rectifiedCfop: '6405', mirrorCfop: null, sameAsSupplier: false, status: 'CFOP_RETIFICADO_SAIDA' },
         ],
         page: 0,
@@ -202,7 +205,8 @@ describe('DominioExportDialogComponent', () => {
       expect(t).toContain('diferente do fornecedor');
       expect(t).toContain('Retificada com CFOP de saída');
       expect(t).toContain('KIT-01');
-      expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody .dom-diff').length).toBe(1);
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody .dom-diff').length).toBe(2);
+      expect(t).toContain('muda só estadual/interestadual');
       expect(t).toContain('11.444.777/0001-61');
       expect(t).toContain('03/11/2026');
       expect(t).toContain('9 item(ns) vão com um CFOP que o fornecedor não usou');
