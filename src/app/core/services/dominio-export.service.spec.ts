@@ -90,4 +90,23 @@ describe('DominioExportService', () => {
     const del = http.expectOne((r) => r.url.endsWith('/accumulators/a1') && r.method === 'DELETE');
     del.flush(null);
   });
+
+  it('prévia XML manda o filtro com page/size (página começa em 0)', () => {
+    const filter = { companyId: 'c1', dataEmissaoInicio: '2026-11-01', dataEmissaoFim: '2026-11-30', includeDivergent: false };
+    service.xmlPreview(filter, 0, 50).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/dominio-exports/xml/preview'));
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ ...filter, page: 0, size: 50 });
+    req.flush({});
+  });
+
+  it('exportação XML vai para /dominio-exports/xml e devolve a resposta inteira', () => {
+    const filter = { companyId: 'c1', dataEmissaoInicio: '2026-11-01', dataEmissaoFim: '2026-11-30', includeDivergent: true };
+    let status = 0;
+    service.exportXml(filter).subscribe((r) => (status = r.status));
+    const req = http.expectOne((r) => r.url.endsWith('/dominio-exports/xml'));
+    expect(req.request.body).toEqual(filter);
+    req.flush(new Blob(['zip']));
+    expect(status).toBe(200);
+  });
 });

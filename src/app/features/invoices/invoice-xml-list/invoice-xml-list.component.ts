@@ -33,7 +33,7 @@ import { exportButton, fallbackZipName } from '../../../shared/utils/xml-export'
 import { ExportLimitsService } from '../../../core/services/export-limits.service';
 import { XmlExportRunner } from '../../../core/services/xml-export-runner.service';
 import { DominioExportService } from '../../../core/services/dominio-export.service';
-import { dominioButton } from '../../../shared/utils/dominio-export';
+import { dominioAvailable, dominioButton } from '../../../shared/utils/dominio-export';
 import { DominioExportDialogComponent } from '../dominio-export-dialog/dominio-export-dialog.component';
 import { CompanyService } from '../../../core/services/company.service';
 import { WorkContextService } from '../../../core/services/work-context.service';
@@ -226,7 +226,7 @@ export class InvoiceXmlListComponent implements OnInit, OnDestroy {
     ),
     dominioButton(
       {
-        enabled: this.dominioExport.settings().enabled,
+        enabled: dominioAvailable(this.dominioExport.settings()),
         invoiceType: this.invoiceType(),
         companyId: this.queriedCompany()?.id,
         searched: this.hasSearched() && !!this.appliedFilter(),

@@ -7,6 +7,7 @@ import { Table, TableColumn, TableConfig } from '../../../shared/components/tabl
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { DominioExportHistory } from '../../../core/models/dominio-export.model';
 import { DominioExportService } from '../../../core/services/dominio-export.service';
+import { formatLabel } from '../../../shared/utils/dominio-export';
 import { formatInstant, formatLocalDate } from '../../../shared/utils/format';
 
 /** Histórico das exportações para o Domínio da empresa (mais recentes primeiro, como o servidor devolve). */
@@ -35,8 +36,10 @@ export class CompanyDominioHistoryComponent implements OnChanges {
     { name: 'Data', property: 'createdDate', format: (v) => formatInstant(v) },
     { name: 'Usuário', property: 'userName' },
     { name: 'Período', format: (_v, row: DominioExportHistory) => `${formatLocalDate(row.periodStart)} a ${formatLocalDate(row.periodEnd)}` },
+    { name: 'Formato', property: 'format', format: (v) => formatLabel(v) },
     { name: 'Notas', property: 'exportedNotes', headerClass: 'justify-content-end', cellClass: 'text-end' },
     { name: 'Itens', property: 'exportedItems', headerClass: 'justify-content-end', cellClass: 'text-end' },
+    { name: 'Itens espelhados', property: 'mirroredItems', headerClass: 'justify-content-end', cellClass: 'text-end', format: (v) => (v === null || v === undefined ? '—' : String(v)) },
     { name: 'Fora', property: 'excludedNotes', headerClass: 'justify-content-end', cellClass: 'text-end' },
   ];
   readonly tableConfig: TableConfig = { headerVisible: true };

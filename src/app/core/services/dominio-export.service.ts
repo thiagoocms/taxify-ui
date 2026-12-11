@@ -10,6 +10,7 @@ import {
   DominioExportHistory,
   DominioPreview,
   DominioSettings,
+  DominioXmlPreview,
 } from '../models/dominio-export.model';
 import { FiscalXmlSearchFilterDTO } from '../models/fiscal-xml.model';
 import { Page } from '../models/page.model';
@@ -57,6 +58,16 @@ export class DominioExportService {
   /** ZIP em blob; a resposta inteira, para ler `Content-Disposition` e `X-Export-*`. */
   export(filter: DominioExportFilter): Observable<HttpResponse<Blob>> {
     return this.http.post(this.baseUrl, filter, { observe: 'response', responseType: 'blob' });
+  }
+
+  /** Prévia do XML com CFOP espelho; `page` começa em 0. */
+  xmlPreview(filter: DominioExportFilter, page: number, size: number): Observable<DominioXmlPreview> {
+    return this.http.post<DominioXmlPreview>(`${this.baseUrl}/xml/preview`, { ...filter, page, size });
+  }
+
+  /** ZIP de XMLs em blob, como o `export`. */
+  exportXml(filter: DominioExportFilter): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${this.baseUrl}/xml`, filter, { observe: 'response', responseType: 'blob' });
   }
 
   history(companyId: string, page: number, size: number): Observable<Page<DominioExportHistory>> {

@@ -7,17 +7,56 @@
           <span> · {{ formatDate(p.periodStart) }} a {{ formatDate(p.periodEnd) }}</span>
         }
         <br />
-        <span class="dom-note">Só notas de entrada (NF-e). O CFOP de cada item vem das regras do Taxify.</span>
+        <span class="dom-note">
+          @if (isXml()) {
+            Só notas de entrada (NF-e). Nas retificadas, o CFOP vem da retificação guardada.
+          } @else {
+            Só notas de entrada (NF-e). O CFOP de cada item vem das regras do Taxify.
+          }
+        </span>
       </p>
 
-      @if (loading() && !preview()) {
+      @if (hasFormatChoice()) {
+        <div class="btn-group dom-formats" role="group" aria-label="Formato">
+          <span class="visually-hidden">Formato</span>
+          @for (f of formats(); track f) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="format() === f"
+              [class.btn-outline-secondary]="format() !== f"
+              [attr.aria-pressed]="format() === f"
+              [disabled]="exporting()"
+              (click)="selectFormat(f)"
+            >{{ formatLabels[f] }}</button>
+          }
+        </div>
+      }
+
+      @if (isXml()) {
+        <div class="alert alert-warning" role="note">{{ xmlNotice }}</div>
+      }
+
+      @if (loading() && !(isXml() ? xmlPreview() : preview())) {
         <app-loader variant="inline"></app-loader>
       } @else if (error()) {
         <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
           <span>{{ error() }}</span>
           <app-button label="Tentar de novo" variant="outlined" (onClick)="loadPreview()"></app-button>
         </div>
-      } @else if (preview()) {
+      } @else if (isXml() && xmlPreview()) {
+        <label class="dom-check">
+          <input type="checkbox" [checked]="includeDivergent()" (change)="toggleDivergentXml($any($event.target).checked)" />
+          Incluir notas marcadas com divergência
+        </label>
+        <app-dominio-xml-preview
+          [preview]="xmlPreview()!"
+          [loading]="loading()"
+          [pageIndex]="xmlPage()"
+          (pageChange)="changeXmlPage($event)"
+          (navigated)="close()"
+        ></app-dominio-xml-preview>
+      } @else if (!isXml() && preview()) {
         @let p = preview()!;
         <div class="dom-cards" [class.is-loading]="loading()" aria-live="polite">
           <div class="dom-card"><span class="dom-card-n">{{ p.notesInFilter.toLocaleString('pt-BR') }}</span><span>No filtro</span></div>
@@ -126,7 +165,7 @@
           [label]="exporting() ? 'Exportando...' : 'Exportar'"
           icon="file-export"
           [disabled]="!canExport()"
-          [tooltip]="preview() && preview()!.exportableNotes === 0 ? 'Nenhuma nota para exportar.' : ''"
+          [tooltip]="(isXml() ? xmlPreview() : preview()) && exportableNotes() === 0 ? 'Nenhuma nota para exportar.' : ''"
           (onClick)="exportFile()"
         ></app-button>
       </div>

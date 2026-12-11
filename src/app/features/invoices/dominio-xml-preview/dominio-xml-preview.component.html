@@ -1,0 +1,85 @@
+@let p = preview();
+<div class="dom-cards" [class.is-loading]="loading()" aria-live="polite">
+  <div class="dom-card"><span class="dom-card-n">{{ p.notesInFilter.toLocaleString('pt-BR') }}</span><span>No filtro</span></div>
+  <div class="dom-card dom-ok">
+    <span class="dom-card-n">{{ p.exportableNotes.toLocaleString('pt-BR') }}</span>
+    <span>Vão para o arquivo</span>
+    <span class="dom-note">{{ versionSummary(p.byVersion) }}</span>
+  </div>
+  <div class="dom-card" [class.dom-bad]="excludedTotal() > 0"><span class="dom-card-n">{{ excludedTotal().toLocaleString('pt-BR') }}</span><span>Ficam de fora</span></div>
+</div>
+
+@if (p.exportableNotes === 0) {
+  <div class="alert alert-warning" role="alert">Nenhuma nota pode ser exportada agora. Veja abaixo o que impede cada uma.</div>
+}
+
+@for (w of p.warnings; track w.code) {
+  <div class="alert alert-info py-2" role="status">{{ warningLine(w.code, w.notes, w.items) }}</div>
+}
+
+@if (p.mirrorSummary.length) {
+  <h6 class="dom-title">CFOPs trocados</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr><th>CFOP do fornecedor</th><th>CFOP retificado</th><th>CFOP no XML</th><th class="text-end">Notas</th><th class="text-end">Itens</th></tr>
+      </thead>
+      <tbody>
+        @for (s of p.mirrorSummary; track s.supplierCfop + '|' + s.rectifiedCfop) {
+          <tr>
+            <td>{{ s.supplierCfop }}</td>
+            <td>{{ s.rectifiedCfop }}</td>
+            <td>
+              <strong>{{ s.mirrorCfop }}</strong>
+              @if (!s.sameAsSupplier) { <span class="dom-diff">diferente do fornecedor</span> }
+            </td>
+            <td class="text-end">{{ s.notes.toLocaleString('pt-BR') }}</td>
+            <td class="text-end">{{ s.items.toLocaleString('pt-BR') }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (p.items.totalElements > 0) {
+  <h6 class="dom-title">Itens retificados ({{ p.items.totalElements.toLocaleString('pt-BR') }})</h6>
+  <div class="table-responsive dom-scroll" [class.is-loading]="loading()">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr><th>Nota</th><th>Emissão</th><th>Fornecedor</th><th>Item</th><th>Produto</th><th>CFOP do fornecedor</th><th>CFOP retificado</th><th>CFOP no XML</th></tr>
+      </thead>
+      <tbody>
+        @for (i of p.items.content; track i.documentId + '|' + i.itemNumber) {
+          <tr>
+            <td><a [routerLink]="['/notas-fiscais', i.documentId]" (click)="navigated.emit()">{{ i.number }}/{{ i.series }}</a></td>
+            <td>{{ formatDate(i.issueDate) }}</td>
+            <td>{{ i.supplierName || '—' }}@if (i.supplierDocument) { <br /><span class="dom-note">{{ formatDocument(i.supplierDocument) }}</span> }</td>
+            <td>{{ i.itemNumber }}</td>
+            <td><strong>{{ i.productCode }}</strong>@if (i.description) { <br /><span class="dom-note">{{ i.description }}</span> }</td>
+            <td>{{ i.supplierCfop }}</td>
+            <td>{{ i.rectifiedCfop }}</td>
+            <td>
+              @if (i.status === 'ESPELHO') {
+                <strong>{{ i.mirrorCfop }}</strong>
+                @if (!i.sameAsSupplier) { <span class="dom-diff" title="O fornecedor não usou este CFOP. Confira a tabela de conversão do Domínio.">diferente do fornecedor</span> }
+              } @else {
+                <span class="dom-missing">{{ reasonLabel(i.status) }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pagination [pageIndex]="pageIndex()" [totalPages]="totalPages()" (pageIndexChange)="pageChange.emit($event)"></app-pagination>
+}
+
+@if (p.excludedByReason.length) {
+  <h6 class="dom-title">Ficam de fora</h6>
+  <ul class="dom-list">
+    @for (r of p.excludedByReason; track r.reason) {
+      <li><strong>{{ r.notes.toLocaleString('pt-BR') }}</strong> nota(s): {{ reasonLabel(r.reason) }}</li>
+    }
+  </ul>
+}

@@ -8,6 +8,7 @@ export const DOMINIO_ERRORS = {
   tooMany: 'error.dominioExport.too.many',
   nothingExportable: 'error.dominioExport.nothing.exportable',
   layoutNotConfigured: 'error.dominioExport.layout.notConfigured',
+  xmlMirrorDisabled: 'error.dominioExport.xmlMirror.disabled',
   busy: 'error.export.busy',
   accumulatorCfopInvalid: 'error.dominioExport.accumulator.cfop.invalid',
   accumulatorInvalid: 'error.dominioExport.accumulator.invalid',
@@ -25,6 +26,7 @@ export const DOMINIO_FALLBACK_TEXT: Record<string, string> = {
   [DOMINIO_ERRORS.tooMany]: 'São notas demais com estes filtros para um arquivo só. Reduza o período ou use mais filtros.',
   [DOMINIO_ERRORS.nothingExportable]: 'Nenhuma nota do filtro pode ser exportada: veja os motivos na prévia.',
   [DOMINIO_ERRORS.layoutNotConfigured]: 'A exportação para o Domínio ainda está em homologação: faltam os códigos do leiaute',
+  [DOMINIO_ERRORS.xmlMirrorDisabled]: 'Exportação em XML para o Domínio não disponível.',
   [DOMINIO_ERRORS.busy]: 'Há outras exportações em andamento. Tente de novo em alguns segundos.',
   [DOMINIO_ERRORS.accumulatorCfopInvalid]: 'CFOP de entrada inválido: informe 4 dígitos começando com 1, 2 ou 3.',
   [DOMINIO_ERRORS.accumulatorInvalid]: 'Código do acumulador inválido.',
@@ -36,9 +38,20 @@ export const DOMINIO_FALLBACK_TEXT: Record<string, string> = {
   generic: 'Não foi possível concluir a operação com o Domínio. Tente de novo.',
 };
 
+export type DominioFormat = 'XML_ESPELHO' | 'TXT';
+
 export type DominioSettings =
   | { enabled: false }
-  | { enabled: true; maxDocuments: number; accumulatorRequired: boolean };
+  | {
+      enabled: true;
+      maxDocuments: number;
+      accumulatorRequired: boolean;
+      /** Disponíveis, XML primeiro. Ausente em backend antigo: só TXT. */
+      formats?: DominioFormat[];
+      defaultFormat?: DominioFormat | null;
+      txtAvailable?: boolean;
+      xmlMirrorAvailable?: boolean;
+    };
 
 /** Corpo do `POST /dominio-exports` e `/preview`. */
 export interface DominioExportFilter {
@@ -64,7 +77,11 @@ export type DominioExclusionReason =
   | 'SEM_REGRA'
   | 'REGRA_INVALIDA'
   | 'SEM_IDDEST'
-  | 'SEM_ACUMULADOR';
+  | 'SEM_ACUMULADOR'
+  | 'XML_ILEGIVEL'
+  | 'CFOP_RETIFICADO_SAIDA'
+  | 'CFOP_RETIFICADO_INVALIDO'
+  | 'RETIFICADA_INCONSISTENTE';
 
 export type DominioAccumulatorScope = 'FIRM' | 'COMPANY';
 
@@ -129,6 +146,70 @@ export interface DominioExportHistory {
   exportedItems: number;
   excludedNotes: number;
   fileSha256: string;
+  /** Linhas antigas: TXT. */
+  format?: DominioFormat;
+  /** Só no XML. */
+  mirroredNotes?: number | null;
+  mirroredItems?: number | null;
+}
+
+export type DominioXmlVersion = 'ORIGINAL' | 'RETIFICADA' | 'RETIFICADA_COM_ESPELHO';
+export type DominioMirrorStatus = 'ESPELHO' | 'CFOP_RETIFICADO_SAIDA' | 'CFOP_RETIFICADO_INVALIDO';
+
+export interface DominioXmlWarning {
+  code: string;
+  notes: number;
+  items: number;
+}
+
+export interface DominioMirrorSummary {
+  supplierCfop: string;
+  rectifiedCfop: string;
+  mirrorCfop: string;
+  sameAsSupplier: boolean;
+  notes: number;
+  items: number;
+}
+
+export interface DominioMirrorItem {
+  documentId: string;
+  number: string;
+  series: string;
+  issueDate: string;
+  accessKey: string | null;
+  supplierDocument: string | null;
+  supplierName: string | null;
+  itemNumber: number;
+  productCode: string;
+  description: string | null;
+  supplierCfop: string;
+  rectifiedCfop: string;
+  mirrorCfop: string | null;
+  sameAsSupplier: boolean;
+  status: DominioMirrorStatus;
+}
+
+export interface DominioXmlItemsPage {
+  content: DominioMirrorItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+}
+
+/** Resposta do `POST /dominio-exports/xml/preview`. */
+export interface DominioXmlPreview {
+  companyId: string;
+  periodStart: string;
+  periodEnd: string;
+  notesInFilter: number;
+  exportableNotes: number;
+  byVersion: Partial<Record<DominioXmlVersion, number>>;
+  mirroredItems: number;
+  excludedByReason: DominioExcludedReason[];
+  warnings: DominioXmlWarning[];
+  mirrorSummary: DominioMirrorSummary[];
+  items: DominioXmlItemsPage;
+  limit: number;
 }
 
 export interface DominioAccumulator {
@@ -154,4 +235,7 @@ export interface DominioZipResult {
   notes: number | null;
   items: number | null;
   excluded: number | null;
+  /** Só no XML. */
+  mirroredNotes: number | null;
+  mirroredItems: number | null;
 }

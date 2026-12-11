@@ -90,3 +90,22 @@
     flex-direction: column-reverse;
   }
 }
+
+.dom-diff {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #664d03;
+  background: #fff3cd;
+  border-radius: 0.25rem;
+  padding: 0 0.35rem;
+}
+
+.dom-formats {
+  display: inline-flex;
+  margin-bottom: 0.75rem;
+}
+
+.is-loading {
+  opacity: 0.5;
+}

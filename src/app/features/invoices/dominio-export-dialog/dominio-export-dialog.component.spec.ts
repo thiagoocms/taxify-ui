@@ -5,7 +5,8 @@ import { provideRouter } from '@angular/router';
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
-import { DominioPreview } from '../../../core/models/dominio-export.model';
+import { DominioExportService } from '../../../core/services/dominio-export.service';
+import { DominioPreview, DominioSettings, DominioXmlPreview } from '../../../core/models/dominio-export.model';
 import { DominioExportDialogComponent } from './dominio-export-dialog.component';
 
 const preview = (over: Partial<DominioPreview> = {}): DominioPreview => ({
@@ -33,6 +34,8 @@ describe('DominioExportDialogComponent', () => {
   let http: HttpTestingController;
   let toastr: jasmine.SpyObj<ToastrService>;
 
+  let pendingSettings: DominioSettings | null = null;
+
   function create(): HttpTestingController {
     toastr = jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']);
     TestBed.configureTestingModule({
@@ -41,6 +44,7 @@ describe('DominioExportDialogComponent', () => {
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);
     http = TestBed.inject(HttpTestingController);
+    if (pendingSettings) (TestBed.inject(DominioExportService) as unknown as { settingsSignal: { set(v: DominioSettings): void } }).settingsSignal.set(pendingSettings);
     fixture = TestBed.createComponent(DominioExportDialogComponent);
     fixture.componentRef.setInput('filter', { companyId: 'c1', dataEmissaoInicio: '2026-11-01', dataEmissaoFim: '2026-11-30', documentTypes: ['NFE'] });
     fixture.componentRef.setInput('companyName', 'Empresa Exemplo');
@@ -57,7 +61,10 @@ describe('DominioExportDialogComponent', () => {
 
   const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 30));
 
-  afterEach(() => http.match(() => true));
+  afterEach(() => {
+    pendingSettings = null;
+    http.match(() => true);
+  });
 
   it('abre pedindo a prévia (sem divergentes) e mostra contagens, CFOPs e motivos', () => {
     create();
@@ -135,5 +142,140 @@ describe('DominioExportDialogComponent', () => {
     await settle();
     expect(toastr.warning).toHaveBeenCalledWith(jasmine.stringContaining('em andamento'), 'Não foi possível exportar');
     expect(fixture.componentInstance.exporting()).toBeFalse();
+  });
+
+  describe('formato XML', () => {
+    const xmlPreview = (over: Partial<DominioXmlPreview> = {}): DominioXmlPreview => ({
+      companyId: 'c1',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      notesInFilter: 120,
+      exportableNotes: 112,
+      byVersion: { ORIGINAL: 90, RETIFICADA: 4, RETIFICADA_COM_ESPELHO: 18 },
+      mirroredItems: 41,
+      excludedByReason: [{ reason: 'CFOP_RETIFICADO_SAIDA', notes: 3 }],
+      warnings: [{ code: 'ESPELHO_DIFERENTE_DO_FORNECEDOR', notes: 7, items: 9 }],
+      mirrorSummary: [
+        { supplierCfop: '6102', rectifiedCfop: '2556', mirrorCfop: '6556', sameAsSupplier: false, notes: 7, items: 9 },
+        { supplierCfop: '6124', rectifiedCfop: '2124', mirrorCfop: '6124', sameAsSupplier: true, notes: 11, items: 32 },
+      ],
+      items: {
+        content: [
+          { documentId: 'd1', number: '9101', series: '1', issueDate: '2026-11-03', accessKey: null, supplierDocument: '11444777000161', supplierName: 'FORNECEDOR EXEMPLO LTDA', itemNumber: 1, productCode: 'KIT-01', description: 'KIT', supplierCfop: '6124', rectifiedCfop: '2124', mirrorCfop: '6124', sameAsSupplier: true, status: 'ESPELHO' },
+          { documentId: 'd2', number: '9106', series: '1', issueDate: '2026-11-04', accessKey: null, supplierDocument: null, supplierName: null, itemNumber: 1, productCode: 'X', description: null, supplierCfop: '6102', rectifiedCfop: '6405', mirrorCfop: null, sameAsSupplier: false, status: 'CFOP_RETIFICADO_SAIDA' },
+        ],
+        page: 0,
+        size: 50,
+        totalElements: 120,
+      },
+      limit: 5000,
+      ...over,
+    });
+    const settings = (formats: ('XML_ESPELHO' | 'TXT')[]): DominioSettings => ({
+      enabled: true,
+      maxDocuments: 5000,
+      accumulatorRequired: true,
+      formats,
+      defaultFormat: formats[0] ?? null,
+      txtAvailable: formats.includes('TXT'),
+      xmlMirrorAvailable: formats.includes('XML_ESPELHO'),
+    });
+    const withSettings = (formats: ('XML_ESPELHO' | 'TXT')[]): void => {
+      pendingSettings = settings(formats);
+    };
+    const formatButtons = (): HTMLButtonElement[] =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.dom-formats button')) as HTMLButtonElement[];
+
+    it('XML vem selecionado, com aviso fixo, cartões, CFOPs trocados e itens', () => {
+      withSettings(['XML_ESPELHO', 'TXT']);
+      create();
+      const req = http.expectOne((r) => r.url.endsWith('/dominio-exports/xml/preview'));
+      expect(req.request.body.page).toBe(0);
+      expect(req.request.body.size).toBe(50);
+      http.expectNone((r) => r.url.endsWith('/dominio-exports/preview'));
+      req.flush(xmlPreview());
+      fixture.detectChanges();
+      const t = text();
+      expect(formatButtons().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+      expect(t).toContain('alterado para o Domínio');
+      expect(t).toContain('90 originais · 4 retificadas · 18 com CFOP espelho');
+      expect(t).toContain('diferente do fornecedor');
+      expect(t).toContain('Retificada com CFOP de saída');
+      expect(t).toContain('KIT-01');
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody .dom-diff').length).toBe(1);
+      expect(t).toContain('11.444.777/0001-61');
+      expect(t).toContain('03/11/2026');
+      expect(t).toContain('9 item(ns) vão com um CFOP que o fornecedor não usou');
+    });
+
+    it('só um formato: sem seletor, mas o aviso fixo continua no XML', () => {
+      withSettings(['XML_ESPELHO']);
+      create();
+      http.expectOne((r) => r.url.endsWith('/xml/preview')).flush(xmlPreview());
+      fixture.detectChanges();
+      expect(formatButtons().length).toBe(0);
+      expect(text()).toContain('alterado para o Domínio');
+    });
+
+    it('trocar para TXT refaz a prévia do TXT e tira o aviso', () => {
+      withSettings(['XML_ESPELHO', 'TXT']);
+      create();
+      http.expectOne((r) => r.url.endsWith('/xml/preview')).flush(xmlPreview());
+      fixture.detectChanges();
+      formatButtons()[1].click();
+      http.expectOne((r) => r.url.endsWith('/dominio-exports/preview')).flush(preview());
+      fixture.detectChanges();
+      expect(text()).not.toContain('alterado para o Domínio');
+      expect(text()).toContain('CFOPs que vão sair');
+    });
+
+    it('paginação pede a página seguinte a partir do índice 0', () => {
+      withSettings(['XML_ESPELHO']);
+      create();
+      http.expectOne((r) => r.url.endsWith('/xml/preview')).flush(xmlPreview());
+      fixture.detectChanges();
+      fixture.componentInstance.changeXmlPage(1);
+      const next = http.expectOne((r) => r.url.endsWith('/xml/preview'));
+      expect(next.request.body.page).toBe(1);
+      next.flush(xmlPreview());
+    });
+
+    it('exportar em XML usa /xml e o toast com CFOP espelho', () => {
+      withSettings(['XML_ESPELHO']);
+      create();
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      spyOn(URL, 'revokeObjectURL');
+      http.expectOne((r) => r.url.endsWith('/xml/preview')).flush(xmlPreview());
+      fixture.detectChanges();
+      exportButton()!.click();
+      http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/dominio-exports/xml')).flush(new Blob(['zip']), {
+        headers: { 'X-Export-Notes': '112', 'X-Export-Mirrored-Notes': '18', 'X-Export-Excluded': '0' },
+      });
+      expect(toastr.success).toHaveBeenCalledWith('112 XML(s) para o Domínio, 18 com CFOP espelho.');
+    });
+
+    it('0 exportáveis desabilita Exportar', () => {
+      withSettings(['XML_ESPELHO']);
+      create();
+      http.expectOne((r) => r.url.endsWith('/xml/preview')).flush(xmlPreview({ exportableNotes: 0 }));
+      fixture.detectChanges();
+      expect(exportButton()?.disabled).toBeTrue();
+    });
+
+    for (const [status, code, message, expected] of [
+      [404, 'error.dominioExport.xmlMirror.disabled', undefined, 'XML para o Domínio não disponível'],
+      [422, 'error.dominioExport.nothing.exportable', 'Nada a exportar (API).', 'Nada a exportar (API).'],
+      [429, 'error.export.busy', undefined, 'em andamento'],
+    ] as const) {
+      it(`erro ${status} da prévia XML mostra o texto`, async () => {
+        withSettings(['XML_ESPELHO']);
+        create();
+        http.expectOne((r) => r.url.endsWith('/xml/preview')).flush({ code, message }, { status, statusText: 'x' });
+        await settle();
+        fixture.detectChanges();
+        expect(text()).toContain(expected);
+        expect(text()).toContain('Tentar de novo');
+      });
+    }
   });
 });
