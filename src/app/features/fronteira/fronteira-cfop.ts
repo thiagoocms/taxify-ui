@@ -1,4 +1,4 @@
-import { FronteiraCfopFilterDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
+import { FronteiraCfopFilterDTO, FronteiraRuleItemDTO, FronteiraRuleItemsDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
 
 /**
  * Recorte por CFOP (CF-RN-24): o relatório vem inteiro e o bloco `cfopFilter` diz quais linhas casam.
@@ -45,3 +45,26 @@ export function ruleCfopTitle(cfops: readonly string[] | null | undefined): stri
 /** Mensagens do campo de CFOP da regra (FR-CF 6.5): iguais às do filtro, com "na regra". */
 export const ruleCfopDuplicateMessage = (value: string): string => `CFOP ${value} já está na regra.`;
 export const ruleCfopLimitMessage = (max: number): string => `Limite de ${max} CFOPs na regra.`;
+
+/** Campos do rascunho da regra que a busca de itens usa; mudar um deles deixa o resultado desatualizado. */
+const RULE_CRITERIA_KEYS = ['kind', 'ncm', 'cest', 'codigoProduto', 'cnpjFornecedor', 'cfops', 'validFrom', 'validUntil', 'regiaoOrigem', 'fornecedorSimples'];
+
+export function touchesRuleCriteria(patch: object): boolean {
+  return Object.keys(patch).some((key) => RULE_CRITERIA_KEYS.includes(key));
+}
+
+/** "6910 → 2910"; com efetivo diferente do fornecedor (nota retificada): "6102 → efetivo 2910 → 2102". */
+export function itemCfopPath(item: Pick<FronteiraRuleItemDTO, 'cfopFornecedor' | 'cfopEfetivo' | 'cfopEntrada'>): string {
+  const parts = [item.cfopFornecedor || '—'];
+  if (item.cfopEfetivo && item.cfopEfetivo !== item.cfopFornecedor) parts.push(`efetivo ${item.cfopEfetivo}`);
+  parts.push(item.cfopEntrada || '—');
+  return parts.join(' → ');
+}
+
+export function ruleItemsHeadline(result: Pick<FronteiraRuleItemsDTO, 'totalItens' | 'totalNotas'>, monthText: string): string {
+  return `${result.totalItens} ${result.totalItens === 1 ? 'item' : 'itens'} em ${result.totalNotas} ${result.totalNotas === 1 ? 'nota' : 'notas'} de ${monthText} satisfazem estes critérios.`;
+}
+
+export function ruleItemsTotalPages(result: Pick<FronteiraRuleItemsDTO, 'totalItens' | 'size'>): number {
+  return result.size > 0 ? Math.ceil(result.totalItens / result.size) : 0;
+}

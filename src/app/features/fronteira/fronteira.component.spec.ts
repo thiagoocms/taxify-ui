@@ -198,4 +198,27 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     const put = controller.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/fronteira/regras/r1'));
     expect(put.request.body.cfops).toEqual(['2102', '6102']);
   });
+  it('F-03: busca de itens só no clique, com companyId/periodo/page na query e cfops no corpo; mudar critério marca desatualizado', () => {
+    const fixture = create(null);
+    const c = fixture.componentInstance;
+    c.form.controls.company.setValue(company);
+    load(fixture, report(null));
+    c.newRule();
+    c.updateForm({ ncm: '8504', cfops: ['2910'] });
+    controller.expectNone((r) => r.url.endsWith('/regras/itens'));
+    c.searchRuleItems();
+    const req = controller.expectOne((r) => r.method === 'POST' && r.url.endsWith('/fronteira/regras/itens'));
+    expect(req.request.params.get('companyId')).toBe('c1');
+    expect(req.request.params.get('periodo')).toBe('2026-11');
+    expect(req.request.params.get('page')).toBe('0');
+    expect(req.request.body.cfops).toEqual(['2910']);
+    req.flush({ periodo: '2026-11', totalItens: 0, totalNotas: 0, itensSemEfeito: 0, page: 0, size: 50, cfopsDoMes: [{ cfop: '2102', tipo: 'ENTRADA', itens: 1 }], itens: [] });
+    expect(c.ruleItems()?.totalItens).toBe(0);
+    expect(c.ruleItemsStale()).toBeFalse();
+    c.addCfopFromSuggestion('2102');
+    c.addCfopFromSuggestion('2102');
+    expect(c.ruleForm()?.cfops).toEqual(['2910', '2102']);
+    expect(c.ruleItemsStale()).toBeTrue();
+    controller.expectNone((r) => r.url.endsWith('/regras/itens'));
+  });
 });

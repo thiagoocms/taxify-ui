@@ -19,6 +19,7 @@ import {
   FronteiraReportDTO,
   FronteiraResultado,
   FronteiraRuleDTO,
+  FronteiraRuleItemsDTO,
   FronteiraRuleInput,
   FronteiraRuleKind,
   FronteiraUnchargedDTO,
@@ -33,6 +34,7 @@ import { WorkContextService } from '../../core/services/work-context.service';
 import { ContextNoticeComponent } from '../../shared/components/context-notice/context-notice.component';
 import { FronteiraService } from '../../core/services/fronteira.service';
 import { Button } from '../../shared/components/button/button';
+import { Pagination } from '../../shared/components/pagination/pagination';
 import { ChipsInput } from '../../shared/components/chips-input/chips-input';
 import { InputComponent, SelectOption } from '../../shared/components/input/input';
 import { Modal } from '../../shared/components/modal/modal';
@@ -49,7 +51,7 @@ import {
   parseCfopsParam,
   validateCfop,
 } from '../../shared/utils/cfop';
-import { cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 import { FormulaEditorComponent, formulaIssues } from './formula-editor/formula-editor.component';
 import { monthLabel } from '../assessment/assessment-format';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -99,7 +101,7 @@ import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-fronteira',
   standalone: true,
-  imports: [DisplayDatePipe, LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent],
+  imports: [DisplayDatePipe, LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent, Pagination],
   templateUrl: './fronteira.component.html',
   styleUrl: './fronteira.component.scss',
 })
@@ -152,6 +154,15 @@ export class FronteiraComponent implements OnInit {
   protected readonly ruleCfopDuplicateMessage = ruleCfopDuplicateMessage;
   protected readonly ruleCfopLimitMessage = ruleCfopLimitMessage;
   protected readonly ruleCfopTitle = ruleCfopTitle;
+  protected readonly itemCfopPath = itemCfopPath;
+  protected readonly ruleItemsHeadline = ruleItemsHeadline;
+  protected readonly ruleItemsTotalPages = ruleItemsTotalPages;
+
+  // "Ver itens que a regra pega": roda só no clique; mudar um critério depois marca o resultado como desatualizado.
+  readonly ruleItems = signal<FronteiraRuleItemsDTO | null>(null);
+  readonly ruleItemsLoading = signal(false);
+  readonly ruleItemsError = signal(false);
+  readonly ruleItemsStale = signal(false);
   protected readonly withoutXmlMessage = withoutXmlMessage;
   private reportSub?: Subscription;
   readonly companyId = signal<string | null>(null);
@@ -852,6 +863,9 @@ export class FronteiraComponent implements OnInit {
   private openRuleForm(form: Partial<RuleForm> & { kind: FronteiraRuleKind; global: boolean }, keepContext = true): void {
     this.formulaMessage.set(null);
     this.formulaCheck.set(null);
+    this.ruleItems.set(null);
+    this.ruleItemsStale.set(false);
+    this.ruleItemsError.set(false);
     if (!keepContext) {
       this.formulaContext.set(null);
     }
@@ -882,6 +896,44 @@ export class FronteiraComponent implements OnInit {
     if (!Object.keys(this.variables()).length) {
       this.fronteiraService.checkFormula('partida').subscribe((check) => this.variables.set(check.variables));
     }
+  }
+
+  /** Busca os itens do mês aberto que satisfazem os critérios do rascunho (FR-CF-20 a 27). */
+  searchRuleItems(page = 0): void {
+    const form = this.ruleForm();
+    const companyId = this.companyId();
+    if (!form || !companyId) {
+      return;
+    }
+    const { id, global, ...input } = form;
+    this.ruleItemsLoading.set(true);
+    this.ruleItemsError.set(false);
+    this.fronteiraService.ruleItems(companyId, this.report()?.periodo ?? null, { ...input, companyId, cfops: input.cfops ?? [] }, page).subscribe({
+      next: (result) => {
+        this.ruleItems.set(result);
+        this.ruleItemsStale.set(false);
+        this.ruleItemsLoading.set(false);
+      },
+      error: () => {
+        this.ruleItemsError.set(true);
+        this.ruleItemsLoading.set(false);
+      },
+    });
+  }
+
+  /** Sugestão clicável de CFOP do mês: soma ao campo (sem repetir, até 20). */
+  addCfopFromSuggestion(cfop: string): void {
+    const current = this.ruleForm()?.cfops ?? [];
+    if (!current.includes(cfop) && current.length < this.cfopMax) {
+      this.updateForm({ cfops: [...current, cfop] });
+    }
+  }
+
+  closeRuleForm(): void {
+    this.ruleForm.set(null);
+    this.ruleItems.set(null);
+    this.ruleItemsStale.set(false);
+    this.ruleItemsError.set(false);
   }
 
   setScope(global: boolean): void {
@@ -918,7 +970,7 @@ export class FronteiraComponent implements OnInit {
     this.fronteiraService.saveRule({ ...input, cfops: input.cfops ?? [], companyId: global ? null : input.companyId }, id).subscribe({
       next: () => {
         this.savingRule.set(false);
-        this.ruleForm.set(null);
+        this.closeRuleForm();
         this.formulaContext.set(null);
         this.toastr.success(id ? 'Regra alterada — volta a ficar "a conferir".' : 'Regra salva — vale para as próximas notas.');
         this.loadRules();
@@ -1030,6 +1082,9 @@ export class FronteiraComponent implements OnInit {
   updateForm(patch: Partial<RuleForm>): void {
     const form = this.ruleForm();
     if (form) {
+      if (this.ruleItems() && touchesRuleCriteria(patch)) {
+        this.ruleItemsStale.set(true);
+      }
       this.ruleForm.set({ ...form, ...patch });
     }
   }

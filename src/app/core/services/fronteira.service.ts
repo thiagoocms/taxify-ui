@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EfiscoMemoryDTO, FormulaCheckDTO, FronteiraReportDTO, FronteiraRuleDTO, FronteiraRuleInput } from '../models/fronteira.model';
+import { EfiscoMemoryDTO, FormulaCheckDTO, FronteiraReportDTO, FronteiraRuleDTO, FronteiraRuleInput, FronteiraRuleItemsDTO } from '../models/fronteira.model';
 
 @Injectable({ providedIn: 'root' })
 export class FronteiraService {
@@ -78,6 +78,15 @@ export class FronteiraService {
   /** Valida e calcula a fórmula: com os valores do item ({@code variaveis}) ou com valores de exemplo. */
   checkFormula(formula: string, variaveis?: Record<string, number> | null): Observable<FormulaCheckDTO> {
     return this.http.post<FormulaCheckDTO>(`${this.baseUrl}/regras/testar`, { formula, variaveis: variaveis ?? null });
+  }
+
+  /** Itens do mês que satisfazem os critérios do rascunho da regra (nada é gravado). Só no clique, nunca a cada tecla. */
+  ruleItems(companyId: string, periodo: string | null, input: FronteiraRuleInput, page = 0, size = 50): Observable<FronteiraRuleItemsDTO> {
+    let params = new HttpParams().set('companyId', companyId).set('page', page).set('size', size);
+    if (periodo) {
+      params = params.set('periodo', periodo);
+    }
+    return this.http.post<FronteiraRuleItemsDTO>(`${this.baseUrl}/regras/itens`, input, { params });
   }
 
   /** Regra geral (todas as empresas) usa outro endereço e outra permissão. */

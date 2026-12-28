@@ -1,5 +1,5 @@
 import { FronteiraCfopFilterDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
-import { ruleCfopLabel, ruleCfopTitle, cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, ruleCfopLabel, ruleCfopTitle, cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 
 const lines = [1, 2, 3, 4].map((linha) => ({ linha }) as FronteiraLineDTO);
 const uncharged = ['u1', 'u2'].map((documentId) => ({ documentId }) as FronteiraUnchargedDTO);
@@ -50,5 +50,26 @@ describe('fronteira rule cfop label (FR-CF-11)', () => {
   it('has no label without cfops', () => {
     expect(ruleCfopLabel([])).toBeNull();
     expect(ruleCfopLabel(null)).toBeNull();
+  });
+});
+
+describe('fronteira rule items helpers (F-03)', () => {
+  it('marks only criteria fields as stale triggers', () => {
+    expect(touchesRuleCriteria({ cfops: ['2910'] })).toBeTrue();
+    expect(touchesRuleCriteria({ ncm: '8504' })).toBeTrue();
+    expect(touchesRuleCriteria({ aliquota: 18 })).toBeFalse();
+    expect(touchesRuleCriteria({ fundamento: 'x' })).toBeFalse();
+  });
+
+  it('shows the cfop path and the rectified effective one', () => {
+    expect(itemCfopPath({ cfopFornecedor: '6910', cfopEfetivo: '6910', cfopEntrada: '2910' })).toBe('6910 → 2910');
+    expect(itemCfopPath({ cfopFornecedor: '6102', cfopEfetivo: '2910', cfopEntrada: '2102' })).toBe('6102 → efetivo 2910 → 2102');
+  });
+
+  it('builds the headline and the page count', () => {
+    expect(ruleItemsHeadline({ totalItens: 3, totalNotas: 2 }, 'dezembro/2026')).toBe('3 itens em 2 notas de dezembro/2026 satisfazem estes critérios.');
+    expect(ruleItemsHeadline({ totalItens: 1, totalNotas: 1 }, 'dezembro/2026')).toContain('1 item em 1 nota');
+    expect(ruleItemsTotalPages({ totalItens: 120, size: 50 })).toBe(3);
+    expect(ruleItemsTotalPages({ totalItens: 0, size: 50 })).toBe(0);
   });
 });

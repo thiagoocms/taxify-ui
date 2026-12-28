@@ -516,7 +516,7 @@
   }
 </app-modal>
 
-<app-modal [open]="!!ruleForm()" [title]="ruleForm()?.id ? 'Editar regra' : 'Nova regra'" size="xl" (closed)="ruleForm.set(null)">
+<app-modal [open]="!!ruleForm()" [title]="ruleForm()?.id ? 'Editar regra' : 'Nova regra'" size="xl" (closed)="closeRuleForm()">
   @if (ruleForm(); as f) {
     <div class="rule-form">
       <section class="rf-section">
@@ -623,6 +623,73 @@
           ></app-chips-input>
         </div>
         <div class="cell-sub">A mais específica vence: produto, fornecedor, CEST, o NCM mais longo e o CFOP; a da empresa vence a geral.</div>
+        <div class="rule-items">
+          @if (companyId()) {
+            <app-button label="Ver itens que a regra pega" variant="outlined" severity="secondary" [disabled]="ruleItemsLoading()"
+              (onClick)="searchRuleItems()"></app-button>
+          } @else {
+            <span class="cell-sub">Abra uma empresa para ver os itens do mês.</span>
+          }
+          @if (ruleItemsLoading()) {
+            <div class="cell-sub" role="status">Buscando os itens do mês...</div>
+          }
+          @if (ruleItemsError()) {
+            <div class="rule-items-alert" role="alert">Não foi possível buscar os itens. <button type="button" class="btn btn-link btn-sm p-0" (click)="searchRuleItems()">Tentar de novo</button></div>
+          }
+          @if (ruleItems(); as ri) {
+            @if (ruleItemsStale()) {
+              <div class="rule-items-alert" role="status">Desatualizado - busque de novo.</div>
+            }
+            <div [class.rule-items-stale]="ruleItemsStale()">
+              @if (ri.cfopsDoMes.length) {
+                <div class="rule-items-suggest" role="group" aria-label="CFOPs do mês">
+                  <span class="cell-sub">CFOPs do mês (clique para somar à regra):</span>
+                  @for (c of ri.cfopsDoMes; track c.cfop + c.tipo) {
+                    <button type="button" class="chip" [disabled]="(f.cfops ?? []).includes(c.cfop)" (click)="addCfopFromSuggestion(c.cfop)"
+                      [attr.title]="c.tipo === 'ENTRADA' ? 'CFOP de entrada' : 'CFOP do fornecedor'">
+                      {{ c.cfop }} <small>{{ c.tipo === 'ENTRADA' ? 'entrada' : 'fornecedor' }} · {{ c.itens }}</small>
+                    </button>
+                  }
+                </div>
+              }
+              <p class="rule-items-head" role="status">
+                @if (ri.totalItens) { {{ ruleItemsHeadline(ri, monthLabel(ri.periodo)) }} }
+                @else { Nenhum item de {{ monthLabel(ri.periodo) }} satisfaz estes critérios. }
+                @if (ri.itensSemEfeito) { <span class="cell-sub">({{ ri.itensSemEfeito }} sem efeito)</span> }
+              </p>
+              <div class="cell-sub">Mostra os itens que batem com os critérios. Se houver regra mais específica do mesmo tipo, ela continua valendo nesses itens.</div>
+              @if (ri.itens.length) {
+                <div class="table-responsive rule-items-table">
+                  <table class="table table-sm align-middle">
+                    <thead>
+                      <tr><th>Nota</th><th>Emissão</th><th>Fornecedor</th><th>Item</th><th>NCM</th><th>CFOP</th><th>Tratamento atual</th><th class="text-end">Valor atual</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (it of ri.itens; track it.documentId + '-' + it.numeroItem) {
+                        <tr>
+                          <td>{{ it.numero }}</td>
+                          <td>{{ it.dataEmissao | displayDate: 'date' }}</td>
+                          <td>{{ it.fornecedorNome || '—' }}<span class="cell-sub d-block">{{ formatDocument(it.cnpjFornecedor) }}{{ it.uf ? ' · ' + it.uf : '' }}</span></td>
+                          <td>{{ it.descricao || '—' }}<span class="cell-sub d-block">código {{ it.codigo || '—' }}</span></td>
+                          <td>{{ it.ncm || '—' }}</td>
+                          <td>{{ itemCfopPath(it) }} @if (it.retificada) { <span class="badge text-bg-warning">retificada</span> }</td>
+                          <td>{{ it.tratamentoAtualLabel }}
+                            @if (it.semEfeito) {
+                              <span class="badge text-bg-secondary" title="Devolução, remessa ou ST retido: nenhuma regra muda este item.">não muda</span>
+                            }
+                          </td>
+                          <td class="text-end">{{ it.valorAtual == null ? '—' : formatCurrency(it.valorAtual) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <app-pagination [pageIndex]="ri.page" [totalPages]="ruleItemsTotalPages(ri)" (pageIndexChange)="searchRuleItems($event)"></app-pagination>
+              }
+            </div>
+          }
+        </div>
+
       </details>
 
       <details class="rf-section rf-collapsible" [open]="!!f.id">
@@ -640,7 +707,7 @@
       <div class="rf-footer">
         <span class="cell-sub">Regra nova ou alterada fica "a conferir" até alguém do fiscal conferir.</span>
         <div class="d-flex gap-2">
-          <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="ruleForm.set(null)"></app-button>
+          <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="closeRuleForm()"></app-button>
           <app-button [label]="savingRule() ? 'Salvando...' : 'Salvar regra'" [disabled]="savingRule() || !formulaOk()" [write]="true" (onClick)="saveRule()"></app-button>
         </div>
       </div>
