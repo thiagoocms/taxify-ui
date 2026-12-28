@@ -28,3 +28,20 @@ export function withoutXmlMessage(count: number): string | null {
     ? '1 linha do extrato sem XML não entra no filtro de CFOP.'
     : `${count} linhas do extrato sem XML não entram no filtro de CFOP.`;
 }
+
+/** FR-CF-11: "CFOP 6102, 6403"; acima de 3, "CFOP 6102, 6403, 6910 +2" (a lista completa vai no tooltip). Sem CFOP, null. */
+export function ruleCfopLabel(cfops: readonly string[] | null | undefined): string | null {
+  if (!cfops?.length) return null;
+  const shown = cfops.slice(0, 3).join(', ');
+  const rest = cfops.length - 3;
+  return rest > 0 ? `CFOP ${shown} +${rest}` : `CFOP ${shown}`;
+}
+
+/** Tooltip com a lista completa (só quando a rótulo resume). */
+export function ruleCfopTitle(cfops: readonly string[] | null | undefined): string | null {
+  return cfops && cfops.length > 3 ? `CFOP ${cfops.join(', ')}` : null;
+}
+
+/** Mensagens do campo de CFOP da regra (FR-CF 6.5): iguais às do filtro, com "na regra". */
+export const ruleCfopDuplicateMessage = (value: string): string => `CFOP ${value} já está na regra.`;
+export const ruleCfopLimitMessage = (max: number): string => `Limite de ${max} CFOPs na regra.`;

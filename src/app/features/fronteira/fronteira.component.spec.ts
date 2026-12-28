@@ -179,4 +179,23 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     expect(again.request.params.getAll('cfops')).toEqual(['6102']);
     again.flush(report(cf6102));
   });
+  it('regra: salvar sempre manda cfops (lista vazia sem CFOP) e a edição copia os da regra', () => {
+    const fixture = create(null);
+    const c = fixture.componentInstance;
+    c.form.controls.company.setValue(company);
+    load(fixture, report(null));
+    c.newRule();
+    c.saveRule();
+    const first = controller.expectOne((r) => r.method === 'POST' && r.url.endsWith('/fronteira/regras'));
+    expect(first.request.body.cfops).toEqual([]);
+    first.flush({});
+    controller.match(() => true);
+    c.editRule({ id: 'r1', companyId: 'c1', kind: 'ALIQUOTA_INTERNA', cfops: ['2102', '6102'], enabled: true, reviewed: true });
+    expect(c.ruleForm()?.cfops).toEqual(['2102', '6102']);
+    expect(c.hasFilters(c.ruleForm()!)).toBeTrue();
+    expect(c.filterSummary(c.ruleForm()!)).toBe('CFOP 2102, 6102');
+    c.saveRule();
+    const put = controller.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/fronteira/regras/r1'));
+    expect(put.request.body.cfops).toEqual(['2102', '6102']);
+  });
 });

@@ -72,6 +72,8 @@ export interface FronteiraRuleDTO {
   cest?: string | null;
   codigoProduto?: string | null;
   cnpjFornecedor?: string | null;
+  /** CFOPs em que a regra vale (fornecedor, efetivo ou de entrada); vazio = qualquer CFOP. Sempre presente na saída. */
+  cfops: string[];
   aliquota?: number | null;
   mva?: number | null;
   percentual?: number | null;
@@ -96,7 +98,51 @@ export interface FronteiraRuleDTO {
   createdDate?: string | null;
 }
 
-export type FronteiraRuleInput = Omit<FronteiraRuleDTO, 'id' | 'enabled' | 'reviewed' | 'reviewedBy' | 'reviewedAt' | 'createdBy' | 'createdDate'>;
+export type FronteiraRuleInput = Omit<FronteiraRuleDTO, 'id' | 'enabled' | 'reviewed' | 'reviewedBy' | 'reviewedAt' | 'createdBy' | 'createdDate' | 'cfops'> & {
+  /** O front sempre manda a lista (vazia = qualquer CFOP). */
+  cfops?: string[] | null;
+};
+
+export interface FronteiraCfopCountDTO {
+  cfop: string;
+  tipo: 'FORNECEDOR' | 'ENTRADA';
+  itens: number;
+}
+
+export interface FronteiraRuleItemDTO {
+  documentId: string;
+  numero: string;
+  dataEmissao: string;
+  fornecedorNome: string | null;
+  cnpjFornecedor: string | null;
+  uf: string | null;
+  linhaExtrato: number | null;
+  numeroItem: number;
+  codigo: string | null;
+  descricao: string | null;
+  ncm: string | null;
+  cest: string | null;
+  cfopFornecedor: string | null;
+  cfopEfetivo: string | null;
+  cfopEntrada: string | null;
+  retificada: boolean;
+  valorProduto: number;
+  tratamentoAtual: string;
+  tratamentoAtualLabel: string;
+  valorAtual: number | null;
+  semEfeito: boolean;
+}
+
+export interface FronteiraRuleItemsDTO {
+  periodo: string;
+  totalItens: number;
+  totalNotas: number;
+  itensSemEfeito: number;
+  page: number;
+  size: number;
+  cfopsDoMes: FronteiraCfopCountDTO[];
+  itens: FronteiraRuleItemDTO[];
+}
 
 export interface FormulaCheckDTO {
   ok: boolean;

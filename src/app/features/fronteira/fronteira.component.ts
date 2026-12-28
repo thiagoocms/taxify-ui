@@ -49,7 +49,7 @@ import {
   parseCfopsParam,
   validateCfop,
 } from '../../shared/utils/cfop';
-import { cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 import { FormulaEditorComponent, formulaIssues } from './formula-editor/formula-editor.component';
 import { monthLabel } from '../assessment/assessment-format';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -149,6 +149,9 @@ export class FronteiraComponent implements OnInit {
   protected readonly cfopDuplicateMessage = cfopDuplicateMessage;
   protected readonly cfopLimitMessage = cfopLimitMessage;
   protected readonly cfopBandTitle = cfopBandTitle;
+  protected readonly ruleCfopDuplicateMessage = ruleCfopDuplicateMessage;
+  protected readonly ruleCfopLimitMessage = ruleCfopLimitMessage;
+  protected readonly ruleCfopTitle = ruleCfopTitle;
   protected readonly withoutXmlMessage = withoutXmlMessage;
   private reportSub?: Subscription;
   readonly companyId = signal<string | null>(null);
@@ -862,6 +865,7 @@ export class FronteiraComponent implements OnInit {
       cest: form.cest ?? null,
       codigoProduto: form.codigoProduto ?? null,
       cnpjFornecedor: form.cnpjFornecedor ?? null,
+      cfops: [...(form.cfops ?? [])],
       aliquota: form.aliquota ?? null,
       mva: form.mva ?? null,
       percentual: form.percentual ?? null,
@@ -911,7 +915,7 @@ export class FronteiraComponent implements OnInit {
     }
     const { id, global, ...input } = form;
     this.savingRule.set(true);
-    this.fronteiraService.saveRule({ ...input, companyId: global ? null : input.companyId }, id).subscribe({
+    this.fronteiraService.saveRule({ ...input, cfops: input.cfops ?? [], companyId: global ? null : input.companyId }, id).subscribe({
       next: () => {
         this.savingRule.set(false);
         this.ruleForm.set(null);
@@ -965,6 +969,8 @@ export class FronteiraComponent implements OnInit {
     if (rule.cnpjFornecedor) parts.push(`fornecedor ${formatDocument(rule.cnpjFornecedor)}`);
     if (rule.cest) parts.push(`CEST ${rule.cest}`);
     if (rule.ncm) parts.push(`NCM ${rule.ncm}`);
+    const cfop = ruleCfopLabel(rule.cfops);
+    if (cfop) parts.push(cfop);
     if (!parts.length) parts.push(rule.kind === 'ALIQUOTA_INTERNA' ? 'todos os NCM (modal)' : 'todos os itens');
     return parts.join(' · ');
   }
@@ -996,7 +1002,7 @@ export class FronteiraComponent implements OnInit {
   };
 
   hasFilters(f: RuleForm): boolean {
-    return !!(f.ncm || f.cest || f.codigoProduto || f.cnpjFornecedor || f.validFrom || f.validUntil);
+    return !!(f.ncm || f.cest || f.codigoProduto || f.cnpjFornecedor || f.cfops?.length || f.validFrom || f.validUntil);
   }
 
   /** "NCM 8504 · fornecedor 11.111..." ou "todas as notas, sem vigência". */
@@ -1006,6 +1012,8 @@ export class FronteiraComponent implements OnInit {
     if (f.cest) parts.push(`CEST ${f.cest}`);
     if (f.codigoProduto) parts.push(`produto ${f.codigoProduto}`);
     if (f.cnpjFornecedor) parts.push(`fornecedor ${f.cnpjFornecedor}`);
+    const cfop = ruleCfopLabel(f.cfops);
+    if (cfop) parts.push(cfop);
     if (f.validFrom || f.validUntil) parts.push('com vigência');
     return parts.length ? parts.join(' · ') : 'todas as notas, sem vigência';
   }

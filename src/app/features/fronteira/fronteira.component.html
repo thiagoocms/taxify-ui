@@ -329,7 +329,7 @@
 
 <ng-template #ruleScopeCell let-row="row">
   <div>
-    {{ ruleScope(row) }}
+    <span [attr.title]="ruleCfopTitle(row.cfops)">{{ ruleScope(row) }}</span>
     @if (row.descricao) { <div class="cell-sub">{{ row.descricao }}</div> }
     @if (row.fundamento) { <div class="cell-sub">{{ row.fundamento }} @if (row.link) { · <a [href]="row.link" target="_blank" rel="noopener">fonte</a> }</div> }
   </div>
@@ -607,7 +607,22 @@
           <app-input type="date" label="Vigência de" [ngModel]="f.validFrom" (ngModelChange)="updateForm({ validFrom: $event || null })"></app-input>
           <app-input type="date" label="até" [ngModel]="f.validUntil" (ngModelChange)="updateForm({ validUntil: $event || null })"></app-input>
         </div>
-        <div class="cell-sub">A mais específica vence: produto, fornecedor, CEST e o NCM mais longo; a da empresa vence a geral.</div>
+        <div class="rf-cfop">
+          <app-chips-input
+            [ngModel]="f.cfops ?? []"
+            (ngModelChange)="updateForm({ cfops: $event })"
+            label="CFOP (vazio = todos)"
+            placeholder="Ex.: 6102"
+            hint="Do fornecedor (6102) ou de entrada (2102). Tecle Enter a cada um."
+            listLabel="CFOPs da regra"
+            [normalize]="normalizeCfop"
+            [validate]="validateCfop"
+            [maxItems]="cfopMax"
+            [duplicateMessage]="ruleCfopDuplicateMessage"
+            [limitMessage]="ruleCfopLimitMessage"
+          ></app-chips-input>
+        </div>
+        <div class="cell-sub">A mais específica vence: produto, fornecedor, CEST, o NCM mais longo e o CFOP; a da empresa vence a geral.</div>
       </details>
 
       <details class="rf-section rf-collapsible" [open]="!!f.id">
