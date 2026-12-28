@@ -165,6 +165,7 @@ export class FronteiraComponent implements OnInit {
   readonly ruleItemsStale = signal(false);
   protected readonly withoutXmlMessage = withoutXmlMessage;
   private reportSub?: Subscription;
+  private ruleItemsSub?: Subscription;
   readonly companyId = signal<string | null>(null);
   readonly report = signal<FronteiraReportDTO | null>(null);
   /** Aviso de que o mês do contexto não vale aqui (sem extrato ou período que cruza meses, CTX-RN-15 e 17). */
@@ -863,9 +864,7 @@ export class FronteiraComponent implements OnInit {
   private openRuleForm(form: Partial<RuleForm> & { kind: FronteiraRuleKind; global: boolean }, keepContext = true): void {
     this.formulaMessage.set(null);
     this.formulaCheck.set(null);
-    this.ruleItems.set(null);
-    this.ruleItemsStale.set(false);
-    this.ruleItemsError.set(false);
+    this.cancelRuleItems();
     if (!keepContext) {
       this.formulaContext.set(null);
     }
@@ -906,9 +905,10 @@ export class FronteiraComponent implements OnInit {
       return;
     }
     const { id, global, ...input } = form;
+    this.ruleItemsSub?.unsubscribe();
     this.ruleItemsLoading.set(true);
     this.ruleItemsError.set(false);
-    this.fronteiraService.ruleItems(companyId, this.report()?.periodo ?? null, { ...input, companyId, cfops: input.cfops ?? [] }, page).subscribe({
+    this.ruleItemsSub = this.fronteiraService.ruleItems(companyId, this.report()?.periodo ?? null, { ...input, companyId, cfops: input.cfops ?? [] }, page).subscribe({
       next: (result) => {
         this.ruleItems.set(result);
         this.ruleItemsStale.set(false);
@@ -931,7 +931,15 @@ export class FronteiraComponent implements OnInit {
 
   closeRuleForm(): void {
     this.ruleForm.set(null);
+    this.cancelRuleItems();
+  }
+
+  /** Cancela a busca em andamento e limpa o resultado: resposta atrasada não aparece em outra regra. */
+  private cancelRuleItems(): void {
+    this.ruleItemsSub?.unsubscribe();
+    this.ruleItemsSub = undefined;
     this.ruleItems.set(null);
+    this.ruleItemsLoading.set(false);
     this.ruleItemsStale.set(false);
     this.ruleItemsError.set(false);
   }

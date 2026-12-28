@@ -645,7 +645,7 @@
                 <div class="rule-items-suggest" role="group" aria-label="CFOPs do mês">
                   <span class="cell-sub">CFOPs do mês (clique para somar à regra):</span>
                   @for (c of ri.cfopsDoMes; track c.cfop + c.tipo) {
-                    <button type="button" class="chip" [disabled]="(f.cfops ?? []).includes(c.cfop)" (click)="addCfopFromSuggestion(c.cfop)"
+                    <button type="button" class="chip" [disabled]="(f.cfops ?? []).includes(c.cfop) || (f.cfops ?? []).length >= cfopMax" (click)="addCfopFromSuggestion(c.cfop)"
                       [attr.title]="c.tipo === 'ENTRADA' ? 'CFOP de entrada' : 'CFOP do fornecedor'">
                       {{ c.cfop }} <small>{{ c.tipo === 'ENTRADA' ? 'entrada' : 'fornecedor' }} · {{ c.itens }}</small>
                     </button>
@@ -684,7 +684,9 @@
                     </tbody>
                   </table>
                 </div>
+                @if (!ruleItemsStale()) {
                 <app-pagination [pageIndex]="ri.page" [totalPages]="ruleItemsTotalPages(ri)" (pageIndexChange)="searchRuleItems($event)"></app-pagination>
+                }
               }
             </div>
           }

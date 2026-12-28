@@ -15,7 +15,7 @@ const DELAY_MS = 400;
  * e as ações com véu próprio sobre a tabela (manifestação, auditar, atualizar pendências).
  */
 const SKIP = [
-  /\/integrations\/xmls\/?$/, /\/integrations\/xmls\/totais$/, /\/notas-servico\/(buscar|totais)$/, /\/regras\/testar$/,
+  /\/integrations\/xmls\/?$/, /\/integrations\/xmls\/totais$/, /\/notas-servico\/(buscar|totais)$/, /\/regras\/testar$/, /\/regras\/itens$/,
   /\/invoice-audit-log/, /\/auth(\/|$)/, /\/signup(\/|$)/, /\/manifestacao$/, /\/auditoria\/executar$/, /\/pendencias\/atualizar$/,
 ];
 
