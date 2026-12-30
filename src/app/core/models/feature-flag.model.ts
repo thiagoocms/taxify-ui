@@ -11,6 +11,7 @@ export const FEATURE_KEYS = {
   ibsCbsCalculator: 'taxify.reform.ibs-cbs-calculator',
   stockCredit: 'taxify.reform.stock-credit',
   monthClosingBoard: 'taxify.fiscal.month-closing-board',
+  manualRectification: 'taxify.invoices.manual-rectification',
 } as const;
 
 /**
@@ -23,6 +24,7 @@ export const FEATURE_FALLBACK: Readonly<Record<string, boolean>> = {
   [FEATURE_KEYS.ibsCbsCalculator]: false,
   [FEATURE_KEYS.stockCredit]: false,
   [FEATURE_KEYS.monthClosingBoard]: false,
+  [FEATURE_KEYS.manualRectification]: false,
 };
 
 /** `GET /features/me`. */

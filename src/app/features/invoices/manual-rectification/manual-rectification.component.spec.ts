@@ -5,6 +5,7 @@ import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 import { ToastrService } from 'ngx-toastr';
 import { RectificationState } from '../../../core/models/manual-rectification.model';
+import { FeatureFlagsService } from '../../../core/services/feature-flags.service';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { ManualRectificationComponent } from './manual-rectification.component';
 
@@ -26,6 +27,7 @@ describe('ManualRectificationComponent', () => {
   let fixture: ComponentFixture<ManualRectificationComponent>;
   let controller: HttpTestingController;
   let ask: jasmine.Spy;
+  let enabled = true;
 
   function open(state: RectificationState | { status: number; body?: unknown }): HTMLElement {
     fixture = TestBed.createComponent(ManualRectificationComponent);
@@ -42,6 +44,7 @@ describe('ManualRectificationComponent', () => {
   }
 
   beforeEach(() => {
+    enabled = true;
     ask = jasmine.createSpy('ask').and.resolveTo(true);
     TestBed.configureTestingModule({
       imports: [ManualRectificationComponent],
@@ -50,6 +53,7 @@ describe('ManualRectificationComponent', () => {
         provideHttpClientTesting(),
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
         { provide: ConfirmDialogService, useValue: { ask } },
+        { provide: FeatureFlagsService, useValue: { isEnabled: () => enabled } },
       ],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);
@@ -57,6 +61,15 @@ describe('ManualRectificationComponent', () => {
   });
 
   afterEach(() => controller.match(() => true));
+
+  it('feature desligada para o usuário: nenhuma chamada e nada na tela', () => {
+    enabled = false;
+    fixture = TestBed.createComponent(ManualRectificationComponent);
+    fixture.componentRef.setInput('documentId', 'd1');
+    fixture.detectChanges();
+    controller.expectNone((r) => r.url.endsWith(URL('d1')));
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="manual-rect"]')).toBeNull();
+  });
 
   it('flag desligada: nada na tela, nem botão', () => {
     const el = open(baseState({ podeEditar: false, motivoNaoEditavel: 'DESLIGADA', retificadaManualmente: false, retificada: false }));

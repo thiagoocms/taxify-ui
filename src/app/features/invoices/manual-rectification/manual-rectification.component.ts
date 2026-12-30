@@ -29,6 +29,8 @@ import {
   RectificationState,
   versionConflictOf,
 } from '../../../core/models/manual-rectification.model';
+import { FEATURE_KEYS } from '../../../core/models/feature-flag.model';
+import { FeatureFlagsService } from '../../../core/services/feature-flags.service';
 import { FirmAccessService } from '../../../core/services/firm-access.service';
 import { FiscalXmlService } from '../../../core/services/fiscal-xml.service';
 import { Button } from '../../../shared/components/button/button';
@@ -54,6 +56,7 @@ export class ManualRectificationComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly toastr = inject(ToastrService);
   private readonly firmAccess = inject(FirmAccessService);
+  private readonly features = inject(FeatureFlagsService);
 
   readonly documentId = input.required<string>();
   /** Algo mudou na nota (XML novo, CFOP efetivo, trilha): quem hospeda recarrega o que depende disso. */
@@ -98,6 +101,11 @@ export class ManualRectificationComponent {
   constructor() {
     effect(() => {
       const id = this.documentId();
+      // Funcionalidade desligada para o usuário: nenhuma chamada e nada na tela.
+      if (!this.features.isEnabled(FEATURE_KEYS.manualRectification)) {
+        untracked(() => this.state.set(null));
+        return;
+      }
       untracked(() => this.load(id));
     });
   }
