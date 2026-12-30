@@ -40,6 +40,10 @@ import {
   faMagnifyingGlass,
   faPen,
   faPlus,
+  faPenToSquare,
+  faFloppyDisk,
+  faScaleBalanced,
+  faRotate,
   faRightFromBracket,
   faTrash,
   faUpload,
@@ -97,6 +101,7 @@ export class AppComponent {
   });
 
   constructor(library: FaIconLibrary) {
+    library.addIcons(faPenToSquare, faFloppyDisk, faScaleBalanced, faRotate);
     library.addIcons(faSliders, faBan, faCheck, faFileSignature, faXmark, faFileContract, faHandHoldingDollar, faCircleQuestion, faClipboardCheck, faChartColumn);
     library.addIcons(faLock, faLockOpen, faChevronLeft, faChevronRight, faCalculator, faPlus, faPen, faTrash, faLink, faLinkSlash, faMagnifyingGlass, faUser, faRightFromBracket, faArrowLeft, faUpload, faFileZipper, faFileExport, faCloudArrowDown);
     library.addIcons(
