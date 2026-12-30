@@ -293,6 +293,33 @@ describe('FronteiraComponent: filtro de CFOP', () => {
       fixture.detectChanges();
       controller.expectNone((r) => r.method === 'POST' && /\/fronteira\/regras$/.test(r.url));
       expect(fixture.nativeElement.querySelector('app-modal .chips-input__error')?.textContent).toContain('4 dígitos');
+      expect(fixture.componentInstance.filtersOpen()).toBeTrue();
+      expect((fixture.nativeElement.querySelector('app-modal details.rf-collapsible:nth-of-type(1)') as HTMLDetailsElement)?.open).toBeTrue();
+    });
+
+    it('CFOP pendente repetido: nao envia, mostra erro e abre "Onde vale"', async () => {
+      const fixture = open((c) => { c.newRule('FORMULA'); c.updateForm({ cfops: ['6102'] }); });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '6102');
+      fixture.componentInstance.saveRule();
+      fixture.detectChanges();
+      controller.expectNone((r) => r.method === 'POST' && /\/fronteira\/regras$/.test(r.url));
+      expect(fixture.nativeElement.querySelector('app-modal .chips-input__error')?.textContent).toContain('já está');
+      expect(fixture.componentInstance.filtersOpen()).toBeTrue();
+    });
+
+    it('CFOP pendente com 20 ja preenchidos: nao envia, mostra o limite e abre "Onde vale"', async () => {
+      const twenty = Array.from({ length: 20 }, (_, n) => String(1000 + n));
+      const fixture = open((c) => { c.newRule('FORMULA'); c.updateForm({ cfops: twenty }); });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '6102');
+      fixture.componentInstance.saveRule();
+      fixture.detectChanges();
+      controller.expectNone((r) => r.method === 'POST' && /\/fronteira\/regras$/.test(r.url));
+      expect(fixture.nativeElement.querySelector('app-modal .chips-input__error')?.textContent).toContain('Limite de 20');
+      expect(fixture.componentInstance.filtersOpen()).toBeTrue();
     });
 
     it('Ver itens tambem confirma o CFOP pendente antes de buscar', async () => {
@@ -322,7 +349,7 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     });
 
     it('usar formula propria do item: produto e aplicaEm chegam no corpo', async () => {
-      const fixture = open((c) => c.formulaFromItem({ numeroItem: 1, codigo: '11351', descricao: 'Produto X', tratamento: 'ST_MVA' } as any));
+      const fixture = open((c) => c.formulaFromItem({ numeroItem: 1, codigo: '11351', descricao: 'Produto X', tratamento: 'ST' } as any));
       await fixture.whenStable();
       fixture.detectChanges();
       await fixture.whenStable();
@@ -330,6 +357,7 @@ describe('FronteiraComponent: filtro de CFOP', () => {
       const body = save(fixture, 'POST').request.body;
       expect(body.codigoProduto).toBe('11351');
       expect(body.descricao).toBe('Fórmula para Produto X');
+      expect(body.aplicaEm).toBe('ST');
     });
   });
 });

@@ -444,6 +444,11 @@ export class ChipsInput implements ControlValueAccessor {
     );
   }
 
+  /** Leva o foco ao campo de texto (ex.: o formulário que barrou o salvar por texto inválido). */
+  focus(): void {
+    this.focusInput();
+  }
+
   private focusInput(): void {
     this.field()?.nativeElement.focus();
   }

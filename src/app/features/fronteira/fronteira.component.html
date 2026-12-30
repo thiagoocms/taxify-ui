@@ -595,7 +595,7 @@
         }
       </section>
 
-      <details class="rf-section rf-collapsible" [open]="hasFilters(f)">
+      <details class="rf-section rf-collapsible" [open]="hasFilters(f) || filtersOpen()">
         <summary class="rf-title"><span class="rf-step">3</span> Onde vale <span class="rf-summary">{{ filterSummary(f) }}</span></summary>
         <div class="grid-4">
           <app-input label="NCM ou começo (vazio = todos)" [ngModel]="f.ncm" (ngModelChange)="updateForm({ ncm: $event })"></app-input>

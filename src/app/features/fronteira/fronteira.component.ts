@@ -159,6 +159,8 @@ export class FronteiraComponent implements OnInit {
   protected readonly ruleItemsTotalPages = ruleItemsTotalPages;
 
   // "Ver itens que a regra pega": roda só no clique; mudar um critério depois marca o resultado como desatualizado.
+  /** "Onde vale" aberta à força (erro de CFOP precisa aparecer), além de quando a regra já tem critérios. */
+  readonly filtersOpen = signal(false);
   private readonly ruleCfops = viewChild<ChipsInput>('ruleCfops');
   readonly ruleItems = signal<FronteiraRuleItemsDTO | null>(null);
   readonly ruleItemsLoading = signal(false);
@@ -865,6 +867,7 @@ export class FronteiraComponent implements OnInit {
   private openRuleForm(form: Partial<RuleForm> & { kind: FronteiraRuleKind; global: boolean }, keepContext = true): void {
     this.formulaMessage.set(null);
     this.formulaCheck.set(null);
+    this.filtersOpen.set(false);
     this.cancelRuleItems();
     if (!keepContext) {
       this.formulaContext.set(null);
@@ -974,7 +977,14 @@ export class FronteiraComponent implements OnInit {
 
   /** CFOP digitado e não confirmado (sem Enter) entra na regra; se for inválido, o campo mostra o erro e nada é enviado. */
   private commitPendingCfop(): boolean {
-    return this.ruleCfops()?.commitPending() ?? true;
+    const chips = this.ruleCfops();
+    if (!chips || chips.commitPending()) {
+      return true;
+    }
+    this.filtersOpen.set(true);
+    // the section opens on the next render: focus after it
+    setTimeout(() => chips.focus());
+    return false;
   }
 
   saveRule(): void {
