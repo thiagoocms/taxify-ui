@@ -159,6 +159,7 @@ export class FronteiraComponent implements OnInit {
   protected readonly ruleItemsTotalPages = ruleItemsTotalPages;
 
   // "Ver itens que a regra pega": roda só no clique; mudar um critério depois marca o resultado como desatualizado.
+  private readonly ruleCfops = viewChild<ChipsInput>('ruleCfops');
   readonly ruleItems = signal<FronteiraRuleItemsDTO | null>(null);
   readonly ruleItemsLoading = signal(false);
   readonly ruleItemsError = signal(false);
@@ -899,6 +900,9 @@ export class FronteiraComponent implements OnInit {
 
   /** Busca os itens do mês aberto que satisfazem os critérios do rascunho (FR-CF-20 a 27). */
   searchRuleItems(page = 0): void {
+    if (!this.commitPendingCfop()) {
+      return;
+    }
     const form = this.ruleForm();
     const companyId = this.companyId();
     if (!form || !companyId) {
@@ -968,7 +972,15 @@ export class FronteiraComponent implements OnInit {
     this.formulaMessage.set(null);
   }
 
+  /** CFOP digitado e não confirmado (sem Enter) entra na regra; se for inválido, o campo mostra o erro e nada é enviado. */
+  private commitPendingCfop(): boolean {
+    return this.ruleCfops()?.commitPending() ?? true;
+  }
+
   saveRule(): void {
+    if (!this.commitPendingCfop()) {
+      return;
+    }
     const form = this.ruleForm();
     if (!form) {
       return;

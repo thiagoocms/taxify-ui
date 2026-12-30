@@ -609,6 +609,7 @@
         </div>
         <div class="rf-cfop">
           <app-chips-input
+            #ruleCfops
             [ngModel]="f.cfops ?? []"
             (ngModelChange)="updateForm({ cfops: $event })"
             label="CFOP (vazio = todos)"

@@ -325,6 +325,21 @@ export class ChipsInput implements ControlValueAccessor {
     this.focusInput();
   }
 
+  /**
+   * Confirma o texto digitado e ainda não adicionado (quem salva o formulário chama antes de ler o valor).
+   * Vazio = true; texto inválido, repetido ou acima do limite fica no campo com a mensagem e devolve false.
+   */
+  commitPending(): boolean {
+    if (this.text().trim() === '') return true;
+    if (!this.canEdit()) return true;
+    if (this.tryAdd(this.text())) {
+      this.setText('');
+      this.closePanel();
+      return true;
+    }
+    return false;
+  }
+
   onPaste(event: ClipboardEvent): void {
     if (!this.canEdit()) return;
     const pasted = event.clipboardData?.getData('text') ?? '';
