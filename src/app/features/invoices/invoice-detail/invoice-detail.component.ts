@@ -59,6 +59,9 @@ import {
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
 import { NoteTransportDocumentsComponent } from '../note-transport-documents/note-transport-documents.component';
+import { ManualRectificationComponent } from '../manual-rectification/manual-rectification.component';
+import { ManualRectificationHistoryComponent } from '../manual-rectification-history/manual-rectification-history.component';
+import { RectificationState } from '../../../core/models/manual-rectification.model';
 import { IbsCbsReferenceComponent } from '../../reform/ibs-cbs-reference/ibs-cbs-reference.component';
 
 type DetailTab = 'resumo' | 'produtos' | 'totais' | 'divergencias' | 'auditoria' | 'eventos' | 'xml' | 'pdf';
@@ -115,7 +118,7 @@ const BACK_TARGETS: [string, string][] = [
 @Component({
   selector: 'app-invoice-detail',
   standalone: true,
-  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, IbsCbsReferenceComponent, NoteTransportDocumentsComponent],
+  imports: [LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, IbsCbsReferenceComponent, NoteTransportDocumentsComponent, ManualRectificationComponent, ManualRectificationHistoryComponent],
   templateUrl: './invoice-detail.component.html',
   styleUrl: './invoice-detail.component.scss',
 })
@@ -183,6 +186,8 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
   readonly findingGroupLabel = findingGroupLabel;
   /** Há divergência de código com a regra do produto além de CFOP/NCM - a retificação pode corrigir. */
   readonly ruleFindings = computed(() => this.findings().some((f) => f.codigo.startsWith('RULE_')));
+  /** Soma a cada correção manual: o histórico da aba Auditoria recarrega. */
+  readonly manualRevision = signal(0);
   readonly rectifying = signal(false);
   readonly rectificationResult = signal<FiscalXmlRectificationResultDTO | null>(null);
 
@@ -718,6 +723,29 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Correção manual salva, desfeita ou conflito decidido: tudo que depende do XML retificado recarrega. */
+  onManualChanged(state: RectificationState): void {
+    const documentId = this.documentId();
+    if (!documentId) {
+      return;
+    }
+    this.xml.update((xml) => (xml ? { ...xml, retificada: state.retificada } : xml));
+    this.invoiceState.patchXml(documentId, {
+      retificada: state.retificada,
+      retificadaManualmente: state.retificadaManualmente,
+      conflitosRetificacao: state.conflitos,
+    });
+    this.manualRevision.update((n) => n + 1);
+    this.produtosLoaded = false;
+    this.xmlLoaded = false;
+    this.xmlContent.set(null);
+    if (this.tab() === 'produtos') {
+      this.loadProdutos();
+    }
+    this.loadAuditLogs();
+    this.loadDivergences();
+  }
+
   closeRectificationResult(): void {
     this.rectificationResult.set(null);
   }
@@ -790,6 +818,7 @@ export class InvoiceDetailComponent implements OnInit, OnDestroy {
     switch (status) {
       case 'OK':
       case 'RECTIFIED':
+      case 'MANUALLY_RECTIFIED':
         return 'status-ok';
       case 'DIVERGENT':
       case 'CANCELED':

@@ -6,6 +6,8 @@ export type InvoiceAuditStatus =
   | 'REJECTED'
   | 'RECTIFIED'
   | 'RECTIFICATION_REVERTED'
+  | 'MANUALLY_RECTIFIED'
+  | 'MANUAL_RECTIFICATION_REVERTED'
   | 'DIVERGENT'
   | 'REVIEW_REOPENED'
   | 'CANCELED';
@@ -17,6 +19,8 @@ export const AUDIT_STATUS_LABELS: Record<InvoiceAuditStatus, string> = {
   REJECTED: 'Recusada',
   RECTIFIED: 'Retificada',
   RECTIFICATION_REVERTED: 'Retificação desfeita',
+  MANUALLY_RECTIFIED: 'Nota retificada manualmente',
+  MANUAL_RECTIFICATION_REVERTED: 'Retificação manual desfeita',
   DIVERGENT: 'Com divergência',
   REVIEW_REOPENED: 'Voltou para a conferir',
   CANCELED: 'Cancelada na SEFAZ',

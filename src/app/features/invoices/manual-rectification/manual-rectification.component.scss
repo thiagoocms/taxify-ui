@@ -1,0 +1,31 @@
+.manual-rect { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+.muted { color: #6c757d; font-size: 0.85rem; }
+.mono { font-family: ui-monospace, Consolas, monospace; }
+.notice { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid transparent; font-size: 0.9rem; }
+.notice-bad { background: #fdecea; border-color: #f5c2c0; color: #842029; }
+.notice-warn { background: #fff4e0; border-color: #ffe0a3; color: #664d03; }
+.notice-info { background: #eef4ff; border-color: #c5d6f7; color: #1f3d73; }
+.seal { background: #1f3d73; color: #fff; border-radius: 4px; padding: 0.1rem 0.5rem; font-size: 0.75rem; font-weight: 600; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.rect-item { border: 1px solid #dee2e6; border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+.rect-item-head { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; margin-bottom: 0.25rem; }
+.rect-table-wrapper { overflow-x: auto; }
+.rect-table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
+.rect-table th, .rect-table td { padding: 0.25rem 0.5rem; vertical-align: top; border-bottom: 1px solid #f0f0f0; text-align: left; }
+.rect-table th[scope='row'] { font-weight: 600; white-space: nowrap; }
+.rect-table tr.is-manual { background: #f4f8ff; }
+.origin { margin-left: 0.25rem; font-size: 0.7rem; border: 1px solid #ced4da; border-radius: 3px; padding: 0 0.25rem; color: #495057; }
+.origin.manual { border-color: #1f3d73; color: #1f3d73; font-weight: 600; }
+.origin.warn { border-color: #b26a00; color: #8a5300; }
+.conflict-hint { color: #842029; font-weight: 600; font-size: 0.78rem; }
+.locked { color: #6c757d; cursor: help; }
+.cell-sub { color: #6c757d; font-size: 0.75rem; max-width: 260px; }
+.field-error { color: #b02a37; font-size: 0.78rem; }
+.rule-option { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; margin-top: 0.25rem; }
+.conflict-row { border: 1px solid #dee2e6; border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.conflict-row legend { font-size: 0.9rem; font-weight: 600; float: none; width: auto; padding: 0 0.25rem; margin-bottom: 0; }
+.reason { margin-top: 0.75rem; }
+.reason label { font-weight: 600; font-size: 0.9rem; }
+.counter { font-size: 0.78rem; color: #6c757d; text-align: right; }
+.counter.bad { color: #b02a37; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }

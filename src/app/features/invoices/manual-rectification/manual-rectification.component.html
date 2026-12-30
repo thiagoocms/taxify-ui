@@ -1,0 +1,207 @@
+@if (visible()) {
+  <section class="manual-rect" aria-label="Retificação manual da nota" data-testid="manual-rect">
+    @if (loadFailed()) {
+      <div class="notice notice-warn" role="alert">
+        <span>Não foi possível consultar as correções manuais desta nota.</span>
+        <button type="button" class="btn btn-sm btn-link p-0" (click)="load()">Tentar de novo</button>
+      </div>
+    }
+
+    @if (state(); as s) {
+      @if (s.conflitos > 0) {
+        <div class="notice notice-bad" role="alert" data-testid="conflict-notice">
+          <fa-icon [icon]="['fas', 'triangle-exclamation']"></fa-icon>
+          <span><strong>Conflito com a regra.</strong> {{ conflictText() }}</span>
+          @if (canEdit()) {
+            <app-button label="Decidir" icon="scale-balanced" [write]="true" (onClick)="openConflicts()"></app-button>
+          }
+        </div>
+      }
+
+      @if (s.retificadaManualmente) {
+        <div class="notice notice-info" data-testid="manual-notice">
+          <span class="seal" title="Há campos desta nota corrigidos manualmente no Taxify">Retificada manualmente</span>
+          @if (s.ultimaAlteracao; as last) {
+            <span class="muted">
+              Última correção por {{ last.usuarioNome }} em {{ formatDate(last.em, true) }}: "{{ last.motivo }}"
+            </span>
+          }
+        </div>
+      }
+
+      @if (notice(); as text) {
+        <p class="muted mb-0" data-testid="block-notice">{{ text }}</p>
+      }
+
+      @if (canEdit()) {
+        <div class="actions">
+          <app-button label="Corrigir itens" icon="pen-to-square" [write]="true" (onClick)="openEdit()"></app-button>
+          @if (s.retificadaManualmente) {
+            <app-button label="Desfazer todas as correções" icon="rotate-left" severity="secondary" variant="outlined" [write]="true" (onClick)="openUndo()"></app-button>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <app-modal [open]="mode() !== null" [title]="mode() === 'edit' ? 'Corrigir itens da nota' : mode() === 'undo' ? 'Desfazer correções' : 'Decidir conflitos com a regra'" size="xl" (closed)="close()">
+    @if (state(); as s) {
+      @if (staleVersion() !== null) {
+        <div class="notice notice-bad" role="alert" data-testid="stale-notice">
+          <span>{{ formError() }}</span>
+          <app-button label="Recarregar" icon="rotate" (onClick)="reload()"></app-button>
+        </div>
+      } @else if (formError()) {
+        <div class="notice notice-bad" role="alert" data-testid="form-error">{{ formError() }}</div>
+      }
+
+      @switch (mode()) {
+        @case ('edit') {
+          <p class="muted">
+            Corrija só o que o XML aceita sem mudar a estrutura. Valores, bases e quantidades nunca são alterados. A correção manual vale mais que a regra do produto; o XML original é preservado.
+          </p>
+          @for (item of s.itens; track item.numeroItem) {
+            <div class="rect-item" [attr.data-testid]="'item-' + item.numeroItem">
+              <div class="rect-item-head">
+                <strong>Item {{ item.numeroItem }} · {{ item.codigo }}</strong>
+                <span class="muted">{{ item.descricao }}</span>
+              </div>
+              <div class="rect-table-wrapper">
+                <table class="rect-table">
+                  <thead>
+                    <tr>
+                      <th>Campo</th>
+                      <th>Emitido</th>
+                      <th>Regra</th>
+                      <th>Efetivo</th>
+                      <th>Corrigir para</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (field of item.campos; track field.campo) {
+                      <tr [class.is-manual]="field.origem === 'MANUAL'">
+                        <th scope="row">{{ field.rotulo }}</th>
+                        <td class="mono">{{ field.emitido ?? '—' }}</td>
+                        <td class="mono">{{ field.regra ?? '—' }}</td>
+                        <td class="mono">
+                          {{ field.efetivo ?? '—' }}
+                          <span class="origin" [class.manual]="field.origem === 'MANUAL'" [title]="originLabel(field)">{{ field.origem === 'MANUAL' ? 'manual' : field.origem === 'REGRA' ? 'regra' : 'emitido' }}</span>
+                          @if (field.sobrepoeRegra) {
+                            <span class="origin warn" title="A correção manual é diferente da regra do produto">sobrepõe a regra</span>
+                          }
+                          @if (field.conflito; as c) {
+                            <div class="conflict-hint">A regra agora diz {{ c.valorRegra }}</div>
+                          }
+                        </td>
+                        <td>
+                          @if (!field.editavel) {
+                            <span class="locked" [title]="field.motivoNaoEditavel ?? 'Campo não editável'" tabindex="0">
+                              <fa-icon [icon]="['fas', 'lock']"></fa-icon> bloqueado
+                              <span class="visually-hidden">{{ field.motivoNaoEditavel }}</span>
+                            </span>
+                          } @else if (isUndoMarked(item, field)) {
+                            <span class="muted">será desfeito</span>
+                          } @else if (field.opcoes.length) {
+                            <select
+                              class="form-select form-select-sm"
+                              [attr.aria-label]="field.rotulo + ' do item ' + item.numeroItem"
+                              [class.is-invalid]="!!fieldErrors()[key(item, field)]"
+                              [ngModel]="draftOf(item, field)"
+                              (ngModelChange)="setDraft(item, field, $event)"
+                            >
+                              @for (opt of field.opcoes; track opt) {
+                                <option [value]="opt">{{ opt }}</option>
+                              }
+                            </select>
+                          } @else {
+                            <input
+                              type="text"
+                              class="form-control form-control-sm mono"
+                              [attr.aria-label]="field.rotulo + ' do item ' + item.numeroItem"
+                              [class.is-invalid]="!!fieldErrors()[key(item, field)]"
+                              [ngModel]="draftOf(item, field)"
+                              (ngModelChange)="setDraft(item, field, $event)"
+                              autocomplete="off"
+                            />
+                          }
+                          @if (fieldErrors()[key(item, field)]; as err) {
+                            <div class="field-error" role="alert">{{ err }}</div>
+                          }
+                          @if (!field.editavel && field.motivoNaoEditavel) {
+                            <div class="cell-sub">{{ field.motivoNaoEditavel }}</div>
+                          }
+                        </td>
+                        <td>
+                          @if (field.origem === 'MANUAL' && field.editavel) {
+                            <button type="button" class="btn btn-sm btn-link p-0" (click)="toggleUndo(item, field)">
+                              {{ isUndoMarked(item, field) ? 'Manter' : 'Desfazer' }}<span class="visually-hidden"> {{ field.rotulo }} do item {{ item.numeroItem }}</span>
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (s.podeAplicarNaRegra && itemHasChange(item)) {
+                <label class="rule-option">
+                  <input type="checkbox" [checked]="applyToRule().has(item.numeroItem)" (change)="toggleRule(item.numeroItem)" />
+                  Aplicar também às próximas notas deste produto (cria ou atualiza a regra do fornecedor; exige o CFOP corrigido)
+                </label>
+              }
+            </div>
+          }
+        }
+        @case ('undo') {
+          <p>Todos os campos corrigidos manualmente voltam ao que as regras fiscais definirem, ou ao XML emitido. O histórico é mantido.</p>
+        }
+        @case ('conflicts') {
+          <p class="muted">A regra do produto foi alterada depois da sua correção. Escolha, por campo, o que vale.</p>
+          @for (c of conflicts(); track c.item.numeroItem + c.field.campo) {
+            <fieldset class="conflict-row">
+              <legend>Item {{ c.item.numeroItem }} · {{ c.item.codigo }} · {{ c.field.rotulo }}</legend>
+              <label>
+                <input type="radio" [name]="key(c.item, c.field)" [checked]="decisionOf(c.item, c.field) === 'MANTER_MANUAL'" (change)="decide(c.item, c.field, 'MANTER_MANUAL')" />
+                Manter minha correção (<span class="mono">{{ c.field.manual }}</span>)
+              </label>
+              <label>
+                <input type="radio" [name]="key(c.item, c.field)" [checked]="decisionOf(c.item, c.field) === 'USAR_REGRA'" (change)="decide(c.item, c.field, 'USAR_REGRA')" />
+                Usar a regra (<span class="mono">{{ c.field.conflito?.valorRegra }}</span>)
+              </label>
+            </fieldset>
+          }
+        }
+      }
+
+      <div class="reason">
+        <label for="manual-rect-reason">Motivo (obrigatório)</label>
+        <textarea
+          id="manual-rect-reason"
+          class="form-control"
+          rows="3"
+          [maxLength]="reasonMax + 100"
+          placeholder="Ex.: Fornecedor informou CFOP de venda; a operação é compra para industrialização (pedido 0000, fictício)"
+          [ngModel]="reason()"
+          (ngModelChange)="reason.set($event)"
+        ></textarea>
+        <div class="counter" [class.bad]="reasonLength() > 0 && !reasonOk()">{{ reasonLength() }} / {{ reasonMin }} a {{ reasonMax }} caracteres</div>
+      </div>
+
+      <div class="dialog-actions">
+        <app-button label="Cancelar" severity="secondary" variant="outlined" (onClick)="close()"></app-button>
+        @switch (mode()) {
+          @case ('edit') {
+            <app-button [label]="saving() ? 'Salvando...' : 'Salvar correções'" icon="floppy-disk" [write]="true" [disabled]="!canSave()" (onClick)="save()"></app-button>
+          }
+          @case ('undo') {
+            <app-button [label]="saving() ? 'Desfazendo...' : 'Desfazer todas'" icon="rotate-left" severity="danger" [write]="true" [disabled]="!reasonOk() || saving() || staleVersion() !== null" (onClick)="undoAll()"></app-button>
+          }
+          @case ('conflicts') {
+            <app-button [label]="saving() ? 'Salvando...' : 'Registrar decisão'" icon="check" [write]="true" [disabled]="!reasonOk() || !allDecided() || saving() || staleVersion() !== null" (onClick)="resolveConflicts()"></app-button>
+          }
+        }
+      </div>
+    }
+  </app-modal>
+}

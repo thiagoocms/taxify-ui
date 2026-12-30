@@ -155,6 +155,10 @@ export interface FiscalXmlProdutoDTO {
   cfop?: string;
   /** CFOP as issued, only when the rectified version changed it (cfop then holds the rectified one). */
   cfopEmitido?: string;
+  /** Algum campo do item foi corrigido manualmente na nota. */
+  retificadoManualmente?: boolean;
+  /** Correção manual do item diverge da regra alterada depois. */
+  conflitoRetificacao?: boolean;
   unidadeComercial?: string;
   quantidadeComercial?: number;
   valorUnitarioComercial?: number;
@@ -220,6 +224,10 @@ export interface FiscalXmlSummaryDTO {
   valorTotalNota?: number;
   quantidadeItens: number;
   retificada: boolean;
+  /** Há campo corrigido manualmente (ausente em backend antigo). */
+  retificadaManualmente?: boolean;
+  /** Campos manuais em conflito com a regra (ausente em backend antigo). */
+  conflitosRetificacao?: number;
   direction?: FiscalDirection;
   /** Emitida pela própria empresa (não pode ser retificada). */
   ownIssue: boolean;

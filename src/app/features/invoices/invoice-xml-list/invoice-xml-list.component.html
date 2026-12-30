@@ -243,6 +243,12 @@
       @if (row.retificada) {
         <span class="own-badge" title="Existe uma versão retificada">Retificada</span>
       }
+      @if (row.retificadaManualmente) {
+        <span class="manual-badge" title="Há campos corrigidos manualmente na nota">Retificada manualmente</span>
+      }
+      @if (row.conflitosRetificacao) {
+        <span class="canceled-badge" title="A correção manual diverge da regra do produto alterada depois">Conflito com a regra</span>
+      }
       @if (row.origem && row.origem !== 'SIEG') {
         <span class="own-badge" title="De onde a nota veio">{{ originLabel(row.origem) }}</span>
       }

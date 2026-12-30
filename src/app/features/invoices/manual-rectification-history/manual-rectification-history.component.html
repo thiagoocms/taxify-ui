@@ -1,0 +1,42 @@
+@if (loading()) {
+  <app-loader message="Carregando correções manuais..."></app-loader>
+} @else if (failed()) {
+  <p class="muted" role="alert">
+    Não foi possível carregar o histórico das correções manuais.
+    <button type="button" class="btn btn-sm btn-link p-0" (click)="load()">Tentar de novo</button>
+  </p>
+} @else if (events().length) {
+  <h6 class="title">Correções manuais por campo</h6>
+  <div class="wrapper">
+    <table class="history" data-testid="manual-history">
+      <thead>
+        <tr>
+          <th>Quando / quem</th>
+          <th>Item</th>
+          <th>Campo</th>
+          <th>Ação</th>
+          <th>Emitido</th>
+          <th>Antes</th>
+          <th>Depois</th>
+          <th>Regra</th>
+          <th>Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of events(); track e.id) {
+          <tr>
+            <td>{{ formatDate(e.em, true) }}<div class="muted">{{ e.usuarioNome }}</div></td>
+            <td>{{ e.numeroItem }} <span class="muted">{{ e.codigo }}</span></td>
+            <td>{{ e.rotulo }}</td>
+            <td>{{ actionLabel(e) }}@if (e.regraAtualizada) { <span class="muted"> · regra atualizada</span> }</td>
+            <td class="mono">{{ e.valorEmitido ?? '—' }}</td>
+            <td class="mono">{{ e.valorAntes ?? '—' }}</td>
+            <td class="mono">{{ e.valorDepois ?? '—' }}</td>
+            <td class="mono">{{ e.valorRegra ?? '—' }}</td>
+            <td class="reason">{{ e.motivo }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

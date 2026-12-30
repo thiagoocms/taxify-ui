@@ -62,3 +62,37 @@ describe('FiscalXmlService.getXml', () => {
     controller.verify();
   });
 });
+
+describe('FiscalXmlService: retificação manual', () => {
+  let controller: HttpTestingController;
+  let service: FiscalXmlService;
+  const base = environment.apiUrl + '/integrations/xmls/d1/retificacao-manual';
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    controller = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(FiscalXmlService);
+  });
+
+  afterEach(() => controller.verify());
+
+  it('GET estado, PUT salvar, POST desfazer e conflitos nas rotas da spec', () => {
+    service.estadoRetificacaoManual('d1').subscribe();
+    expect(controller.expectOne(base).request.method).toBe('GET');
+    service.salvarRetificacaoManual('d1', { versao: 0, motivo: 'm', alteracoes: [] }).subscribe();
+    const put = controller.expectOne(base + '');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body.versao).toBe(0);
+    service.desfazerRetificacaoManual('d1', { versao: 1, motivo: 'm' }).subscribe();
+    expect(controller.expectOne(base + '/desfazer').request.method).toBe('POST');
+    service.resolverConflitos('d1', { versao: 1, motivo: 'm', decisoes: [] }).subscribe();
+    expect(controller.expectOne(base + '/conflitos').request.method).toBe('POST');
+  });
+
+  it('histórico: página começa em 0, tamanho padrão 50', () => {
+    service.historicoRetificacaoManual('d1').subscribe();
+    const req = controller.expectOne((r) => r.url === base + '/historico');
+    expect(req.request.params.get('page')).toBe('0');
+    expect(req.request.params.get('size')).toBe('50');
+  });
+});

@@ -69,6 +69,8 @@ const INLINE_ERROR_URLS = [
   /\/dominio-exports(\/|$)/,
   // Ajustar ICMS da nota (Fronteira): o modal mostra cada recusa no lugar (valor, motivo, conflito de versão ou de nível).
   /\/fronteira\/ajustes(\/|$)/,
+  // Retificação manual da nota: o painel mostra cada recusa (campo, motivo, conflito de versão, bloqueio) no lugar.
+  /\/retificacao-manual(\/|$)/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;

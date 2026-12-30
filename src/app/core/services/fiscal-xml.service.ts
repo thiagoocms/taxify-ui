@@ -16,6 +16,13 @@ import {
   ManifestationResultDTO,
   ReviewStatus,
 } from '../models/fiscal-xml.model';
+import {
+  ManualRectificationInput,
+  RectificationEvent,
+  RectificationState,
+  ResolveConflictsInput,
+  UndoAllInput,
+} from '../models/manual-rectification.model';
 import { Page } from '../models/page.model';
 
 interface FiscalXmlDownloadResultResponse extends Omit<FiscalXmlDownloadResultDTO, 'totalItemsFound'> {
@@ -115,5 +122,32 @@ export class FiscalXmlService {
 
   retificar(documentId: string): Observable<FiscalXmlRectificationResultDTO> {
     return this.http.post<FiscalXmlRectificationResultDTO>(`${this.baseUrl}/${documentId}/retificar`, {});
+  }
+
+  // Retificação manual (unitária): estado, salvar, desfazer, conflitos e histórico.
+  estadoRetificacaoManual(documentId: string): Observable<RectificationState> {
+    return this.http.get<RectificationState>(this.manualUrl(documentId));
+  }
+
+  salvarRetificacaoManual(documentId: string, input: ManualRectificationInput): Observable<RectificationState> {
+    return this.http.put<RectificationState>(this.manualUrl(documentId), input);
+  }
+
+  desfazerRetificacaoManual(documentId: string, input: UndoAllInput): Observable<RectificationState> {
+    return this.http.post<RectificationState>(`${this.manualUrl(documentId)}/desfazer`, input);
+  }
+
+  resolverConflitos(documentId: string, input: ResolveConflictsInput): Observable<RectificationState> {
+    return this.http.post<RectificationState>(`${this.manualUrl(documentId)}/conflitos`, input);
+  }
+
+  historicoRetificacaoManual(documentId: string, page = 0, size = 50): Observable<Page<RectificationEvent>> {
+    return this.http.get<Page<RectificationEvent>>(`${this.manualUrl(documentId)}/historico`, {
+      params: { page: String(page), size: String(size) },
+    });
+  }
+
+  private manualUrl(documentId: string): string {
+    return `${this.baseUrl}/${documentId}/retificacao-manual`;
   }
 }

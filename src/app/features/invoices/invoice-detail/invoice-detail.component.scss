@@ -853,3 +853,19 @@ $line: #eef0f4;
     }
   }
 }
+
+.manual-seal {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #1f3d73;
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: middle;
+  &.conflict {
+    background: #842029;
+  }
+}

@@ -110,6 +110,8 @@
       </div>
     </section>
 
+    <app-manual-rectification [documentId]="nota.id" (changed)="onManualChanged($event)"></app-manual-rectification>
+
     <!-- Abas -->
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" [class.active]="tab() === 'resumo'" (click)="selectTab('resumo')">Resumo</button>
@@ -232,6 +234,12 @@
                         }
                       </td>
                       <td class="mono">
+                        @if (produto.retificadoManualmente) {
+                          <span class="manual-seal" title="Campo corrigido manualmente neste item">manual</span>
+                        }
+                        @if (produto.conflitoRetificacao) {
+                          <span class="manual-seal conflict" title="A correção manual diverge da regra alterada depois">conflito</span>
+                        }
                         <span [class.diverge]="divergence?.cfopCorreto && divergence?.cfopCorreto !== divergence?.cfopAtual">{{ produto.cfop || '—' }}</span>
                         @if (divergence?.cfopCorreto && divergence?.cfopCorreto !== divergence?.cfopAtual) {
                           <div class="correct">→ {{ divergence?.cfopCorreto }}</div>
@@ -452,6 +460,9 @@
           }
 
           <app-table [columns]="auditColumns()" [data]="auditLogs()" [config]="auditTableConfig"></app-table>
+          @if (documentId(); as docId) {
+            <app-manual-rectification-history [documentId]="docId" [refreshKey]="manualRevision()"></app-manual-rectification-history>
+          }
         }
 
         @case ('xml') {
