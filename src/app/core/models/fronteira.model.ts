@@ -107,6 +107,16 @@ export interface FronteiraCfopCountDTO {
   cfop: string;
   tipo: 'FORNECEDOR' | 'ENTRADA';
   itens: number;
+  /** Quantos dos itens contados têm este CFOP vindo de retificação (FR-RV-05). Ausente = 0. */
+  itensRetificados?: number;
+}
+
+export type FronteiraCfopSource = 'RECTIFIED' | 'PRODUCT_RULE' | 'SUPPLIER';
+
+/** Troca de CFOP de uma nota retificada: o que o fornecedor emitiu e o retificado. */
+export interface FronteiraCfopSwapDTO {
+  fornecedor: string;
+  retificado: string;
 }
 
 export interface FronteiraRuleItemDTO {
@@ -126,6 +136,10 @@ export interface FronteiraRuleItemDTO {
   cfopEfetivo: string | null;
   cfopEntrada: string | null;
   retificada: boolean;
+  /** FR-RV-01/03 (aditivos: podem faltar). */
+  cfopRetificado?: boolean;
+  cfopOrigem?: FronteiraCfopSource | null;
+  cfopOrigemLabel?: string | null;
   valorProduto: number;
   tratamentoAtual: string;
   tratamentoAtualLabel: string;
@@ -215,6 +229,12 @@ export interface FronteiraItemCalcDTO {
   descricao?: string | null;
   ncm?: string | null;
   cfop?: string | null;
+  /** FR-RV-01/03 (aditivos: podem faltar). O cfopEntrada é o que o cálculo usou. */
+  cfopEfetivo?: string | null;
+  cfopEntrada?: string | null;
+  cfopOrigem?: FronteiraCfopSource | null;
+  cfopOrigemLabel?: string | null;
+  cfopRetificado?: boolean;
   tratamento: string;
   tratamentoLabel: string;
   partida: number;
@@ -309,6 +329,9 @@ export interface FronteiraNoteRefDTO {
   valorTotalNota?: number | null;
   naturezaOperacao?: string | null;
   cfops: string[];
+  /** FR-RV-02 (aditivos: podem faltar). */
+  cfopRetificado?: boolean;
+  cfopTrocas?: FronteiraCfopSwapDTO[];
   cancelada: boolean;
   divergencias?: FiscalXmlDivergenceSummaryDTO | null;
   /** Chave de acesso da NF-e (44 dígitos). */
@@ -346,6 +369,8 @@ export interface FronteiraUnchargedDTO {
   issueDate?: string | null;
   valorTotalNota?: number | null;
   cfops: string[];
+  cfopRetificado?: boolean;
+  cfopTrocas?: FronteiraCfopSwapDTO[];
   /** Prévia: o ICMS que o Taxify calcula para a nota. */
   calculo?: FronteiraNoteCalcDTO | null;
 }

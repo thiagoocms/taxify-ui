@@ -22,9 +22,9 @@
         <div class="cfop-field">
           <app-chips-input
             [formControl]="form.controls.cfops"
-            label="CFOP do fornecedor"
+            label="CFOP"
             placeholder="Ex.: 6102"
-            hint="Digite e tecle Enter. Só as notas do extrato com XML têm CFOP."
+            hint="Do fornecedor, retificado ou de entrada. Tecle Enter a cada um. Só as notas do extrato com XML têm CFOP."
             listLabel="CFOPs do filtro"
             [normalize]="normalizeCfop"
             [validate]="validateCfop"
@@ -238,7 +238,7 @@
     <div class="cell-sub">
       {{ formatDocument(row.cnpjEmitente) }} · NF {{ formatCurrency(row.valorNota) }}
       @if (row.nota?.issueDate) { · emitida em {{ row.nota.issueDate | displayDate: 'date' }} }
-      @if (row.nota?.cfops?.length) { · CFOP {{ row.nota.cfops.join(', ') }} }
+      @if (noteCfopText(row.nota?.cfops, row.nota?.cfopTrocas); as cfopText) { · {{ cfopText }} @if (row.nota?.cfopRetificado) { <span class="badge text-bg-warning" [attr.title]="cfopSwapsTitle(row.nota?.cfopTrocas)">{{ rectifiedBadge }}</span> } }
     </div>
   </div>
 </ng-template>
@@ -292,7 +292,7 @@
     </div>
     <div class="cell-sub">
       emitida em {{ row.issueDate | displayDate: 'date' }}
-      @if (row.cfops?.length) { · CFOP {{ row.cfops.join(', ') }} }
+      @if (noteCfopText(row.cfops, row.cfopTrocas); as cfopText) { · {{ cfopText }} @if (row.cfopRetificado) { <span class="badge text-bg-warning" [attr.title]="cfopSwapsTitle(row.cfopTrocas)">{{ rectifiedBadge }}</span> } }
     </div>
   </div>
 </ng-template>
@@ -495,7 +495,9 @@
           <summary class="calc-item-head">
             <span class="calc-item-title">
               <strong>Item {{ item.numeroItem }}</strong> · {{ item.descricao }}
-              <span class="cell-sub d-block">código {{ item.codigo || '—' }} · NCM {{ item.ncm || '—' }} · CFOP {{ item.cfop || '—' }}</span>
+              <span class="cell-sub d-block">código {{ item.codigo || '—' }} · NCM {{ item.ncm || '—' }} · {{ itemHeaderCfop(item) }}
+                @if (item.cfopRetificado && item.cfop && item.cfopEfetivo) { <span class="badge text-bg-warning" [attr.title]="cfopSwapTitle(item.cfop, item.cfopEfetivo)">{{ rectifiedBadge }}</span> }
+                @if (itemEntryNote(item); as entry) { · {{ entry }} }</span>
             </span>
             <span class="calc-item-side">
               <span [class]="'state-badge ' + (item.tratamento === 'SEM_REGRA' ? 'info' : '')">{{ item.tratamentoLabel }}</span>
@@ -613,7 +615,7 @@
             (ngModelChange)="updateForm({ cfops: $event })"
             label="CFOP (vazio = todos)"
             placeholder="Ex.: 6102"
-            hint="Do fornecedor (6102) ou de entrada (2102). Tecle Enter a cada um."
+            hint="A regra pega o item pelo CFOP do fornecedor (6102), pelo retificado (2551) ou pelo de entrada (2102). Tecle Enter a cada um."
             listLabel="CFOPs da regra"
             [normalize]="normalizeCfop"
             [validate]="validateCfop"
@@ -646,8 +648,9 @@
                   <span class="cell-sub">CFOPs do mês (clique para somar à regra):</span>
                   @for (c of ri.cfopsDoMes; track c.cfop + c.tipo) {
                     <button type="button" class="chip" [disabled]="(f.cfops ?? []).includes(c.cfop) || (f.cfops ?? []).length >= cfopMax" (click)="addCfopFromSuggestion(c.cfop)"
-                      [attr.title]="c.tipo === 'ENTRADA' ? 'CFOP de entrada' : 'CFOP do fornecedor'">
+                      [attr.title]="cfopCountRectifiedTitle(c) ?? (c.tipo === 'ENTRADA' ? 'CFOP de entrada' : 'CFOP do fornecedor')">
                       {{ c.cfop }} <small>{{ c.tipo === 'ENTRADA' ? 'entrada' : 'fornecedor' }} · {{ c.itens }}</small>
+                      @if (cfopCountRectifiedTitle(c)) { <small class="badge text-bg-warning">{{ rectifiedBadge }}</small> }
                     </button>
                   }
                 </div>
@@ -672,7 +675,7 @@
                           <td>{{ it.fornecedorNome || '—' }}<span class="cell-sub d-block">{{ formatDocument(it.cnpjFornecedor) }}{{ it.uf ? ' · ' + it.uf : '' }}</span></td>
                           <td>{{ it.descricao || '—' }}<span class="cell-sub d-block">código {{ it.codigo || '—' }}</span></td>
                           <td>{{ it.ncm || '—' }}</td>
-                          <td>{{ itemCfopPath(it) }} @if (it.retificada) { <span class="badge text-bg-warning">retificada</span> }</td>
+                          <td>{{ itemCfopPath(it) }} @if (it.cfopRetificado) { <span class="badge text-bg-warning" [attr.title]="cfopSwapTitle(it.cfopFornecedor || '', it.cfopEfetivo || '')">{{ rectifiedBadge }}</span> } @else if (it.retificada) { <span class="badge text-bg-warning">retificada</span> }</td>
                           <td>{{ it.tratamentoAtualLabel }}
                             @if (it.semEfeito) {
                               <span class="badge text-bg-secondary" title="Devolução, remessa ou ST retido: nenhuma regra muda este item.">não muda</span>

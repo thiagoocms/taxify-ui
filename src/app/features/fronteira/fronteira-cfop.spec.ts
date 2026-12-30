@@ -1,5 +1,5 @@
 import { FronteiraCfopFilterDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
-import { itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, ruleCfopLabel, ruleCfopTitle, cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { cfopCountRectifiedTitle, itemEntryNote, itemHeaderCfop, noteCfopText, cfopSwapsTitle, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, ruleCfopLabel, ruleCfopTitle, cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 
 const lines = [1, 2, 3, 4].map((linha) => ({ linha }) as FronteiraLineDTO);
 const uncharged = ['u1', 'u2'].map((documentId) => ({ documentId }) as FronteiraUnchargedDTO);
@@ -61,9 +61,32 @@ describe('fronteira rule items helpers (F-03)', () => {
     expect(touchesRuleCriteria({ fundamento: 'x' })).toBeFalse();
   });
 
-  it('shows the cfop path and the rectified effective one', () => {
+  it('shows the cfop path and the rectified one', () => {
     expect(itemCfopPath({ cfopFornecedor: '6910', cfopEfetivo: '6910', cfopEntrada: '2910' })).toBe('6910 → 2910');
-    expect(itemCfopPath({ cfopFornecedor: '6102', cfopEfetivo: '2910', cfopEntrada: '2102' })).toBe('6102 → efetivo 2910 → 2102');
+    expect(itemCfopPath({ cfopFornecedor: '6102', cfopEfetivo: '2551', cfopEntrada: '2551', cfopRetificado: true })).toBe('6102 → 2551');
+  });
+
+  it('formats the note cfop with the swap', () => {
+    expect(noteCfopText(['6102', '6403'], [{ fornecedor: '6102', retificado: '2551' }])).toBe('CFOP 6102 → 2551, 6403');
+    expect(noteCfopText(['6102'], undefined)).toBe('CFOP 6102');
+    expect(noteCfopText([], [])).toBeNull();
+    expect(cfopSwapsTitle([])).toBeNull();
+    expect(cfopSwapsTitle([{ fornecedor: '6102', retificado: '2551' }])).toContain('retificada para 2551');
+  });
+
+  it('formats the item header and the entry origin', () => {
+    expect(itemHeaderCfop({ cfop: '6102', cfopEfetivo: '2551', cfopRetificado: true })).toBe('CFOP 6102 → 2551');
+    expect(itemHeaderCfop({ cfop: '6102' })).toBe('CFOP 6102');
+    expect(itemEntryNote({ cfopEntrada: '2551', cfopOrigem: 'RECTIFIED', cfopOrigemLabel: 'retificado' })).toBe('entrada 2551 (retificado)');
+    expect(itemEntryNote({ cfopEntrada: '1556', cfopOrigem: 'PRODUCT_RULE' })).toBe('entrada 1556 (regra do produto)');
+    expect(itemEntryNote({ cfopEntrada: '2102', cfopOrigem: 'SUPPLIER' })).toBeNull();
+    expect(itemEntryNote({})).toBeNull();
+  });
+
+  it('explains the rectified chip', () => {
+    expect(cfopCountRectifiedTitle({ itensRetificados: 1 })).toBe('1 item com este CFOP veio de retificação');
+    expect(cfopCountRectifiedTitle({ itensRetificados: 3 })).toContain('3 itens');
+    expect(cfopCountRectifiedTitle({})).toBeNull();
   });
 
   it('builds the headline and the page count', () => {

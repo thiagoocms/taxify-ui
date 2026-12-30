@@ -1,4 +1,4 @@
-import { FronteiraCfopFilterDTO, FronteiraRuleItemDTO, FronteiraRuleItemsDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
+import { FronteiraCfopCountDTO, FronteiraCfopSwapDTO, FronteiraItemCalcDTO, FronteiraCfopFilterDTO, FronteiraRuleItemDTO, FronteiraRuleItemsDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
 
 /**
  * Recorte por CFOP (CF-RN-24): o relatório vem inteiro e o bloco `cfopFilter` diz quais linhas casam.
@@ -53,12 +53,51 @@ export function touchesRuleCriteria(patch: object): boolean {
   return Object.keys(patch).some((key) => RULE_CRITERIA_KEYS.includes(key));
 }
 
-/** "6910 → 2910"; com efetivo diferente do fornecedor (nota retificada): "6102 → efetivo 2910 → 2102". */
-export function itemCfopPath(item: Pick<FronteiraRuleItemDTO, 'cfopFornecedor' | 'cfopEfetivo' | 'cfopEntrada'>): string {
-  const parts = [item.cfopFornecedor || '—'];
-  if (item.cfopEfetivo && item.cfopEfetivo !== item.cfopFornecedor) parts.push(`efetivo ${item.cfopEfetivo}`);
-  parts.push(item.cfopEntrada || '—');
-  return parts.join(' → ');
+/** "6910 → 2910"; nota retificada com CFOP trocado (FR-RV-05): "6102 → 2551" (o selo "retificado" vai ao lado). */
+export function itemCfopPath(item: Pick<FronteiraRuleItemDTO, 'cfopFornecedor' | 'cfopEfetivo' | 'cfopEntrada' | 'cfopRetificado'>): string {
+  const supplier = item.cfopFornecedor || '—';
+  if (item.cfopRetificado) return `${supplier} → ${item.cfopEfetivo || item.cfopEntrada || '—'}`;
+  return `${supplier} → ${item.cfopEntrada || '—'}`;
+}
+
+export const CFOP_RECTIFIED_BADGE = 'retificado';
+
+/** Tooltip do selo "retificado" (FR-RV-04). */
+export function cfopSwapTitle(supplier: string, rectified: string): string {
+  return `O fornecedor emitiu ${supplier}; a nota foi retificada para ${rectified}. O cálculo usa ${rectified}.`;
+}
+
+/** Tooltip do selo na nota: junta todas as trocas. */
+export function cfopSwapsTitle(swaps: readonly FronteiraCfopSwapDTO[] | null | undefined): string | null {
+  if (!swaps?.length) return null;
+  return swaps.map((s) => cfopSwapTitle(s.fornecedor, s.retificado)).join(' ');
+}
+
+/** "CFOP 6102 → 2551, 6403" (FR-RV-04): o CFOP do fornecedor trocado pelo retificado; sem CFOP, null. */
+export function noteCfopText(cfops: readonly string[] | null | undefined, swaps?: readonly FronteiraCfopSwapDTO[] | null): string | null {
+  if (!cfops?.length) return null;
+  const byOrigin = new Map((swaps ?? []).map((s) => [s.fornecedor, s.retificado]));
+  const parts = cfops.map((c) => (byOrigin.has(c) ? `${c} → ${byOrigin.get(c)}` : c));
+  return `CFOP ${parts.join(', ')}`;
+}
+
+/** Cabeçalho do item: "CFOP 6102 → 2551" quando retificado; senão "CFOP 6102". */
+export function itemHeaderCfop(item: Pick<FronteiraItemCalcDTO, 'cfop' | 'cfopEfetivo' | 'cfopRetificado'>): string {
+  const supplier = item.cfop || '—';
+  return item.cfopRetificado && item.cfopEfetivo ? `CFOP ${supplier} → ${item.cfopEfetivo}` : `CFOP ${supplier}`;
+}
+
+/** "entrada 2551 (retificado)"; com origem SUPPLIER (ou ausente) não acrescenta nada. */
+export function itemEntryNote(item: Pick<FronteiraItemCalcDTO, 'cfopEntrada' | 'cfopOrigem' | 'cfopOrigemLabel'>): string | null {
+  if (!item.cfopEntrada || !item.cfopOrigem || item.cfopOrigem === 'SUPPLIER') return null;
+  const label = item.cfopOrigemLabel || (item.cfopOrigem === 'RECTIFIED' ? 'retificado' : 'regra do produto');
+  return `entrada ${item.cfopEntrada} (${label})`;
+}
+
+/** Tooltip do chip de CFOP do mês com itens vindos de retificação (FR-RV-05). */
+export function cfopCountRectifiedTitle(c: Pick<FronteiraCfopCountDTO, 'itensRetificados'>): string | null {
+  const n = c.itensRetificados ?? 0;
+  return n > 0 ? `${n} ${n === 1 ? 'item com este CFOP veio' : 'itens com este CFOP vieram'} de retificação` : null;
 }
 
 export function ruleItemsHeadline(result: Pick<FronteiraRuleItemsDTO, 'totalItens' | 'totalNotas'>, monthText: string): string {

@@ -51,7 +51,7 @@ import {
   parseCfopsParam,
   validateCfop,
 } from '../../shared/utils/cfop';
-import { itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { CFOP_RECTIFIED_BADGE, cfopCountRectifiedTitle, cfopSwapsTitle, cfopSwapTitle, itemEntryNote, itemHeaderCfop, noteCfopText, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 import { FormulaEditorComponent, formulaIssues } from './formula-editor/formula-editor.component';
 import { monthLabel } from '../assessment/assessment-format';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -155,6 +155,13 @@ export class FronteiraComponent implements OnInit {
   protected readonly ruleCfopLimitMessage = ruleCfopLimitMessage;
   protected readonly ruleCfopTitle = ruleCfopTitle;
   protected readonly itemCfopPath = itemCfopPath;
+  protected readonly rectifiedBadge = CFOP_RECTIFIED_BADGE;
+  protected readonly cfopCountRectifiedTitle = cfopCountRectifiedTitle;
+  protected readonly cfopSwapsTitle = cfopSwapsTitle;
+  protected readonly cfopSwapTitle = cfopSwapTitle;
+  protected readonly itemEntryNote = itemEntryNote;
+  protected readonly itemHeaderCfop = itemHeaderCfop;
+  protected readonly noteCfopText = noteCfopText;
   protected readonly ruleItemsHeadline = ruleItemsHeadline;
   protected readonly ruleItemsTotalPages = ruleItemsTotalPages;
 
