@@ -74,6 +74,8 @@ export interface FronteiraRuleDTO {
   cnpjFornecedor?: string | null;
   /** CFOPs em que a regra vale (fornecedor, efetivo ou de entrada); vazio = qualquer CFOP. Sempre presente na saída. */
   cfops: string[];
+  /** UFs do fornecedor em que a regra vale; vazio = qualquer UF. Sempre presente na saída. */
+  ufs: string[];
   aliquota?: number | null;
   mva?: number | null;
   percentual?: number | null;
@@ -98,9 +100,11 @@ export interface FronteiraRuleDTO {
   createdDate?: string | null;
 }
 
-export type FronteiraRuleInput = Omit<FronteiraRuleDTO, 'id' | 'enabled' | 'reviewed' | 'reviewedBy' | 'reviewedAt' | 'createdBy' | 'createdDate' | 'cfops'> & {
+export type FronteiraRuleInput = Omit<FronteiraRuleDTO, 'id' | 'enabled' | 'reviewed' | 'reviewedBy' | 'reviewedAt' | 'createdBy' | 'createdDate' | 'cfops' | 'ufs'> & {
   /** O front sempre manda a lista (vazia = qualquer CFOP). */
   cfops?: string[] | null;
+  /** O front sempre manda a lista (vazia = qualquer UF). */
+  ufs?: string[] | null;
 };
 
 export interface FronteiraCfopCountDTO {
@@ -109,6 +113,11 @@ export interface FronteiraCfopCountDTO {
   itens: number;
   /** Quantos dos itens contados têm este CFOP vindo de retificação (FR-RV-05). Ausente = 0. */
   itensRetificados?: number;
+}
+
+export interface FronteiraUfCountDTO {
+  uf: string;
+  itens: number;
 }
 
 export type FronteiraCfopSource = 'RECTIFIED' | 'PRODUCT_RULE' | 'SUPPLIER';
@@ -155,6 +164,8 @@ export interface FronteiraRuleItemsDTO {
   page: number;
   size: number;
   cfopsDoMes: FronteiraCfopCountDTO[];
+  /** UFs dos itens que passam em todos os critérios menos a UF (contagem desc., depois sigla). */
+  ufsDoMes: FronteiraUfCountDTO[];
   itens: FronteiraRuleItemDTO[];
 }
 
@@ -324,6 +335,8 @@ export interface FronteiraSummaryDTO {
 
 export interface FronteiraNoteRefDTO {
   documentId: string;
+  /** UF do emitente no XML. */
+  emitenteUf?: string | null;
   emitenteNome?: string | null;
   issueDate?: string | null;
   valorTotalNota?: number | null;
@@ -387,10 +400,12 @@ export interface FronteiraCfopTotalsDTO {
   unchargedPreview: number;
 }
 
-/** Recorte por CFOP: o relatório continua inteiro e este bloco diz quais linhas casam. Null sem `cfops`. */
+/** Recorte por CFOP e/ou UF: o relatório continua inteiro e este bloco diz quais linhas casam. Null sem `cfops` e sem `ufs`. */
 export interface FronteiraCfopFilterDTO {
   /** A lista canônica (normalizada, sem repetidos, em ordem crescente). */
   cfops: string[];
+  /** UFs do recorte (lista canônica); [] sem UF. Aditivo: pode faltar. */
+  ufs?: string[];
   /** `linha` de cada linha do extrato que casa. */
   matchingLines: number[];
   /** `documentId` de cada entrada sem cobrança que casa. */

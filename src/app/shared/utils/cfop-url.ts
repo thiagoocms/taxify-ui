@@ -31,16 +31,28 @@ export function replaceCfopsInUrl(
   destroyRef: DestroyRef,
   onOpen = false,
 ): void {
+  replaceListParamsInUrl(router, route, () => ({ cfops: cfopsToParam(cfops()) }), destroyRef, onOpen);
+}
+
+/** Igual a {@link replaceCfopsInUrl}, para vários parâmetros de lista de uma vez (`cfops`, `ufs`): uma única navegação, sem uma cancelar a outra. */
+export function replaceListParamsInUrl(
+  router: Router,
+  route: ActivatedRoute,
+  params: () => Readonly<Record<string, string | null>>,
+  destroyRef: DestroyRef,
+  onOpen = false,
+): void {
   let destroyed = false;
   destroyRef.onDestroy(() => (destroyed = true));
 
   const apply = (): void => {
-    const wanted = cfopsToParam(cfops());
-    if (destroyed || wanted === route.snapshot.queryParamMap.get('cfops')) {
+    const wanted = params();
+    const current = route.snapshot.queryParamMap;
+    if (destroyed || Object.entries(wanted).every(([key, value]) => value === current.get(key))) {
       return;
     }
     router
-      .navigate([], { relativeTo: route, queryParams: { cfops: wanted }, queryParamsHandling: 'merge', replaceUrl: true })
+      .navigate([], { relativeTo: route, queryParams: wanted, queryParamsHandling: 'merge', replaceUrl: true })
       .catch(() => undefined);
   };
 

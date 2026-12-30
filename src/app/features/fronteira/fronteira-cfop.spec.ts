@@ -1,5 +1,5 @@
 import { FronteiraCfopFilterDTO, FronteiraLineDTO, FronteiraUnchargedDTO } from '../../core/models/fronteira.model';
-import { cfopCountRectifiedTitle, itemEntryNote, itemHeaderCfop, noteCfopText, cfopSwapsTitle, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, ruleCfopLabel, ruleCfopTitle, cfopBandTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { cfopCountRectifiedTitle, itemEntryNote, itemHeaderCfop, noteCfopText, cfopSwapsTitle, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, ruleCfopLabel, ruleCfopTitle, cfopBandTitle, selectionBandTitle, selectionText, monthUfs, ufSuggestions, ruleUfLabel, ruleUfTitle, ruleScopeTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 
 const lines = [1, 2, 3, 4].map((linha) => ({ linha }) as FronteiraLineDTO);
 const uncharged = ['u1', 'u2'].map((documentId) => ({ documentId }) as FronteiraUnchargedDTO);
@@ -95,5 +95,34 @@ describe('fronteira rule items helpers (F-03)', () => {
     expect(ruleItemsHeadline({ totalItens: 1, totalNotas: 1 }, 'dezembro/2026')).toContain('1 item em 1 nota');
     expect(ruleItemsTotalPages({ totalItens: 120, size: 50 })).toBe(3);
     expect(ruleItemsTotalPages({ totalItens: 0, size: 50 })).toBe(0);
+  });
+});
+
+describe('filtro por UF (funções de exibição)', () => {
+  it('rótulo do recorte combinado', () => {
+    expect(selectionBandTitle(['2102'], [])).toBe('Notas com CFOP 2102');
+    expect(selectionBandTitle(['2102'], ['MG', 'RN'])).toBe('Notas de MG, RN com CFOP 2102');
+    expect(selectionBandTitle([], ['MG', 'RN'])).toBe('Notas de MG, RN');
+    expect(selectionText(['2102'], ['RN'])).toBe('de RN com CFOP 2102');
+    expect(selectionText([], ['RN'])).toBe('de RN');
+  });
+  it('aviso de linha sem XML só com CFOP', () => {
+    expect(withoutXmlMessage(1, false)).toBeNull();
+    expect(withoutXmlMessage(1)).toContain('sem XML');
+  });
+  it('UFs do mês: nota, extrato e entrada sem cobrança, e sugestões com as do mês primeiro', () => {
+    const rep = {
+      lines: [{ uf: 'RN', nota: { emitenteUf: 'mg' } }, { uf: 'sp', nota: null }, { uf: null, nota: null }],
+      semCobranca: [{ emitenteUf: 'BA' }],
+    } as never;
+    expect(monthUfs(rep)).toEqual(['BA', 'MG', 'SP']);
+    expect(ufSuggestions(['MG'], ['AC', 'MG', 'RN']).map((s) => s.value)).toEqual(['MG', 'AC', 'RN']);
+  });
+  it('rótulo da regra: até 3 por extenso, acima +N com tooltip', () => {
+    expect(ruleUfLabel([])).toBeNull();
+    expect(ruleUfLabel(['MG', 'RN'])).toBe('UF MG, RN');
+    expect(ruleUfLabel(['MG', 'RN', 'SP', 'BA', 'CE'])).toBe('UF MG, RN, SP +2');
+    expect(ruleUfTitle(['MG', 'RN', 'SP', 'BA'])).toBe('UF MG, RN, SP, BA');
+    expect(ruleScopeTitle({ cfops: ['1'], ufs: ['MG', 'RN', 'SP', 'BA'] })).toBe('UF MG, RN, SP, BA');
   });
 });

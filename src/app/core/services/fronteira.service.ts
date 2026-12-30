@@ -10,8 +10,8 @@ export class FronteiraService {
 
   constructor(private readonly http: HttpClient) {}
 
-  /** Comparativo de um período ("2026-11"); sem período = o último importado. Com `cfops`, vem o bloco `cfopFilter`. */
-  report(companyId: string, periodo?: string | null, cfops: readonly string[] = []): Observable<FronteiraReportDTO> {
+  /** Comparativo de um período ("2026-11"); sem período = o último importado. Com `cfops` e/ou `ufs` (combinam com E), vem o bloco `cfopFilter`. */
+  report(companyId: string, periodo?: string | null, cfops: readonly string[] = [], ufs: readonly string[] = []): Observable<FronteiraReportDTO> {
     let params = new HttpParams().set('companyId', companyId);
     if (periodo) {
       params = params.set('periodo', periodo);
@@ -19,6 +19,9 @@ export class FronteiraService {
     // Parâmetro repetido (cfops=6102&cfops=6403); só o relatório da tela é recortado, os arquivos não.
     for (const cfop of cfops) {
       params = params.append('cfops', cfop);
+    }
+    for (const uf of ufs) {
+      params = params.append('ufs', uf);
     }
     return this.http.get<FronteiraReportDTO>(this.baseUrl, { params });
   }

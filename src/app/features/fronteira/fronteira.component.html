@@ -33,6 +33,24 @@
             [limitMessage]="cfopLimitMessage"
           ></app-chips-input>
         </div>
+        <div class="cfop-field uf-field">
+          <app-chips-input
+            [formControl]="form.controls.ufs"
+            label="UF do fornecedor"
+            placeholder="Ex.: MG"
+            hint="Estado do emitente da nota. Combina com o CFOP. Tecle Enter a cada um."
+            listLabel="UFs do filtro"
+            [normalize]="normalizeUf"
+            [validate]="validateUf"
+            [maxItems]="ufMax"
+            [duplicateMessage]="ufDuplicateMessage"
+            [limitMessage]="ufLimitMessage"
+            [suggestions]="ufOptions()"
+            [suggestionsMinChars]="1"
+            [suggestionsDebounceMs]="0"
+            [maxSuggestions]="27"
+          ></app-chips-input>
+        </div>
       }
     </div>
     <div class="period-chips" role="group" aria-label="Visão">
@@ -92,8 +110,8 @@
       } @else if (cfopFilter()) {
         <div class="empty-hero">
           <fa-icon [icon]="['fas', 'circle-check']" class="empty-hero-icon"></fa-icon>
-          <h6>Nenhuma entrada do mês com esse CFOP</h6>
-          <p>Nenhuma entrada interestadual de {{ monthLabel(r.periodo) }} tem item com CFOP {{ cfopFilter()!.cfops.join(', ') }}.</p>
+          <h6>Nenhuma entrada do mês neste recorte</h6>
+          <p>Nenhuma entrada interestadual de {{ monthLabel(r.periodo) }} {{ selectionText(cfopFilter()!.cfops, cfopFilter()!.ufs) }}.</p>
         </div>
       } @else {
         <div class="empty-hero">
@@ -187,7 +205,9 @@
           <p class="cfop-empty" role="status">
             @if (cfopFilter(); as cf) {
               @if (filter()) {
-                Nenhuma nota do extrato com CFOP {{ cf.cfops.join(', ') }} entra no filtro rápido escolhido.
+                Nenhuma nota do extrato {{ selectionText(cf.cfops, cf.ufs) }} entra no filtro rápido escolhido.
+              } @else if (cf.ufs?.length) {
+                Nenhuma nota do extrato {{ selectionText(cf.cfops, cf.ufs) }}.
               } @else {
                 Nenhuma nota do extrato tem item com CFOP {{ cf.cfops.join(', ') }}.
               }
@@ -204,7 +224,7 @@
       @if (scopedUncharged().length) {
         <h6 class="section-title">
           @if (cfopFilter(); as cf) {
-            Entradas interestaduais com CFOP {{ cf.cfops.join(', ') }} que o extrato não cobra ({{ scopedUncharged().length }}) · prévia {{ formatCurrency(cf.totals.unchargedPreview) }}
+            Entradas interestaduais {{ selectionText(cf.cfops, cf.ufs) }} que o extrato não cobra ({{ scopedUncharged().length }}) · prévia {{ formatCurrency(cf.totals.unchargedPreview) }}
           } @else {
             Entradas interestaduais do mês que o extrato não cobra ({{ r.semCobranca.length }}) · prévia {{ formatCurrency(r.previaIcms) }}
           }
@@ -329,7 +349,7 @@
 
 <ng-template #ruleScopeCell let-row="row">
   <div>
-    <span [attr.title]="ruleCfopTitle(row.cfops)">{{ ruleScope(row) }}</span>
+    <span [attr.title]="ruleScopeTitle(row)">{{ ruleScope(row) }}</span>
     @if (row.descricao) { <div class="cell-sub">{{ row.descricao }}</div> }
     @if (row.fundamento) { <div class="cell-sub">{{ row.fundamento }} @if (row.link) { · <a [href]="row.link" target="_blank" rel="noopener">fonte</a> }</div> }
   </div>
@@ -625,7 +645,27 @@
             [limitMessage]="ruleCfopLimitMessage"
           ></app-chips-input>
         </div>
-        <div class="cell-sub">A mais específica vence: produto, fornecedor, CEST, o NCM mais longo e o CFOP; a da empresa vence a geral.</div>
+        <div class="rf-cfop">
+          <app-chips-input
+            #ruleUfs
+            [ngModel]="f.ufs ?? []"
+            (ngModelChange)="updateForm({ ufs: $event })"
+            label="UF do fornecedor (vazio = todas)"
+            placeholder="Ex.: MG"
+            hint="Estado do emitente da nota. Tecle Enter a cada um."
+            listLabel="UFs da regra"
+            [normalize]="normalizeUf"
+            [validate]="validateUf"
+            [maxItems]="ufMax"
+            [duplicateMessage]="ruleUfDuplicateMessage"
+            [limitMessage]="ruleUfLimitMessage"
+            [suggestions]="allUfOptions"
+            [suggestionsMinChars]="1"
+            [suggestionsDebounceMs]="0"
+            [maxSuggestions]="27"
+          ></app-chips-input>
+        </div>
+        <div class="cell-sub">A mais específica vence: produto, fornecedor, CEST, o NCM mais longo, o CFOP e a UF; a da empresa vence a geral.</div>
         <div class="rule-items">
           @if (companyId()) {
             <app-button label="Ver itens que a regra pega" variant="outlined" severity="secondary" [disabled]="ruleItemsLoading()"
@@ -652,6 +692,17 @@
                       [attr.title]="cfopCountRectifiedTitle(c) ?? (c.tipo === 'ENTRADA' ? 'CFOP de entrada' : 'CFOP do fornecedor')">
                       {{ c.cfop }} <small>{{ c.tipo === 'ENTRADA' ? 'entrada' : 'fornecedor' }} · {{ c.itens }}</small>
                       @if (cfopCountRectifiedTitle(c)) { <small class="badge text-bg-warning">{{ rectifiedBadge }}</small> }
+                    </button>
+                  }
+                </div>
+              }
+              @if (ri.ufsDoMes?.length) {
+                <div class="rule-items-suggest" role="group" aria-label="UFs do mês">
+                  <span class="cell-sub">UFs do mês (clique para somar à regra):</span>
+                  @for (u of ri.ufsDoMes; track u.uf) {
+                    <button type="button" class="chip" [disabled]="(f.ufs ?? []).includes(u.uf) || (f.ufs ?? []).length >= ufMax" (click)="addUfFromSuggestion(u.uf)"
+                      title="UF do fornecedor">
+                      {{ u.uf }} <small>{{ u.itens }} {{ u.itens === 1 ? 'item' : 'itens' }}</small>
                     </button>
                   }
                 </div>
@@ -775,8 +826,8 @@
 </app-modal>
 
 <ng-template #cfopBand let-cf="cf" let-r="r">
-  <section class="cfop-band" aria-label="Totais do recorte por CFOP">
-    <h6 class="cfop-band-title">{{ cfopBandTitle(cf.cfops) }}</h6>
+  <section class="cfop-band" aria-label="Totais do recorte">
+    <h6 class="cfop-band-title">{{ selectionBandTitle(cf.cfops, cf.ufs) }}</h6>
     <div class="cfop-band-items">
       @if (r.extract) {
         <div class="cfop-band-item"><span>Notas</span><strong>{{ cf.totals.notes }}</strong></div>
@@ -789,10 +840,10 @@
       <div class="cfop-band-item"><span>Entradas sem cobrança</span><strong>{{ cf.totals.unchargedCount }} · prévia {{ formatCurrency(cf.totals.unchargedPreview) }}</strong></div>
     </div>
     <p class="cfop-band-note">
-      Notas inteiras com algum item nesses CFOPs (o e-Fisco cobra por nota). Os cards acima, o relatório, o CSV e o pedido de revisão
+      Notas inteiras{{ cf.cfops.length ? ' com algum item nesses CFOPs' : '' }}{{ cf.ufs?.length ? ' do fornecedor nessas UFs' : '' }} (o e-Fisco cobra por nota). Os cards acima, o relatório, o CSV e o pedido de revisão
       continuam do extrato inteiro.
     </p>
-    @if (withoutXmlMessage(cf.linesWithoutXml); as notice) {
+    @if (withoutXmlMessage(cf.linesWithoutXml, cf.cfops.length > 0); as notice) {
       <p class="cfop-band-warning" role="status">{{ notice }}</p>
     }
   </section>

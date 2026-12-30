@@ -42,16 +42,29 @@ import { Page, PageButton } from '../../shared/components/page/page';
 import { Table, TableColumn, TableConfig } from '../../shared/components/table/table';
 import { formatDocument } from '../../shared/utils/document-mask';
 import { formatCurrency } from '../../shared/utils/format';
-import { replaceCfopsInUrl } from '../../shared/utils/cfop-url';
+import { replaceListParamsInUrl } from '../../shared/utils/cfop-url';
+import {
+  UF_LIST,
+  UF_MAX_ITEMS,
+  normalizeUf,
+  parseUfsParam,
+  ruleUfDuplicateMessage,
+  ruleUfLimitMessage,
+  ufDuplicateMessage,
+  ufLimitMessage,
+  ufsToParam,
+  validateUf,
+} from '../../shared/utils/uf';
 import {
   CFOP_MAX_ITEMS,
+  cfopsToParam,
   cfopDuplicateMessage,
   cfopLimitMessage,
   normalizeCfop,
   parseCfopsParam,
   validateCfop,
 } from '../../shared/utils/cfop';
-import { CFOP_RECTIFIED_BADGE, cfopCountRectifiedTitle, cfopSwapsTitle, cfopSwapTitle, itemEntryNote, itemHeaderCfop, noteCfopText, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
+import { CFOP_RECTIFIED_BADGE, cfopCountRectifiedTitle, cfopSwapsTitle, cfopSwapTitle, itemEntryNote, itemHeaderCfop, noteCfopText, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, ruleScopeTitle, ruleUfLabel, monthUfs, ufSuggestions, selectionBandTitle, selectionText, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 import { FormulaEditorComponent, formulaIssues } from './formula-editor/formula-editor.component';
 import { monthLabel } from '../assessment/assessment-format';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -142,6 +155,7 @@ export class FronteiraComponent implements OnInit {
   readonly form = this.fb.group({
     company: this.fb.control<CompanyDTO | null>(null),
     cfops: this.fb.nonNullable.control<string[]>([]),
+    ufs: this.fb.nonNullable.control<string[]>([]),
   });
 
   // Regras do campo de CFOP (chips): 4 dígitos, sem repetir, até 20.
@@ -151,6 +165,18 @@ export class FronteiraComponent implements OnInit {
   protected readonly cfopDuplicateMessage = cfopDuplicateMessage;
   protected readonly cfopLimitMessage = cfopLimitMessage;
   protected readonly cfopBandTitle = cfopBandTitle;
+  protected readonly selectionBandTitle = selectionBandTitle;
+  protected readonly selectionText = selectionText;
+  protected readonly ruleScopeTitle = ruleScopeTitle;
+  // Filtro por UF do fornecedor: as 27 siglas, sem repetir.
+  protected readonly ufMax = UF_MAX_ITEMS;
+  protected readonly normalizeUf = normalizeUf;
+  protected readonly validateUf = validateUf;
+  protected readonly ufDuplicateMessage = ufDuplicateMessage;
+  protected readonly ufLimitMessage = ufLimitMessage;
+  protected readonly ruleUfDuplicateMessage = ruleUfDuplicateMessage;
+  protected readonly ruleUfLimitMessage = ruleUfLimitMessage;
+  protected readonly allUfOptions = ufSuggestions([], UF_LIST);
   protected readonly ruleCfopDuplicateMessage = ruleCfopDuplicateMessage;
   protected readonly ruleCfopLimitMessage = ruleCfopLimitMessage;
   protected readonly ruleCfopTitle = ruleCfopTitle;
@@ -169,6 +195,7 @@ export class FronteiraComponent implements OnInit {
   /** "Onde vale" aberta à força (erro de CFOP precisa aparecer), além de quando a regra já tem critérios. */
   readonly filtersOpen = signal(false);
   private readonly ruleCfops = viewChild<ChipsInput>('ruleCfops');
+  private readonly ruleUfs = viewChild<ChipsInput>('ruleUfs');
   readonly ruleItems = signal<FronteiraRuleItemsDTO | null>(null);
   readonly ruleItemsLoading = signal(false);
   readonly ruleItemsError = signal(false);
@@ -264,7 +291,11 @@ export class FronteiraComponent implements OnInit {
 
   /** CFOPs do filtro, na ordem em que foram adicionados. */
   readonly cfops = signal<string[]>([]);
-  /** Bloco do recorte por CFOP (null sem filtro). */
+  /** UFs do filtro do topo, na ordem em que foram adicionadas. */
+  readonly ufs = signal<string[]>([]);
+  /** Sugestões do filtro de UF: as presentes no mês primeiro. */
+  readonly ufOptions = computed(() => ufSuggestions(monthUfs(this.report()), UF_LIST));
+  /** Bloco do recorte por CFOP e/ou UF (null sem filtro). */
   readonly cfopFilter = computed(() => this.report()?.cfopFilter ?? null);
   /** Linhas do extrato dentro do recorte de CFOP; os filtros rápidos e os contadores partem daqui. */
   readonly scopedLines = computed(() => scopeLines(this.report()?.lines ?? [], this.cfopFilter()));
@@ -366,11 +397,21 @@ export class FronteiraComponent implements OnInit {
     const fromUrl = parseCfopsParam(this.route.snapshot.queryParamMap.get('cfops'));
     this.form.controls.cfops.setValue(fromUrl, { emitEvent: false });
     this.cfops.set(fromUrl);
-    this.syncCfopsToUrl(true);
+    const ufsFromUrl = parseUfsParam(this.route.snapshot.queryParamMap.get('ufs'));
+    this.form.controls.ufs.setValue(ufsFromUrl, { emitEvent: false });
+    this.ufs.set(ufsFromUrl);
+    this.syncFiltersToUrl(true);
     // Adicionar/remover chip é uma ação discreta: recarrega na hora, sem debounce (CF-RN-31).
     this.form.controls.cfops.valueChanges.subscribe((cfops) => {
       this.cfops.set(cfops);
-      this.syncCfopsToUrl();
+      this.syncFiltersToUrl();
+      if (this.companyId()) {
+        this.load(this.report()?.periodo ?? null);
+      }
+    });
+    this.form.controls.ufs.valueChanges.subscribe((ufs) => {
+      this.ufs.set(ufs);
+      this.syncFiltersToUrl();
       if (this.companyId()) {
         this.load(this.report()?.periodo ?? null);
       }
@@ -394,9 +435,9 @@ export class FronteiraComponent implements OnInit {
     this.workContext.bind(this.form.controls.company, this.destroyRef, (company) => !company.uf || company.uf.toUpperCase() === "PE");
   }
 
-  /** Escreve `cfops` na URL sem criar entrada no histórico, preservando os outros parâmetros (CF-RN-30/31). */
-  private syncCfopsToUrl(onOpen = false): void {
-    replaceCfopsInUrl(this.router, this.route, () => this.cfops(), this.destroyRef, onOpen);
+  /** Escreve `cfops` e `ufs` na URL sem criar entrada no histórico, preservando os outros parâmetros (CF-RN-30/31). */
+  private syncFiltersToUrl(onOpen = false): void {
+    replaceListParamsInUrl(this.router, this.route, () => ({ cfops: cfopsToParam(this.cfops()), ufs: ufsToParam(this.ufs()) }), this.destroyRef, onOpen);
   }
 
   // ---------------------------------------------------------------- conferência
@@ -409,7 +450,7 @@ export class FronteiraComponent implements OnInit {
     this.loading.set(true);
     // Uma resposta atrasada de um filtro anterior não pode sobrescrever a atual.
     this.reportSub?.unsubscribe();
-    this.reportSub = this.fronteiraService.report(companyId, periodo, this.cfops()).subscribe({
+    this.reportSub = this.fronteiraService.report(companyId, periodo, this.cfops(), this.ufs()).subscribe({
       next: (report) => {
         this.report.set(report);
         this.loading.set(false);
@@ -531,8 +572,8 @@ export class FronteiraComponent implements OnInit {
       next: ({ sync, report }) => {
         this.syncing.set(false);
         this.report.set(report);
-        // O sync devolve o relatório sem o recorte: com CFOP no filtro, busca de novo já recortado.
-        if (this.cfops().length) {
+        // O sync devolve o relatório sem o recorte: com CFOP ou UF no filtro, busca de novo já recortado.
+        if (this.cfops().length || this.ufs().length) {
           this.load(report.periodo);
         }
         this.efisco.certificate().subscribe((c) => this.efiscoCertificate.set(c));
@@ -677,8 +718,8 @@ export class FronteiraComponent implements OnInit {
         this.importOpen.set(false);
         this.filter.set(null);
         this.report.set(report);
-        // A importação devolve o relatório sem o recorte: com CFOP no filtro, busca de novo já recortado.
-        if (this.cfops().length) {
+        // A importação devolve o relatório sem o recorte: com CFOP ou UF no filtro, busca de novo já recortado.
+        if (this.cfops().length || this.ufs().length) {
           this.load(report.periodo);
         }
         const s = report.summary;
@@ -890,6 +931,7 @@ export class FronteiraComponent implements OnInit {
       codigoProduto: form.codigoProduto ?? null,
       cnpjFornecedor: form.cnpjFornecedor ?? null,
       cfops: [...(form.cfops ?? [])],
+      ufs: [...(form.ufs ?? [])],
       aliquota: form.aliquota ?? null,
       mva: form.mva ?? null,
       percentual: form.percentual ?? null,
@@ -910,7 +952,7 @@ export class FronteiraComponent implements OnInit {
 
   /** Busca os itens do mês aberto que satisfazem os critérios do rascunho (FR-CF-20 a 27). */
   searchRuleItems(page = 0): void {
-    if (!this.commitPendingCfop()) {
+    if (!this.commitPendingChips()) {
       return;
     }
     const form = this.ruleForm();
@@ -922,7 +964,7 @@ export class FronteiraComponent implements OnInit {
     this.ruleItemsSub?.unsubscribe();
     this.ruleItemsLoading.set(true);
     this.ruleItemsError.set(false);
-    this.ruleItemsSub = this.fronteiraService.ruleItems(companyId, this.report()?.periodo ?? null, { ...input, companyId, cfops: input.cfops ?? [] }, page).subscribe({
+    this.ruleItemsSub = this.fronteiraService.ruleItems(companyId, this.report()?.periodo ?? null, { ...input, companyId, cfops: input.cfops ?? [], ufs: input.ufs ?? [] }, page).subscribe({
       next: (result) => {
         this.ruleItems.set(result);
         this.ruleItemsStale.set(false);
@@ -940,6 +982,14 @@ export class FronteiraComponent implements OnInit {
     const current = this.ruleForm()?.cfops ?? [];
     if (!current.includes(cfop) && current.length < this.cfopMax) {
       this.updateForm({ cfops: [...current, cfop] });
+    }
+  }
+
+  /** Sugestão clicável de UF do mês: soma ao campo (sem repetir). */
+  addUfFromSuggestion(uf: string): void {
+    const current = this.ruleForm()?.ufs ?? [];
+    if (!current.includes(uf) && current.length < this.ufMax) {
+      this.updateForm({ ufs: [...current, uf] });
     }
   }
 
@@ -982,20 +1032,21 @@ export class FronteiraComponent implements OnInit {
     this.formulaMessage.set(null);
   }
 
-  /** CFOP digitado e não confirmado (sem Enter) entra na regra; se for inválido, o campo mostra o erro e nada é enviado. */
-  private commitPendingCfop(): boolean {
-    const chips = this.ruleCfops();
-    if (!chips || chips.commitPending()) {
-      return true;
+  /** CFOP ou UF digitado e não confirmado (sem Enter) entra na regra; se for inválido, o campo mostra o erro e nada é enviado. */
+  private commitPendingChips(): boolean {
+    for (const chips of [this.ruleCfops(), this.ruleUfs()]) {
+      if (chips && !chips.commitPending()) {
+        this.filtersOpen.set(true);
+        // the section opens on the next render: focus after it
+        setTimeout(() => chips.focus());
+        return false;
+      }
     }
-    this.filtersOpen.set(true);
-    // the section opens on the next render: focus after it
-    setTimeout(() => chips.focus());
-    return false;
+    return true;
   }
 
   saveRule(): void {
-    if (!this.commitPendingCfop()) {
+    if (!this.commitPendingChips()) {
       return;
     }
     const form = this.ruleForm();
@@ -1004,7 +1055,7 @@ export class FronteiraComponent implements OnInit {
     }
     const { id, global, ...input } = form;
     this.savingRule.set(true);
-    this.fronteiraService.saveRule({ ...input, cfops: input.cfops ?? [], companyId: global ? null : input.companyId }, id).subscribe({
+    this.fronteiraService.saveRule({ ...input, cfops: input.cfops ?? [], ufs: input.ufs ?? [], companyId: global ? null : input.companyId }, id).subscribe({
       next: () => {
         this.savingRule.set(false);
         this.closeRuleForm();
@@ -1060,6 +1111,8 @@ export class FronteiraComponent implements OnInit {
     if (rule.ncm) parts.push(`NCM ${rule.ncm}`);
     const cfop = ruleCfopLabel(rule.cfops);
     if (cfop) parts.push(cfop);
+    const uf = ruleUfLabel(rule.ufs);
+    if (uf) parts.push(uf);
     if (!parts.length) parts.push(rule.kind === 'ALIQUOTA_INTERNA' ? 'todos os NCM (modal)' : 'todos os itens');
     return parts.join(' · ');
   }
@@ -1091,7 +1144,7 @@ export class FronteiraComponent implements OnInit {
   };
 
   hasFilters(f: RuleForm): boolean {
-    return !!(f.ncm || f.cest || f.codigoProduto || f.cnpjFornecedor || f.cfops?.length || f.validFrom || f.validUntil);
+    return !!(f.ncm || f.cest || f.codigoProduto || f.cnpjFornecedor || f.cfops?.length || f.ufs?.length || f.validFrom || f.validUntil);
   }
 
   /** "NCM 8504 · fornecedor 11.111..." ou "todas as notas, sem vigência". */
@@ -1103,6 +1156,8 @@ export class FronteiraComponent implements OnInit {
     if (f.cnpjFornecedor) parts.push(`fornecedor ${f.cnpjFornecedor}`);
     const cfop = ruleCfopLabel(f.cfops);
     if (cfop) parts.push(cfop);
+    const uf = ruleUfLabel(f.ufs);
+    if (uf) parts.push(uf);
     if (f.validFrom || f.validUntil) parts.push('com vigência');
     return parts.length ? parts.join(' · ') : 'todas as notas, sem vigência';
   }

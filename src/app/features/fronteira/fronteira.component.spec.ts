@@ -61,13 +61,13 @@ describe('FronteiraComponent: filtro de CFOP', () => {
   let controller: HttpTestingController;
   let navigate: jasmine.Spy;
 
-  function create(cfopsParam: string | null) {
+  function create(cfopsParam: string | null, ufsParam: string | null = null) {
     TestBed.configureTestingModule({
       imports: [FronteiraComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(cfopsParam === null ? {} : { cfops: cfopsParam }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ...(cfopsParam === null ? {} : { cfops: cfopsParam }), ...(ufsParam === null ? {} : { ufs: ufsParam }) }) } } },
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning', 'error']) },
       ],
     });
@@ -93,7 +93,7 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     const fixture = create('6102,61,6.102,6403');
     expect(fixture.componentInstance.form.controls.cfops.value).toEqual(['6102', '6403']);
     await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '6102,6403' }, replaceUrl: true }));
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '6102,6403', ufs: null }, replaceUrl: true }));
     fixture.componentInstance.form.controls.company.setValue(company);
     const req = controller.expectOne((r) => r.url.endsWith('/fronteira'));
     expect(req.request.params.getAll('cfops')).toEqual(['6102', '6403']);
@@ -149,7 +149,7 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     fixture.componentInstance.form.controls.cfops.setValue(['6102']);
     const first = controller.expectOne((r) => r.url.endsWith('/fronteira'));
     expect(first.request.params.getAll('cfops')).toEqual(['6102']);
-    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '6102' } }));
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '6102', ufs: null } }));
 
     fixture.componentInstance.form.controls.cfops.setValue(['6102', '6403']);
     expect(first.cancelled).toBeTrue();
@@ -190,13 +190,55 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     expect(first.request.body.cfops).toEqual([]);
     first.flush({});
     controller.match(() => true);
-    c.editRule({ id: 'r1', companyId: 'c1', kind: 'ALIQUOTA_INTERNA', cfops: ['2102', '6102'], enabled: true, reviewed: true });
+    c.editRule({ id: 'r1', companyId: 'c1', kind: 'ALIQUOTA_INTERNA', cfops: ['2102', '6102'], ufs: ['MG', 'RN'], enabled: true, reviewed: true });
     expect(c.ruleForm()?.cfops).toEqual(['2102', '6102']);
     expect(c.hasFilters(c.ruleForm()!)).toBeTrue();
-    expect(c.filterSummary(c.ruleForm()!)).toBe('CFOP 2102, 6102');
+    expect(c.filterSummary(c.ruleForm()!)).toBe('CFOP 2102, 6102 · UF MG, RN');
     c.saveRule();
     const put = controller.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/fronteira/regras/r1'));
     expect(put.request.body.cfops).toEqual(['2102', '6102']);
+    expect(put.request.body.ufs).toEqual(['MG', 'RN']);
+  });
+  it('UF: salvar sempre manda ufs (lista vazia sem UF) e a busca de itens leva ufs e mostra ufsDoMes clicáveis', () => {
+    const fixture = create(null);
+    const c = fixture.componentInstance;
+    c.form.controls.company.setValue(company);
+    load(fixture, report(null));
+    c.newRule();
+    c.saveRule();
+    const post = controller.expectOne((r) => r.method === 'POST' && r.url.endsWith('/fronteira/regras'));
+    expect(post.request.body.ufs).toEqual([]);
+    post.flush({});
+    controller.match(() => true);
+    c.newRule();
+    c.updateForm({ ncm: '8504', ufs: ['MG'] });
+    c.searchRuleItems();
+    const req = controller.expectOne((r) => r.method === 'POST' && r.url.endsWith('/fronteira/regras/itens'));
+    expect(req.request.body.ufs).toEqual(['MG']);
+    req.flush({ periodo: '2026-11', totalItens: 0, totalNotas: 0, itensSemEfeito: 0, page: 0, size: 50, cfopsDoMes: [], ufsDoMes: [{ uf: 'BA', itens: 2 }], itens: [] });
+    c.addUfFromSuggestion('BA');
+    c.addUfFromSuggestion('BA');
+    expect(c.ruleForm()?.ufs).toEqual(['MG', 'BA']);
+    expect(c.ruleItemsStale()).toBeTrue();
+  });
+  it('UF no topo: lê ?ufs= (descarta inválidos), manda ufs no GET, grava na URL junto com cfops e mostra o recorte combinado', async () => {
+    const fixture = create('2102', 'rn,XX,RN');
+    const c = fixture.componentInstance;
+    expect(c.form.controls.ufs.value).toEqual(['RN']);
+    c.form.controls.company.setValue(company);
+    const first = controller.expectOne((r) => r.url.endsWith('/fronteira'));
+    expect(first.request.params.getAll('ufs')).toEqual(['RN']);
+    expect(first.request.params.getAll('cfops')).toEqual(['2102']);
+    first.flush(report({ ...cf6102, cfops: ['2102'], ufs: ['RN'] }));
+    fixture.detectChanges();
+    const band = fixture.nativeElement.querySelector('.cfop-band') as HTMLElement;
+    expect(band.querySelector('.cfop-band-title')?.textContent).toBe('Notas de RN com CFOP 2102');
+    navigate.calls.reset();
+    c.form.controls.ufs.setValue(['RN', 'MG']);
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { cfops: '2102', ufs: 'RN,MG' } }));
+    const second = controller.expectOne((r) => r.url.endsWith('/fronteira'));
+    expect(second.request.params.getAll('ufs')).toEqual(['RN', 'MG']);
+    second.flush(report(null));
   });
   it('F-03: busca de itens só no clique, com companyId/periodo/page na query e cfops no corpo; mudar critério marca desatualizado', () => {
     const fixture = create(null);
