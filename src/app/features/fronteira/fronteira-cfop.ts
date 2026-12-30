@@ -64,7 +64,7 @@ export const CFOP_RECTIFIED_BADGE = 'retificado';
 
 /** Tooltip do selo "retificado" (FR-RV-04). */
 export function cfopSwapTitle(supplier: string, rectified: string): string {
-  return `O fornecedor emitiu ${supplier}; a nota foi retificada para ${rectified}. O cálculo usa ${rectified}.`;
+  return `O fornecedor emitiu ${supplier}; a nota foi retificada para ${rectified}. O cálculo parte de ${rectified}.`;
 }
 
 /** Tooltip do selo na nota: junta todas as trocas. */
@@ -76,8 +76,9 @@ export function cfopSwapsTitle(swaps: readonly FronteiraCfopSwapDTO[] | null | u
 /** "CFOP 6102 → 2551, 6403" (FR-RV-04): o CFOP do fornecedor trocado pelo retificado; sem CFOP, null. */
 export function noteCfopText(cfops: readonly string[] | null | undefined, swaps?: readonly FronteiraCfopSwapDTO[] | null): string | null {
   if (!cfops?.length) return null;
-  const byOrigin = new Map((swaps ?? []).map((s) => [s.fornecedor, s.retificado]));
-  const parts = cfops.map((c) => (byOrigin.has(c) ? `${c} → ${byOrigin.get(c)}` : c));
+  const byOrigin = new Map<string, string[]>();
+  for (const swap of swaps ?? []) byOrigin.set(swap.fornecedor, [...(byOrigin.get(swap.fornecedor) ?? []), swap.retificado]);
+  const parts = cfops.map((c) => (byOrigin.has(c) ? `${c} → ${byOrigin.get(c)!.join(', ')}` : c));
   return `CFOP ${parts.join(', ')}`;
 }
 

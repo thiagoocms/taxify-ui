@@ -68,6 +68,7 @@ describe('fronteira rule items helpers (F-03)', () => {
 
   it('formats the note cfop with the swap', () => {
     expect(noteCfopText(['6102', '6403'], [{ fornecedor: '6102', retificado: '2551' }])).toBe('CFOP 6102 → 2551, 6403');
+    expect(noteCfopText(['6102'], [{ fornecedor: '6102', retificado: '2551' }, { fornecedor: '6102', retificado: '2556' }])).toBe('CFOP 6102 → 2551, 2556');
     expect(noteCfopText(['6102'], undefined)).toBe('CFOP 6102');
     expect(noteCfopText([], [])).toBeNull();
     expect(cfopSwapsTitle([])).toBeNull();
