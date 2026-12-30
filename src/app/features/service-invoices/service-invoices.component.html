@@ -206,7 +206,8 @@
         <tr><td>Valor líquido</td><td class="text-end">{{ formatCurrency(d.valorLiquido) }}</td></tr>
       </tbody>
     </table>
-    <div class="d-flex justify-content-end">
+    <div class="d-flex justify-content-end gap-2">
+      <app-button [label]="viewingPdf() ? 'Abrindo PDF...' : 'Ver PDF'" icon="file-pdf" variant="outlined" [disabled]="viewingPdf()" (onClick)="viewPdf(d)"></app-button>
       <app-button label="Baixar XML" icon="download" variant="outlined" (onClick)="downloadXml(d)"></app-button>
     </div>
   }

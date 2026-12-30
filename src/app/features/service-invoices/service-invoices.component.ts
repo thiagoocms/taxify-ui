@@ -31,6 +31,8 @@ import { Pagination } from '../../shared/components/pagination/pagination';
 import { PeriodChipsComponent } from '../../shared/components/period-chips/period-chips.component';
 import { Table, TableColumn, TableConfig } from '../../shared/components/table/table';
 import { formatDocument } from '../../shared/utils/document-mask';
+import { filenameFromDisposition } from '../../core/models/xml-export.model';
+import { asPdf, nfsePdfErrorMessage, reportParams } from '../../shared/utils/nfse-pdf';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { exportButton, fallbackZipName } from '../../shared/utils/xml-export';
 import { ExportLimitsService } from '../../core/services/export-limits.service';
@@ -120,6 +122,9 @@ export class ServiceInvoicesComponent implements OnInit {
   readonly canQuery = computed(() => !!this.filter().companyId && !this.rangeError());
   readonly emptyText = computed(() => serviceEmptyText(this.hasRefinement(), this.range()));
   readonly scopeText = computed(() => serviceScopeText(this.range()));
+  readonly reporting = signal(false);
+  readonly viewingPdf = signal(false);
+  readonly reportParams = computed(() => reportParams(this.filter().companyId, this.range()));
   readonly siegRange = computed(() => siegFetchRange(this.filter()));
   /** O escritório captura só por NSU (modo lido do painel; sem a leitura, sem dica). */
   readonly nsuMode = signal(false);
@@ -151,6 +156,15 @@ export class ServiceInvoicesComponent implements OnInit {
       },
       () => this.exportXml(),
     ),
+    {
+      id: 'service-invoices-report-pdf',
+      label: this.reporting() ? 'Gerando relatório...' : 'Relatório PDF',
+      icon: 'file-pdf',
+      variant: 'outlined',
+      isDisabled: this.reporting() || !this.reportParams(),
+      tooltip: this.reportParams() ? undefined : 'Escolha a empresa e um período com data inicial e final para gerar o relatório.',
+      handler: () => this.downloadReport(),
+    },
     {
       id: 'service-invoices-fetch',
       label: this.fetching() ? 'Pedindo ao SIEG...' : siegFetchLabel(this.filter().period),
@@ -413,6 +427,45 @@ export class ServiceInvoicesComponent implements OnInit {
 
   downloadXml(detail: ServiceInvoiceDetailDTO): void {
     this.service.xml(detail.id).subscribe((blob) => downloadBlob(blob, `nfse-${detail.numero || detail.id}.xml`));
+  }
+
+  /** Abre o PDF da nota numa aba nova por blob URL (o token não vai na URL). A aba abre no clique, por causa do bloqueio de pop-up. */
+  viewPdf(detail: ServiceInvoiceDetailDTO): void {
+    if (this.viewingPdf()) return;
+    this.viewingPdf.set(true);
+    const tab = window.open('', '_blank');
+    this.service.pdf(detail.id).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(asPdf(blob));
+        if (tab) tab.location.href = url;
+        else downloadBlob(asPdf(blob), `nfse-${detail.numero || detail.id}.pdf`);
+        setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+        this.viewingPdf.set(false);
+      },
+      error: async (error: unknown) => {
+        tab?.close();
+        this.toastr.warning(await nfsePdfErrorMessage(error), 'Não foi possível abrir o PDF');
+        this.viewingPdf.set(false);
+      },
+    });
+  }
+
+  /** Relatório PDF com a empresa e o período de emissão do filtro atual. */
+  downloadReport(): void {
+    const params = this.reportParams();
+    if (!params || this.reporting()) return;
+    this.reporting.set(true);
+    this.service.reportPdf(params.companyId, params.inicio, params.fim).subscribe({
+      next: (response) => {
+        const name = filenameFromDisposition(response.headers.get('Content-Disposition')) ?? 'relatorio-nfse.pdf';
+        downloadBlob(asPdf(response.body as Blob), name);
+        this.reporting.set(false);
+      },
+      error: async (error: unknown) => {
+        this.toastr.warning(await nfsePdfErrorMessage(error), 'Não foi possível gerar o relatório');
+        this.reporting.set(false);
+      },
+    });
   }
 
   /** ZIP das NFS-e com o filtro da URL (o mesmo do `load`); o servidor refaz a consulta no momento do clique. */

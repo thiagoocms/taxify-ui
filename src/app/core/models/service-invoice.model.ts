@@ -81,3 +81,27 @@ export const SERVICE_INVOICE_ORIGINS: Record<string, string> = {
   ADN: 'Ambiente Nacional',
   UPLOAD: 'Upload',
 };
+
+/** Codes de erro do PDF e do relatório de NFS-e (spec nfse-pdf-e-relatorio, seção 7). */
+export const NFSE_PDF_ERRORS = {
+  xmlUnavailable: 'error.nfse.pdf.xml.unavailable',
+  unreadable: 'error.nfse.pdf.unreadable',
+  companyNotFound: 'error.Company.not.found',
+  reportPeriodRequired: 'error.nfse.report.period.required',
+  reportPeriodInvalid: 'error.nfse.report.period.invalid',
+  reportTooLarge: 'error.nfse.report.too.large',
+  reportBusy: 'error.nfse.report.busy',
+} as const;
+
+/** Textos de reserva (pt) por code, para quando a API não mandar a `message`. */
+export const NFSE_PDF_FALLBACK_TEXT = {
+  xmlUnavailable: 'O XML desta nota não está guardado no Taxify, então não dá para gerar o PDF.',
+  unreadable: 'O XML desta nota não pôde ser lido para gerar o PDF.',
+  companyNotFound: 'Empresa não encontrada.',
+  periodRequired: 'Escolha a empresa e o período de emissão para gerar o relatório.',
+  periodInvalid: 'O período de emissão é inválido. Confira as datas.',
+  tooLarge: 'São notas demais para um relatório só. Reduza o período.',
+  busy: 'Há outros relatórios sendo gerados. Tente de novo em instantes.',
+  generic: 'Não foi possível gerar o PDF. Tente de novo.',
+  network: 'Não deu para concluir. Tente de novo.',
+} as const;

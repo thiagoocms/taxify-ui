@@ -41,6 +41,8 @@ const INLINE_ERROR_URLS = [
   /\/capture-panel(\/|$)/,
   // CT-e: a lista e o detalhe mostram o erro no lugar, com "tentar de novo" (404, filtro inválido).
   /\/transport-documents(\/|$)/,
+  // PDF da NFS-e e relatório: a tela mostra a mensagem de cada recusa (blob JSON), sem toast genérico.
+  /\/notas-servico\/(relatorio\.pdf|[^/]+\/pdf)$/,
   /\/xmls\/[^/]+\/transport-documents$/,
   // Exportar XML em ZIP (NF-e/NFC-e, NFS-e; o do CT-e já cai em /transport-documents): a tela mostra a message da API.
   /\/(integrations\/xmls|notas-servico)\/zip$/,
