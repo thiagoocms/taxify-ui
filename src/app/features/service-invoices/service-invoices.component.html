@@ -212,3 +212,14 @@
     </div>
   }
 </app-modal>
+
+<app-modal [open]="!!pdfView()" [title]="pdfView()?.title || 'PDF'" size="xl" (closed)="closePdf()">
+  @if (pdfView(); as v) {
+    <iframe class="pdf-frame" [src]="v.safeUrl" [title]="v.title"></iframe>
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-2">
+      <span class="cell-sub me-auto align-self-center">Se o PDF não aparecer neste navegador, abra em nova aba ou baixe.</span>
+      <app-button label="Abrir em nova aba" icon="up-right-from-square" variant="outlined" (onClick)="openPdfInTab()"></app-button>
+      <app-button label="Baixar PDF" icon="download" variant="outlined" (onClick)="downloadPdf()"></app-button>
+    </div>
+  }
+</app-modal>

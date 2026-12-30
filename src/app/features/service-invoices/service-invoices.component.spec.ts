@@ -275,25 +275,30 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
       );
     });
 
-    it('Ver PDF: abre aba com blob URL; erro fecha a aba e avisa', async () => {
+    it('Ver PDF: abre o modal com o blob URL e revoga ao fechar; erro avisa', async () => {
       setup({ empresa: 'c1' });
       flushCompany();
       totals()[0].flush(TOTALS);
       search()[0].flush(page([ROW]));
-      const tab = { opener: {} as unknown, location: { href: '' }, close: jasmine.createSpy('close') };
-      spyOn(window, 'open').and.returnValue(tab as unknown as Window);
       spyOn(URL, 'createObjectURL').and.returnValue('blob:pdf');
+      const revoke = spyOn(URL, 'revokeObjectURL');
       component.viewPdf({ id: 'n1' } as ServiceInvoiceDetailDTO);
       const req = controller.expectOne(`${base}/n1/pdf`);
       expect(req.request.responseType).toBe('blob');
       req.flush(new Blob(['pdf']));
-      expect(tab.location.href).toBe('blob:pdf');
+      expect(component.pdfView()?.url).toBe('blob:pdf');
+      const tab = { opener: {} as unknown };
+      spyOn(window, 'open').and.returnValue(tab as unknown as Window);
+      component.openPdfInTab();
       expect(tab.opener).toBeNull();
+      component.closePdf();
+      expect(revoke).toHaveBeenCalledWith('blob:pdf');
+      expect(component.pdfView()).toBeNull();
 
       component.viewPdf({ id: 'n2' } as ServiceInvoiceDetailDTO);
       controller.expectOne(`${base}/n2/pdf`).flush(new Blob([JSON.stringify({ code: 'error.nfse.pdf.xml.unavailable' })], { type: 'application/json' }), { status: 409, statusText: 'Conflict' });
       await new Promise((r) => setTimeout(r, 80));
-      expect(tab.close).toHaveBeenCalled();
+      expect(component.pdfView()).toBeNull();
       expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledWith(jasmine.stringContaining('não está guardado'), 'Não foi possível abrir o PDF');
     });
   });

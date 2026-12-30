@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ToastrService } from 'ngx-toastr';
@@ -124,6 +125,8 @@ export class ServiceInvoicesComponent implements OnInit {
   readonly scopeText = computed(() => serviceScopeText(this.range()));
   readonly reporting = signal(false);
   readonly viewingPdf = signal(false);
+  readonly pdfView = signal<{ url: string; safeUrl: SafeResourceUrl; filename: string; title: string } | null>(null);
+  private readonly sanitizer = inject(DomSanitizer);
   readonly reportParams = computed(() => reportParams(this.filter().companyId, this.range()));
   readonly siegRange = computed(() => siegFetchRange(this.filter()));
   /** O escritório captura só por NSU (modo lido do painel; sem a leitura, sem dica). */
@@ -162,7 +165,7 @@ export class ServiceInvoicesComponent implements OnInit {
       icon: 'file-pdf',
       variant: 'outlined',
       isDisabled: this.reporting() || !this.reportParams(),
-      tooltip: this.reportParams() ? undefined : 'Escolha a empresa e um período com data inicial e final para gerar o relatório.',
+      tooltip: this.reportParams() ? undefined : 'Escolha um período (e a empresa) para gerar o relatório.',
       handler: () => this.downloadReport(),
     },
     {
@@ -429,26 +432,49 @@ export class ServiceInvoicesComponent implements OnInit {
     this.service.xml(detail.id).subscribe((blob) => downloadBlob(blob, `nfse-${detail.numero || detail.id}.xml`));
   }
 
-  /** Abre o PDF da nota numa aba nova por blob URL (o token não vai na URL). A aba abre no clique, por causa do bloqueio de pop-up. */
+  /** Mostra o PDF da nota num modal do Taxify (blob URL: o token não vai na URL); o URL é revogado ao fechar. */
   viewPdf(detail: ServiceInvoiceDetailDTO): void {
     if (this.viewingPdf()) return;
     this.viewingPdf.set(true);
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
     this.service.pdf(detail.id).subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(asPdf(blob));
-        if (tab) tab.location.href = url;
-        else downloadBlob(asPdf(blob), `nfse-${detail.numero || detail.id}.pdf`);
-        setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+        this.pdfView.set({
+          url,
+          safeUrl: this.sanitizer.bypassSecurityTrustResourceUrl(url),
+          filename: `nfse-${detail.numero || detail.id}.pdf`,
+          title: `NFS-e nº ${detail.numero || ''}`,
+        });
         this.viewingPdf.set(false);
       },
       error: async (error: unknown) => {
-        tab?.close();
         this.toastr.warning(await nfsePdfErrorMessage(error), 'Não foi possível abrir o PDF');
         this.viewingPdf.set(false);
       },
     });
+  }
+
+  closePdf(): void {
+    const view = this.pdfView();
+    if (view) window.URL.revokeObjectURL(view.url);
+    this.pdfView.set(null);
+  }
+
+  openPdfInTab(): void {
+    const view = this.pdfView();
+    if (!view) return;
+    const tab = window.open(view.url, '_blank');
+    if (tab) tab.opener = null;
+    else this.downloadPdf();
+  }
+
+  downloadPdf(): void {
+    const view = this.pdfView();
+    if (!view) return;
+    const anchor = document.createElement('a');
+    anchor.href = view.url;
+    anchor.download = view.filename;
+    anchor.click();
   }
 
   /** Relatório PDF com a empresa e o período de emissão do filtro atual. */
