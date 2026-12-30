@@ -38,7 +38,7 @@ export class ServiceInvoiceService {
     return this.http.get(`${this.baseUrl}/${id}/xml`, { responseType: 'blob' });
   }
 
-  /** PDF (DANFSe) da nota, em blob; o servidor não declara o tipo, então o `Content-Type` vem da resposta. */
+  /** PDF da nota, em blob; o servidor declara `application/pdf` na resposta. */
   pdf(id: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/${id}/pdf`, { responseType: 'blob' });
   }

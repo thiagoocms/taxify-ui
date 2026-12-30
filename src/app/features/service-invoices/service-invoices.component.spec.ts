@@ -280,7 +280,7 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
       flushCompany();
       totals()[0].flush(TOTALS);
       search()[0].flush(page([ROW]));
-      const tab = { location: { href: '' }, close: jasmine.createSpy('close') };
+      const tab = { opener: {} as unknown, location: { href: '' }, close: jasmine.createSpy('close') };
       spyOn(window, 'open').and.returnValue(tab as unknown as Window);
       spyOn(URL, 'createObjectURL').and.returnValue('blob:pdf');
       component.viewPdf({ id: 'n1' } as ServiceInvoiceDetailDTO);
@@ -288,6 +288,7 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
       expect(req.request.responseType).toBe('blob');
       req.flush(new Blob(['pdf']));
       expect(tab.location.href).toBe('blob:pdf');
+      expect(tab.opener).toBeNull();
 
       component.viewPdf({ id: 'n2' } as ServiceInvoiceDetailDTO);
       controller.expectOne(`${base}/n2/pdf`).flush(new Blob([JSON.stringify({ code: 'error.nfse.pdf.xml.unavailable' })], { type: 'application/json' }), { status: 409, statusText: 'Conflict' });

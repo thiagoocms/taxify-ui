@@ -434,6 +434,7 @@ export class ServiceInvoicesComponent implements OnInit {
     if (this.viewingPdf()) return;
     this.viewingPdf.set(true);
     const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
     this.service.pdf(detail.id).subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(asPdf(blob));
