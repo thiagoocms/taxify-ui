@@ -38,6 +38,20 @@ export class ServiceInvoiceService {
     return this.http.get(`${this.baseUrl}/${id}/xml`, { responseType: 'blob' });
   }
 
+  /** PDF da nota, em blob; o servidor declara `application/pdf` na resposta. */
+  pdf(id: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  /** Relatório de NFS-e em PDF do período de emissão (empresa e período obrigatórios). */
+  reportPdf(companyId: string, dataEmissaoInicio: string, dataEmissaoFim: string): Observable<HttpResponse<Blob>> {
+    const params = new HttpParams()
+      .set('companyId', companyId)
+      .set('dataEmissaoInicio', dataEmissaoInicio)
+      .set('dataEmissaoFim', dataEmissaoFim);
+    return this.http.get(`${this.baseUrl}/relatorio.pdf`, { params, observe: 'response', responseType: 'blob' });
+  }
+
   /** Busca as NFS-e do período no SIEG em segundo plano. */
   fetchFromSieg(companyId: string, inicio: string, fim: string): Observable<{ iniciado: boolean }> {
     const params = new HttpParams().set('companyId', companyId).set('inicio', inicio).set('fim', fim);

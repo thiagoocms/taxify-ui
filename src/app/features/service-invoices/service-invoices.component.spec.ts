@@ -1,3 +1,4 @@
+import { ServiceInvoiceDetailDTO } from '../../core/models/service-invoice.model';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -233,6 +234,72 @@ describe('ServiceInvoicesComponent (filtros no padrão da NF-e)', () => {
       expect(navigate).not.toHaveBeenCalled();
       controller.expectOne(`${environment.apiUrl}/companies/c9`).flush({ id: 'c9', name: 'Fora Da Carteira' });
       expect(navigate.calls.mostRecent().args[1].queryParams.empresa).toBe('c9');
+    });
+  });
+
+  describe('PDF da NFS-e e relatório', () => {
+    const reportButton = () => component.pageButtons().find((b) => b.id === 'service-invoices-report-pdf')!;
+
+    it('relatório: desabilitado sem período; com período pede GET com empresa e datas e baixa o PDF', () => {
+      setup({ empresa: 'c1', periodo: 'custom', de: '2026-10-01', ate: '2026-10-31' });
+      flushCompany();
+      totals()[0].flush(TOTALS);
+      search()[0].flush(page([ROW]));
+      expect(reportButton().isDisabled).toBeFalse();
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      spyOn(URL, 'revokeObjectURL');
+      spyOn(HTMLAnchorElement.prototype, 'click');
+      reportButton().handler!();
+      const req = controller.expectOne((r) => r.url === `${base}/relatorio.pdf`);
+      expect(req.request.params.get('companyId')).toBe('c1');
+      expect(req.request.params.get('dataEmissaoInicio')).toBe('2026-10-01');
+      expect(req.request.params.get('dataEmissaoFim')).toBe('2026-10-31');
+      req.flush(new Blob(['pdf']), { headers: { 'Content-Disposition': 'attachment; filename="nfse.pdf"' } });
+      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
+      expect(component.reporting()).toBeFalse();
+    });
+
+    it('relatório: erro 422 vem como blob JSON e mostra count e max', async () => {
+      setup({ empresa: 'c1', periodo: 'custom', de: '2026-10-01', ate: '2026-10-31' });
+      flushCompany();
+      totals()[0].flush(TOTALS);
+      search()[0].flush(page([ROW]));
+      reportButton().handler!();
+      const body = new Blob([JSON.stringify({ code: 'error.nfse.report.too.large', count: 9000, max: 5000 })], { type: 'application/json' });
+      controller.expectOne((r) => r.url === `${base}/relatorio.pdf`).flush(body, { status: 422, statusText: 'Unprocessable' });
+      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r, 80));
+      expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledWith(
+        'São 9.000 notas neste período e o relatório comporta até 5.000. Reduza o período.',
+        'Não foi possível gerar o relatório',
+      );
+    });
+
+    it('Ver PDF: abre o modal com o blob URL e revoga ao fechar; erro avisa', async () => {
+      setup({ empresa: 'c1' });
+      flushCompany();
+      totals()[0].flush(TOTALS);
+      search()[0].flush(page([ROW]));
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:pdf');
+      const revoke = spyOn(URL, 'revokeObjectURL');
+      component.viewPdf({ id: 'n1' } as ServiceInvoiceDetailDTO);
+      const req = controller.expectOne(`${base}/n1/pdf`);
+      expect(req.request.responseType).toBe('blob');
+      req.flush(new Blob(['pdf']));
+      expect(component.pdfView()?.url).toBe('blob:pdf');
+      const tab = { opener: {} as unknown };
+      spyOn(window, 'open').and.returnValue(tab as unknown as Window);
+      component.openPdfInTab();
+      expect(tab.opener).toBeNull();
+      component.closePdf();
+      expect(revoke).toHaveBeenCalledWith('blob:pdf');
+      expect(component.pdfView()).toBeNull();
+
+      component.viewPdf({ id: 'n2' } as ServiceInvoiceDetailDTO);
+      controller.expectOne(`${base}/n2/pdf`).flush(new Blob([JSON.stringify({ code: 'error.nfse.pdf.xml.unavailable' })], { type: 'application/json' }), { status: 409, statusText: 'Conflict' });
+      await new Promise((r) => setTimeout(r, 80));
+      expect(component.pdfView()).toBeNull();
+      expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledWith(jasmine.stringContaining('não está guardado'), 'Não foi possível abrir o PDF');
     });
   });
 
