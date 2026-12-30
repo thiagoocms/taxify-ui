@@ -45,6 +45,7 @@ import {
   faUpload,
   faUser,
   faTriangleExclamation,
+  faSliders,
   faWandMagicSparkles,
   faLock,
   faLockOpen,
@@ -96,7 +97,7 @@ export class AppComponent {
   });
 
   constructor(library: FaIconLibrary) {
-    library.addIcons(faBan, faCheck, faFileSignature, faXmark, faFileContract, faHandHoldingDollar, faCircleQuestion, faClipboardCheck, faChartColumn);
+    library.addIcons(faSliders, faBan, faCheck, faFileSignature, faXmark, faFileContract, faHandHoldingDollar, faCircleQuestion, faClipboardCheck, faChartColumn);
     library.addIcons(faLock, faLockOpen, faChevronLeft, faChevronRight, faCalculator, faPlus, faPen, faTrash, faLink, faLinkSlash, faMagnifyingGlass, faUser, faRightFromBracket, faArrowLeft, faUpload, faFileZipper, faFileExport, faCloudArrowDown);
     library.addIcons(
       faArrowRight, faChevronDown, faChevronUp, faCircleCheck, faCopy, faDownload, faEye, faFileCode,

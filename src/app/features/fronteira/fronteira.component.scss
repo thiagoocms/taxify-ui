@@ -586,3 +586,10 @@
   max-height: 22rem;
   overflow: auto;
 }
+
+.state-badge.adj { background: #e7f1ff; color: #084298; border: 1px solid #9ec5fe; }
+.adj-card { border-color: #9ec5fe; }
+.ajuste-box { margin: 0.5rem 0; }
+.ajuste-block { border-left: 3px solid #0d6efd; background: #f3f8ff; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.85rem; }
+.ajuste-reason { white-space: pre-wrap; }
+.ajuste-warn { color: #664d03; font-weight: 600; }

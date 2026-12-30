@@ -101,6 +101,9 @@
           <span class="summary-value">{{ formatCurrency(r.previaIcms) }}</span>
           <span class="summary-sub">{{ r.semCobranca.length }} entrada(s) interestadual(is) em {{ monthLabel(r.periodo) }}</span>
         </div>
+        @if (ajustesResumo(); as aj) {
+          <ng-container *ngTemplateOutlet="ajustesCard; context: { aj: aj }"></ng-container>
+        }
       </div>
       @if (cfopFilter(); as cf) {
         <ng-container *ngTemplateOutlet="cfopBand; context: { cf: cf, r: r }"></ng-container>
@@ -166,6 +169,9 @@
           <span class="summary-value">{{ formatCurrency(s.valorGuia) }}</span>
           <span class="summary-sub">{{ formatCurrency(s.icmsDevido) }} cobrado − {{ formatCurrency(s.cobradoAMais) }} para revisão</span>
         </div>
+        @if (ajustesResumo(); as aj) {
+          <ng-container *ngTemplateOutlet="ajustesCard; context: { aj: aj }"></ng-container>
+        }
       </div>
       @if (s.aConferir) {
         <div class="notice">
@@ -277,6 +283,7 @@
       @if (row.calculo.minimo !== row.calculo.maximo) {
         <div class="cell-sub" title="Faixa dos métodos de arredondamento">{{ formatCurrency(row.calculo.minimo) }} a {{ formatCurrency(row.calculo.maximo) }}</div>
       }
+      <ng-container *ngTemplateOutlet="seloBadge; context: { calc: row.calculo }"></ng-container>
     } @else {
       <span class="text-muted">—</span>
     }
@@ -300,6 +307,9 @@
 <ng-template #actionsCell let-row="row">
   <div class="row-actions">
     @if (row.calculo) { <app-button icon="calculator" tooltip="Ver cálculo" variant="text" (onClick)="showCalc(row)"></app-button> }
+    @if (canAdjust() && row.nota?.documentId && !row.calculo?.itensAjustados && canAdjustNote(row.calculo, row.nota?.cancelada)) {
+      <app-button icon="sliders" [tooltip]="row.calculo.ajuste ? 'Editar ajuste de ICMS' : 'Ajustar ICMS'" variant="text" (onClick)="adjustLine(row)"></app-button>
+    }
   </div>
 </ng-template>
 
@@ -326,6 +336,7 @@
     @if (row.calculo && !row.calculo.semRegra) {
       {{ formatCurrency(row.calculo.valor) }}
       @if (!row.calculo.conferido) { <div class="cell-sub">regra a conferir</div> }
+      <ng-container *ngTemplateOutlet="seloBadge; context: { calc: row.calculo }"></ng-container>
     } @else if (row.calculo?.semRegra) {
       <span class="state-badge info">sem regra</span>
     } @else {
@@ -337,6 +348,9 @@
 <ng-template #unchargedActionsCell let-row="row">
   <div class="row-actions">
     @if (row.calculo) { <app-button icon="calculator" tooltip="Ver cálculo" variant="text" (onClick)="showUnchargedCalc(row)"></app-button> }
+    @if (canAdjust() && !row.calculo?.itensAjustados && canAdjustNote(row.calculo)) {
+      <app-button icon="sliders" [tooltip]="row.calculo.ajuste ? 'Editar ajuste de ICMS' : 'Ajustar ICMS'" variant="text" (onClick)="adjustUncharged(row)"></app-button>
+    }
   </div>
 </ng-template>
 
@@ -417,6 +431,9 @@
           <span class="cell-sub">faixa {{ formatCurrency(v.calc.minimo) }} a {{ formatCurrency(v.calc.maximo) }}</span>
         } @else {
           <span class="cell-sub">{{ v.calc.itens.length }} item(ns)</span>
+        }
+        @if (v.calc.ajustado && noteCalculado(v.calc) != null) {
+          <span class="cell-sub">ajustado manualmente · cálculo original {{ formatCurrency(noteCalculado(v.calc)) }}</span>
         }
       </div>
       <div class="calc-card">
@@ -509,7 +526,17 @@
           <h6>Como o Taxify calculou</h6>
           <span class="cell-sub">{{ v.calc.itens.length }} item(ns) da nota — clique num item para ver a memória dele.</span>
         </div>
+        @if (canAdjust() && v.documentId && !v.calc.itensAjustados && canAdjustNote(v.calc, v.cancelada)) {
+          <app-button [label]="v.calc.ajuste ? 'Editar ajuste da nota' : 'Ajustar ICMS da nota'" icon="sliders" variant="outlined"
+            (onClick)="adjustNote(v.calc, v.title, v.documentId, !!v.fromLine)"></app-button>
+        }
       </div>
+      @if (v.calc.ajuste; as aj) {
+        <div class="ajuste-box">
+          <div class="cell-sub">Cálculo do Taxify da nota: {{ formatCurrency(noteCalculado(v.calc)) }} (soma dos itens abaixo) · Ajustado para {{ formatCurrency(aj.valorAjustado) }}</div>
+          <ng-container *ngTemplateOutlet="ajusteBlock; context: { aj: aj, calculado: noteCalculado(v.calc) }"></ng-container>
+        </div>
+      }
       @for (item of v.calc.itens; track item.numeroItem) {
         <details class="calc-item" [open]="v.calc.itens.length <= 2">
           <summary class="calc-item-head">
@@ -520,6 +547,11 @@
                 @if (itemEntryNote(item); as entry) { · {{ entry }} }</span>
             </span>
             <span class="calc-item-side">
+              @if (item.ajuste; as ia) {
+                <span class="state-badge adj" [title]="ajusteTooltip(ia, item.valorCalculado)">{{ ajusteSelo(ia) }}
+                  @if (ia.calculoMudou) { <fa-icon [icon]="['fas', 'triangle-exclamation']" title="O cálculo mudou desde o ajuste"></fa-icon> }
+                </span>
+              }
               <span [class]="'state-badge ' + (item.tratamento === 'SEM_REGRA' ? 'info' : '')">{{ item.tratamentoLabel }}</span>
               @if (!item.conferido && item.tratamento !== 'SEM_REGRA') { <span class="state-badge warn">a conferir</span> }
               <strong class="calc-item-value">{{ item.tratamento === 'SEM_REGRA' ? '—' : formatCurrency(item.valor) }}</strong>
@@ -528,6 +560,15 @@
           <ul class="memoria">
             @for (line of item.memoria; track $index) { <li>{{ line }}</li> }
           </ul>
+          @if (item.ajuste; as ia) {
+            <div class="ajuste-box">
+              <ng-container *ngTemplateOutlet="ajusteBlock; context: { aj: ia, calculado: itemCalculado(item) }"></ng-container>
+            </div>
+          }
+          @if (canAdjust() && v.documentId && !v.calc.ajuste && canAdjustItem(item, v.cancelada)) {
+            <app-button [label]="item.ajuste ? 'Editar ajuste do item' : 'Ajustar ICMS do item'" variant="text" icon="sliders"
+              (onClick)="adjustItem(item, v)"></app-button>
+          }
           @if (canWriteRules) {
             <app-button [label]="item.tratamento === 'FORMULA' ? 'Usar outra fórmula' : 'Usar fórmula própria'" variant="text" icon="pen"
               (onClick)="formulaFromItem(item)"></app-button>
@@ -848,3 +889,39 @@
     }
   </section>
 </ng-template>
+
+<ng-template #seloBadge let-calc="calc">
+  @if (noteSelo(calc); as selo) {
+    <div>
+      <span class="state-badge adj" [title]="noteSeloTitle(calc)">{{ selo }}
+        @if (calc.calculoMudou) { <fa-icon [icon]="['fas', 'triangle-exclamation']" title="O cálculo mudou desde o ajuste"></fa-icon> }
+      </span>
+    </div>
+    @if (noteCalculado(calc) != null) { <div class="cell-sub">Taxify original {{ formatCurrency(noteCalculado(calc)) }}</div> }
+  }
+</ng-template>
+
+<ng-template #ajusteBlock let-aj="aj" let-calculado="calculado">
+  <div class="ajuste-block">
+    <strong>Ajuste manual</strong> · <span class="state-badge adj">{{ ajusteSelo(aj) }}</span>
+    <div>Cálculo do Taxify: {{ formatCurrency(calculado ?? aj.valorCalculadoNoAjuste) }} · Ajustado para: <strong>{{ formatCurrency(aj.valorAjustado) }}</strong></div>
+    <div class="ajuste-reason">Motivo: {{ aj.motivo }}</div>
+    <div class="cell-sub">Por {{ aj.ajustadoPor }} em {{ aj.ajustadoEm | displayDate: 'datetime' }} (Recife)</div>
+    @if (calculoMudouText(aj); as mudou) {
+      <div class="ajuste-warn" role="status"><fa-icon [icon]="['fas', 'triangle-exclamation']"></fa-icon> {{ mudou }}</div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #ajustesCard let-aj="aj">
+  <div class="summary-item adj-card">
+    <span class="summary-label">Ajustes manuais</span>
+    <span class="summary-value">{{ aj.totais.notas }} nota(s)</span>
+    <span class="summary-sub">{{ aj.text }}</span>
+    @if (aj.totais.calculoMudou) {
+      <span class="summary-sub ajuste-warn">{{ aj.totais.calculoMudou }} ajuste(s) com cálculo alterado depois do ajuste - confira.</span>
+    }
+  </div>
+</ng-template>
+
+<app-ajuste-modal [target]="ajusteTarget()" (changed)="onAjusteChanged()" (closed)="closeAjuste()"></app-ajuste-modal>

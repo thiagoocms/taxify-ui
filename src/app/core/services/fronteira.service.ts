@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EfiscoMemoryDTO, FormulaCheckDTO, FronteiraReportDTO, FronteiraRuleDTO, FronteiraRuleInput, FronteiraRuleItemsDTO } from '../models/fronteira.model';
+import { EfiscoMemoryDTO, FormulaCheckDTO, FronteiraAjuste, FronteiraAjusteEvento, FronteiraAjusteInput, FronteiraReportDTO, FronteiraRuleDTO, FronteiraRuleInput, FronteiraRuleItemsDTO } from '../models/fronteira.model';
 
 @Injectable({ providedIn: 'root' })
 export class FronteiraService {
@@ -90,6 +90,21 @@ export class FronteiraService {
       params = params.set('periodo', periodo);
     }
     return this.http.post<FronteiraRuleItemsDTO>(`${this.baseUrl}/regras/itens`, input, { params });
+  }
+
+  /** Cria (versao null) ou edita (versao do ajuste ativo) o ajuste de ICMS de uma nota ou item. */
+  salvarAjuste(input: FronteiraAjusteInput): Observable<FronteiraAjuste> {
+    return this.http.put<FronteiraAjuste>(`${this.baseUrl}/ajustes`, input);
+  }
+
+  /** Desfaz o ajuste: o alvo volta ao cálculo do Taxify. A `versao` é obrigatória. */
+  desfazerAjuste(companyId: string, id: string, versao: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/ajustes/${id}`, { params: { companyId, versao } });
+  }
+
+  /** Trilha da nota (mais recente primeiro, até 200 eventos). */
+  historicoAjustes(companyId: string, periodo: string, documentId: string): Observable<FronteiraAjusteEvento[]> {
+    return this.http.get<FronteiraAjusteEvento[]>(`${this.baseUrl}/ajustes/historico`, { params: { companyId, periodo, documentId } });
   }
 
   /** Regra geral (todas as empresas) usa outro endereço e outra permissão. */

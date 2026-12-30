@@ -258,6 +258,10 @@ export interface FronteiraItemCalcDTO {
   semRegraMotivo?: string | null;
   /** Os valores do item que uma fórmula pode usar (para testar a fórmula nele). */
   variaveis: Record<string, number>;
+  /** Ajuste manual (aditivos: podem faltar). `valor`/`minimo`/`maximo` já vêm com o ajuste. */
+  valorCalculado?: number | null;
+  ajuste?: FronteiraAjuste | null;
+  selo?: string | null;
 }
 
 export interface FronteiraNoteCalcDTO {
@@ -267,6 +271,13 @@ export interface FronteiraNoteCalcDTO {
   conferido: boolean;
   semRegra: boolean;
   itens: FronteiraItemCalcDTO[];
+  /** Ajuste manual (aditivos: podem faltar). `valor`/`minimo`/`maximo` já vêm com o ajuste. */
+  valorCalculado?: number | null;
+  ajuste?: FronteiraAjuste | null;
+  ajustado?: boolean;
+  itensAjustados?: number;
+  selo?: string | null;
+  calculoMudou?: boolean;
 }
 
 export interface FronteiraPeriodDTO {
@@ -428,6 +439,8 @@ export interface FronteiraReportDTO {
   previaIcms: number;
   periodos: FronteiraPeriodDTO[];
   cfopFilter?: FronteiraCfopFilterDTO | null;
+  /** Resumo dos ajustes manuais do mês (aditivo: pode faltar). */
+  ajustes?: { linhas: FronteiraAjusteTotais; semCobranca: FronteiraAjusteTotais } | null;
 }
 
 /** Uma linha de "Tipos de Cálculo" do e-Fisco: CNAE, CREDENCIAMENTO, MERCADORIA... */
@@ -465,3 +478,96 @@ export interface EfiscoMemoryDTO {
   icmsTotal: number;
   texto: string;
 }
+
+// ---------------------------------------------------------------- Ajustar ICMS da nota
+
+export type FronteiraAjusteNivel = 'NOTA' | 'ITEM';
+export type FronteiraAjusteModo = 'ZERAR' | 'VALOR';
+
+export interface FronteiraAjuste {
+  id: string;
+  versao: number;
+  nivel: FronteiraAjusteNivel;
+  numeroItem: number | null;
+  modo: FronteiraAjusteModo;
+  valorAjustado: number;
+  valorCalculadoNoAjuste: number | null;
+  /** O cálculo do Taxify de agora (null = ficou sem regra). */
+  valorCalculadoAtual: number | null;
+  calculoMudou: boolean;
+  selo: string;
+  motivo: string;
+  criadoPor: string;
+  criadoEm: string;
+  ajustadoPor: string;
+  ajustadoEm: string;
+}
+
+export interface FronteiraAjusteInput {
+  companyId: string;
+  periodo: string;
+  documentId: string;
+  /** null = nível NOTA. */
+  numeroItem: number | null;
+  modo: FronteiraAjusteModo;
+  /** ZERAR: null; VALOR: o valor (>= 0, até 2 casas). */
+  valor: number | null;
+  motivo: string;
+  /** null = criar; número = editar o ajuste ativo do mesmo alvo. */
+  versao: number | null;
+}
+
+export type FronteiraAjusteAcao = 'CRIADO' | 'ALTERADO' | 'DESFEITO';
+
+export interface FronteiraAjusteEvento {
+  id: string;
+  ajusteId: string;
+  acao: FronteiraAjusteAcao;
+  nivel: FronteiraAjusteNivel;
+  numeroItem: number | null;
+  modo: FronteiraAjusteModo;
+  valorCalculado: number | null;
+  /** null no DESFEITO. */
+  valorAjustado: number | null;
+  /** null no CRIADO; no DESFEITO, o valor removido. */
+  valorAjustadoAnterior: number | null;
+  motivo: string | null;
+  usuarioNome: string;
+  em: string;
+}
+
+export interface FronteiraAjusteTotais {
+  notas: number;
+  itens: number;
+  icmsCalculadoOriginal: number;
+  icmsAjustado: number;
+  diferenca: number;
+  calculoMudou: number;
+}
+
+export const AJUSTE_MOTIVO_MIN = 10;
+export const AJUSTE_MOTIVO_MAX = 500;
+export const AJUSTE_VALOR_MAX = 999_999_999.99;
+export const AJUSTE_MOTIVO_PLACEHOLDER = 'Ex.: Benefício fiscal: crédito presumido conforme Decreto nº 00.000/0000, art. 0º';
+
+export const AJUSTE_ERRORS = {
+  valueInvalid: 'error.fronteira.adjustment.value.invalid',
+  reasonRequired: 'error.fronteira.adjustment.reason.required',
+  sameValue: 'error.fronteira.adjustment.same.value',
+  noteNotFound: 'error.fronteira.adjustment.note.not.found',
+  itemNotFound: 'error.fronteira.adjustment.item.not.found',
+  notFound: 'error.fronteira.adjustment.not.found',
+  notAllowed: 'error.fronteira.adjustment.not.allowed',
+  levelConflict: 'error.fronteira.adjustment.level.conflict',
+  versionConflict: 'error.fronteira.adjustment.version.conflict',
+} as const;
+
+/** Textos de reserva por code (a `message` da API vence quando vem). */
+export const AJUSTE_ERROR_FALLBACKS: Record<string, string> = {
+  [AJUSTE_ERRORS.valueInvalid]: 'Informe um valor maior ou igual a zero, com até duas casas decimais.',
+  [AJUSTE_ERRORS.reasonRequired]: `Informe o motivo do ajuste (de ${AJUSTE_MOTIVO_MIN} a ${AJUSTE_MOTIVO_MAX} caracteres).`,
+  [AJUSTE_ERRORS.sameValue]: 'O valor informado é igual ao calculado pelo Taxify; não há o que ajustar.',
+  [AJUSTE_ERRORS.noteNotFound]: 'Nota não encontrada no relatório deste período.',
+  [AJUSTE_ERRORS.itemNotFound]: 'Item não encontrado nesta nota.',
+  [AJUSTE_ERRORS.notFound]: 'Ajuste não encontrado.',
+};

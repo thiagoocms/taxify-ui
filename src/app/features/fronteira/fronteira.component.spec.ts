@@ -402,4 +402,23 @@ describe('FronteiraComponent: filtro de CFOP', () => {
       expect(body.aplicaEm).toBe('ST');
     });
   });
+  it('ajuste manual: selo na linha, card "Ajustes manuais" e sem botão Ajustar para quem não edita regra', () => {
+    const fixture = create(null);
+    fixture.componentInstance.form.controls.company.setValue(company);
+    const adjusted = line(1, 'COBROU_A_MAIS', 1000, ['6102']);
+    adjusted.calculo = { valor: 0, minimo: 0, maximo: 0, conferido: true, semRegra: false, itens: [{ numeroItem: 1 } as never],
+      valorCalculado: 550, ajustado: true, itensAjustados: 0, selo: 'Zerado manualmente', calculoMudou: true,
+      ajuste: { id: 'a1', versao: 0, nivel: 'NOTA', numeroItem: null, modo: 'ZERAR', valorAjustado: 0, valorCalculadoNoAjuste: 550, valorCalculadoAtual: 560,
+        calculoMudou: true, selo: 'Zerado manualmente', motivo: 'Benefício fiscal (fictício)', criadoPor: 'A', criadoEm: '', ajustadoPor: 'A', ajustadoEm: '' } };
+    const zero = { notas: 0, itens: 0, icmsCalculadoOriginal: 0, icmsAjustado: 0, diferenca: 0, calculoMudou: 0 };
+    const base = report(null);
+    load(fixture, { ...base, lines: [adjusted], ajustes: { linhas: { notas: 1, itens: 0, icmsCalculadoOriginal: 560, icmsAjustado: 0, diferenca: -560, calculoMudou: 1 }, semCobranca: zero } });
+    const el: HTMLElement = fixture.nativeElement;
+    const text = (el.textContent ?? '').replace(/\u00a0/g, ' ');
+    expect(el.querySelector('.state-badge.adj')?.textContent).toContain('Zerado manualmente');
+    expect(text).toContain('Ajustes manuais');
+    expect(text).toContain('1 nota(s) · cálculo R$ 560,00 → ajustado R$ 0,00 (−R$ 560,00)');
+    expect(text).toContain('1 ajuste(s) com cálculo alterado');
+    expect(el.querySelector('app-button[tooltip="Ajustar ICMS"], app-button[tooltip="Editar ajuste de ICMS"]')).toBeNull();
+  });
 });

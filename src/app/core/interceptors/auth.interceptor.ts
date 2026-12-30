@@ -67,6 +67,8 @@ const INLINE_ERROR_URLS = [
   /\/certificate-imports(\/|$)/,
   // Exportação para o Domínio: o diálogo e os acumuladores mostram cada recusa no lugar.
   /\/dominio-exports(\/|$)/,
+  // Ajustar ICMS da nota (Fronteira): o modal mostra cada recusa no lugar (valor, motivo, conflito de versão ou de nível).
+  /\/fronteira\/ajustes(\/|$)/,
 ];
 /** Troca da própria senha: o PUT que devolve o token novo. */
 const PASSWORD_CHANGE_URL = /\/users\/me\/password$/;

@@ -1,0 +1,111 @@
+<app-modal [open]="!!target()" [title]="heading()" (closed)="closed.emit()">
+  @if (target(); as t) {
+    <div class="ajuste-form">
+      <div class="ajuste-calc">
+        Cálculo do Taxify: <strong>{{ t.calculado == null ? '—' : formatCurrency(t.calculado) }}</strong>
+        @if (t.ajuste) { · ajustado hoje para <strong>{{ formatCurrency(t.ajuste.valorAjustado) }}</strong> }
+      </div>
+      @if (calculoMudouText(t.ajuste); as mudou) {
+        <div class="ajuste-alert warn" role="status">{{ mudou }} Salvar de novo confirma o ajuste sobre o cálculo de agora.</div>
+      }
+
+      <fieldset class="ajuste-modes">
+        <legend class="ajuste-label">O que fazer com o ICMS {{ t.numeroItem == null ? 'da nota' : 'do item ' + t.numeroItem }}</legend>
+        <label class="ajuste-radio">
+          <input type="radio" name="modo" [checked]="modo() === 'ZERAR'" (change)="setModo('ZERAR')" />
+          Zerar (R$ 0,00)
+        </label>
+        <label class="ajuste-radio">
+          <input type="radio" name="modo" [checked]="modo() === 'VALOR'" (change)="setModo('VALOR')" />
+          Informar outro valor
+        </label>
+      </fieldset>
+
+      @if (modo() === 'VALOR') {
+        <div class="ajuste-field">
+          <label class="ajuste-label" for="ajuste-valor">Valor do ICMS (R$)</label>
+          <input id="ajuste-valor" class="form-control" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"
+            [class.is-invalid]="errors().valor || serverField() === 'valor'" [attr.aria-invalid]="errors().valor ? true : null"
+            [ngModel]="valorText()" (ngModelChange)="valorText.set($event)" name="valor" />
+          @if (errors().valor) { <div class="ajuste-error" role="alert">{{ errors().valor }}</div> }
+        </div>
+      }
+
+      <div class="ajuste-field">
+        <label class="ajuste-label" for="ajuste-motivo">Motivo do ajuste (obrigatório)</label>
+        <textarea id="ajuste-motivo" class="form-control" rows="4" [attr.maxlength]="motivoMax + 100" [placeholder]="placeholder"
+          [class.is-invalid]="errors().motivo || serverField() === 'motivo'" [attr.aria-invalid]="errors().motivo ? true : null"
+          [ngModel]="motivo()" (ngModelChange)="motivo.set($event)" name="motivo"></textarea>
+        <div class="ajuste-counter" [class.bad]="motivoCount() > motivoMax || (submitted() && motivoCount() < motivoMin)">
+          {{ motivoCount() }} / {{ motivoMax }} · mínimo {{ motivoMin }}
+        </div>
+        @if (errors().motivo) { <div class="ajuste-error" role="alert">{{ errors().motivo }}</div> }
+      </div>
+
+      <p class="ajuste-note">
+        Vale só para {{ t.numeroItem == null ? 'esta nota' : 'este item' }} neste mês e não cria regra. O que o e-Fisco cobra não muda;
+        o motivo vai para o relatório e para o pedido de revisão.
+      </p>
+
+      @if (serverError(); as msg) { <div class="ajuste-alert bad" role="alert">{{ msg }}</div> }
+
+      @if (conflict(); as c) {
+        <div class="ajuste-alert warn" role="alert">
+          <strong>Outro usuário alterou este ajuste agora há pouco.</strong>
+          @if (c.versaoAtual === null) {
+            <div>O ajuste foi desfeito por outra pessoa.</div>
+          } @else if (c.atual) {
+            <div>
+              Valor atual: <strong>{{ c.atual.acao === 'DESFEITO' ? 'sem ajuste' : formatCurrency(c.atual.valorAjustado) }}</strong>
+              por {{ c.atual.usuarioNome }} em {{ c.atual.em | displayDate: 'datetime' }}@if (c.atual.motivo) { · {{ c.atual.motivo }} }
+            </div>
+          }
+          <div class="ajuste-actions">
+            <app-button [label]="c.action === 'undo' ? 'Desfazer mesmo assim' : (c.versaoAtual === null ? 'Criar de novo' : 'Salvar mesmo assim')"
+              size="small" severity="danger" [disabled]="c.versaoAtual === undefined || saving()" [write]="true" (onClick)="confirmConflict()"></app-button>
+            <app-button label="Recarregar a nota" size="small" variant="outlined" severity="secondary" (onClick)="reloadAfterConflict()"></app-button>
+          </div>
+        </div>
+      }
+
+      <div class="ajuste-footer">
+        <div class="d-flex gap-2">
+          @if (t.ajuste) {
+            <app-button label="Desfazer ajuste" variant="outlined" severity="danger" [disabled]="saving()" [write]="true"
+              (onClick)="undo()"></app-button>
+          }
+          <app-button label="Histórico" variant="text" severity="secondary" (onClick)="toggleHistory()"></app-button>
+        </div>
+        <div class="d-flex gap-2">
+          <app-button label="Cancelar" variant="text" severity="secondary" (onClick)="closed.emit()"></app-button>
+          <app-button [label]="saving() ? 'Salvando...' : (editing() ? 'Salvar alteração' : 'Salvar ajuste')" [disabled]="saving()" [write]="true"
+            (onClick)="save()"></app-button>
+        </div>
+      </div>
+    </div>
+
+    @if (historyOpen()) {
+      <section class="ajuste-history" aria-label="Histórico do ajuste">
+        <h6>Histórico da nota</h6>
+        @if (historyLoading()) {
+          <app-loader message="Carregando..."></app-loader>
+        } @else if (historyError()) {
+          <div class="ajuste-alert bad" role="alert">Não foi possível carregar o histórico.
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="retryHistory()">Tentar de novo</button></div>
+        } @else if (!history().length) {
+          <p class="cell-sub">Esta nota nunca teve ajuste.</p>
+        } @else {
+          <ul class="ajuste-events">
+            @for (e of history(); track e.id) {
+              <li>
+                <div><strong>{{ acaoLabel(e.acao) }}</strong> · {{ eventoAlvo(e) }} · {{ eventoValorText(e) }}</div>
+                <div class="cell-sub">{{ e.usuarioNome }} em {{ e.em | displayDate: 'datetime' }}</div>
+                @if (e.motivo) { <div class="ajuste-event-reason">{{ e.motivo }}</div> }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</app-modal>

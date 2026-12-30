@@ -9,6 +9,7 @@ import { CompanyDTO } from '../../core/models/company.model';
 import {
   APLICA_EM_LABELS,
   FormulaCheckDTO,
+  FronteiraAjuste,
   FronteiraAplicaEm,
   FRONTEIRA_FLAG_HINTS,
   FRONTEIRA_FLAG_LABELS,
@@ -67,6 +68,8 @@ import {
 import { CFOP_RECTIFIED_BADGE, cfopCountRectifiedTitle, cfopSwapsTitle, cfopSwapTitle, itemEntryNote, itemHeaderCfop, noteCfopText, itemCfopPath, ruleItemsHeadline, ruleItemsTotalPages, touchesRuleCriteria, cfopBandTitle, ruleCfopDuplicateMessage, ruleCfopLabel, ruleCfopLimitMessage, ruleCfopTitle, ruleScopeTitle, ruleUfLabel, monthUfs, ufSuggestions, selectionBandTitle, selectionText, scopeLines, scopeUncharged, withoutXmlMessage } from './fronteira-cfop';
 import { FormulaEditorComponent, formulaIssues } from './formula-editor/formula-editor.component';
 import { monthLabel } from '../assessment/assessment-format';
+import { AjusteModalComponent, AjusteTarget } from './ajuste-modal/ajuste-modal.component';
+import { ajusteSelo, ajustesResumoText, ajustesTotais, calculoMudouText, canAdjustItem, canAdjustNote, itemCalculado, noteCalculado, noteSelo, noteSeloTitle, ajusteTooltip } from './fronteira-ajuste';
 import { downloadBlob } from '../../shared/utils/download-blob';
 
 type LineFilter = FronteiraResultado | FronteiraFlag | null;
@@ -83,6 +86,11 @@ interface CalcView {
   charged?: number | null;
   /** O registro da nota no extrato: com ele dá para buscar a memória de cálculo do e-Fisco. */
   registro?: string | null;
+  /** A nota do relatório: o ajuste de ICMS precisa dela. */
+  documentId?: string | null;
+  cancelada?: boolean;
+  /** true = linha do extrato; false = entrada sem cobrança (para reabrir a memória depois de ajustar). */
+  fromLine?: boolean;
 }
 
 /** Uma etapa da comparação e-Fisco × Taxify de um item. */
@@ -114,7 +122,7 @@ import { DisplayDatePipe } from '../../shared/pipes/display-date.pipe';
 @Component({
   selector: 'app-fronteira',
   standalone: true,
-  imports: [DisplayDatePipe, LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent, Pagination],
+  imports: [DisplayDatePipe, LoaderComponent, CommonModule, FormsModule, ReactiveFormsModule, FaIconComponent, Button, InputComponent, Modal, Page, Table, FormulaEditorComponent, MonthNavComponent, ChipsInput, ContextNoticeComponent, Pagination, AjusteModalComponent],
   templateUrl: './fronteira.component.html',
   styleUrl: './fronteira.component.scss',
 })
@@ -152,6 +160,8 @@ export class FronteiraComponent implements OnInit {
   private readonly firmAccess = inject(FirmAccessService);
   /** Regras gerais (todas as empresas): só o admin da plataforma (fonte: GET /firm-access). */
   readonly canManageGlobalRules = computed(() => this.canManageRules && this.firmAccess.platformAdmin());
+  /** Ajustar ICMS: quem edita regra da empresa e o escritório não está em somente leitura (os botões somem). */
+  readonly canAdjust = computed(() => this.canWriteRules && !this.firmAccess.readOnly());
   readonly form = this.fb.group({
     company: this.fb.control<CompanyDTO | null>(null),
     cfops: this.fb.nonNullable.control<string[]>([]),
@@ -190,6 +200,15 @@ export class FronteiraComponent implements OnInit {
   protected readonly noteCfopText = noteCfopText;
   protected readonly ruleItemsHeadline = ruleItemsHeadline;
   protected readonly ruleItemsTotalPages = ruleItemsTotalPages;
+  protected readonly noteSelo = noteSelo;
+  protected readonly noteSeloTitle = noteSeloTitle;
+  protected readonly ajusteSelo = ajusteSelo;
+  protected readonly ajusteTooltip = ajusteTooltip;
+  protected readonly calculoMudouText = calculoMudouText;
+  protected readonly canAdjustNote = canAdjustNote;
+  protected readonly canAdjustItem = canAdjustItem;
+  protected readonly itemCalculado = itemCalculado;
+  protected readonly noteCalculado = noteCalculado;
 
   // "Ver itens que a regra pega": roda só no clique; mudar um critério depois marca o resultado como desatualizado.
   /** "Onde vale" aberta à força (erro de CFOP precisa aparecer), além de quando a regra já tem critérios. */
@@ -237,6 +256,14 @@ export class FronteiraComponent implements OnInit {
   /** Quando a regra vem de um item ("Usar fórmula própria"): os valores dele, para testar a fórmula na nota de verdade. */
   readonly formulaContext = signal<{ label: string; values: Record<string, number> } | null>(null);
   readonly calcView = signal<CalcView | null>(null);
+  /** O alvo do modal "Ajustar ICMS" (null = fechado) e a nota cuja memória reabre depois de salvar. */
+  readonly ajusteTarget = signal<AjusteTarget | null>(null);
+  private reopenCalcFor: { documentId: string; fromLine: boolean } | null = null;
+  /** O card "Ajustes manuais" do resumo (null sem ajuste no mês). */
+  readonly ajustesResumo = computed(() => {
+    const totais = ajustesTotais(this.report()?.ajustes);
+    return totais ? { totais, text: ajustesResumoText(totais) } : null;
+  });
   /** O certificado do contador (Integrações): sem ele, nada de "Sincronizar com e-Fisco". */
   readonly efiscoCertificate = signal<FirmCertificateDTO | null>(null);
   readonly syncing = signal(false);
@@ -442,7 +469,7 @@ export class FronteiraComponent implements OnInit {
 
   // ---------------------------------------------------------------- conferência
 
-  load(periodo: string | null): void {
+  load(periodo: string | null, afterLoad?: (report: FronteiraReportDTO) => void): void {
     const companyId = this.companyId();
     if (!companyId) {
       return;
@@ -454,6 +481,7 @@ export class FronteiraComponent implements OnInit {
       next: (report) => {
         this.report.set(report);
         this.loading.set(false);
+        afterLoad?.(report);
         if (this.applyContextMonth && periodo === null) {
           this.applyContextMonth = false;
           this.showContextMonth(report);
@@ -681,7 +709,8 @@ export class FronteiraComponent implements OnInit {
   showCalc(line: FronteiraLineDTO): void {
     if (line.calculo) {
       this.calcView.set({ title: `NF ${line.numeroNota} · ${this.lineTitle(line)}`, calc: line.calculo,
-        cnpjFornecedor: line.cnpjEmitente, charged: line.icmsDevido, registro: line.registro });
+        cnpjFornecedor: line.cnpjEmitente, charged: line.icmsDevido, registro: line.registro,
+        documentId: line.nota?.documentId, cancelada: line.nota?.cancelada, fromLine: true });
       this.loadEfiscoMemory(line.registro);
     }
   }
@@ -689,8 +718,67 @@ export class FronteiraComponent implements OnInit {
   showUnchargedCalc(row: FronteiraUnchargedDTO): void {
     if (row.calculo) {
       this.calcView.set({ title: `NF ${row.numero ?? ''} · ${this.unchargedTitle(row)}`, calc: row.calculo,
-        cnpjFornecedor: row.emitenteCnpj });
+        cnpjFornecedor: row.emitenteCnpj, documentId: row.documentId, fromLine: false });
     }
+  }
+
+  // ---------------------------------------------------------------- ajustar ICMS da nota
+
+  /** "Ajustar ICMS" na linha da nota (nível NOTA), de dentro da memória ou direto da tabela. */
+  adjustNote(calc: FronteiraNoteCalcDTO, title: string, documentId: string | null | undefined, fromLine: boolean): void {
+    this.openAjuste(documentId, null, title, noteCalculado(calc), calc.ajuste ?? null, fromLine);
+  }
+
+  adjustItem(item: FronteiraItemCalcDTO, view: CalcView): void {
+    this.openAjuste(view.documentId, item.numeroItem, `${view.title} · item ${item.numeroItem}`, itemCalculado(item), item.ajuste ?? null, !!view.fromLine);
+  }
+
+  adjustLine(line: FronteiraLineDTO): void {
+    if (line.calculo) {
+      this.adjustNote(line.calculo, `NF ${line.numeroNota}`, line.nota?.documentId, true);
+    }
+  }
+
+  adjustUncharged(row: FronteiraUnchargedDTO): void {
+    if (row.calculo) {
+      this.adjustNote(row.calculo, `NF ${row.numero ?? ''}`, row.documentId, false);
+    }
+  }
+
+  private openAjuste(documentId: string | null | undefined, numeroItem: number | null, title: string, calculado: number | null,
+    ajuste: FronteiraAjuste | null, fromLine: boolean): void {
+    const companyId = this.companyId();
+    const periodo = this.report()?.periodo;
+    if (!companyId || !periodo || !documentId) {
+      return;
+    }
+    // A memória fecha para o modal do ajuste ficar sozinho; reabre depois de salvar.
+    this.reopenCalcFor = this.calcView() ? { documentId, fromLine } : null;
+    this.calcView.set(null);
+    this.ajusteTarget.set({ companyId, periodo, documentId, numeroItem, title, calculado, ajuste });
+  }
+
+  closeAjuste(): void {
+    this.ajusteTarget.set(null);
+    this.reopenCalcFor = null;
+  }
+
+  /** Salvou ou desfez: recarrega o relatório (filtros e período mantidos) e reabre a nota que estava aberta. */
+  onAjusteChanged(): void {
+    const reopen = this.reopenCalcFor;
+    this.closeAjuste();
+    this.load(this.report()?.periodo ?? null, (report) => {
+      if (!reopen) {
+        return;
+      }
+      const line = reopen.fromLine ? report.lines.find((l) => l.nota?.documentId === reopen.documentId) : undefined;
+      const uncharged = line ? undefined : report.semCobranca.find((u) => u.documentId === reopen.documentId);
+      if (line) {
+        this.showCalc(line);
+      } else if (uncharged) {
+        this.showUnchargedCalc(uncharged);
+      }
+    });
   }
 
   // ---------------------------------------------------------------- import
