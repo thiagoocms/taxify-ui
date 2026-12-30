@@ -127,6 +127,7 @@ export class ServiceInvoicesComponent implements OnInit {
   readonly viewingPdf = signal(false);
   readonly pdfView = signal<{ url: string; safeUrl: SafeResourceUrl; filename: string; title: string } | null>(null);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly revokePdfOnDestroy = this.destroyRef.onDestroy(() => this.closePdf());
   readonly reportParams = computed(() => reportParams(this.filter().companyId, this.range()));
   readonly siegRange = computed(() => siegFetchRange(this.filter()));
   /** O escritório captura só por NSU (modo lido do painel; sem a leitura, sem dica). */
@@ -436,14 +437,14 @@ export class ServiceInvoicesComponent implements OnInit {
   viewPdf(detail: ServiceInvoiceDetailDTO): void {
     if (this.viewingPdf()) return;
     this.viewingPdf.set(true);
-    this.service.pdf(detail.id).subscribe({
+    this.service.pdf(detail.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(asPdf(blob));
         this.pdfView.set({
           url,
           safeUrl: this.sanitizer.bypassSecurityTrustResourceUrl(url),
           filename: `nfse-${detail.numero || detail.id}.pdf`,
-          title: `NFS-e nº ${detail.numero || ''}`,
+          title: 'NFS-e',
         });
         this.viewingPdf.set(false);
       },
