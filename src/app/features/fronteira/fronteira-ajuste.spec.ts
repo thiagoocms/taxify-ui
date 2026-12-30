@@ -115,6 +115,7 @@ describe('fronteira ajuste: exibição', () => {
     expect(canAdjustNote(note)).toBeTrue();
     expect(canAdjustNote(note, true)).toBeFalse();
     expect(canAdjustNote({ ...note, semRegra: true })).toBeFalse();
+    expect(canAdjustNote({ ...note, semRegra: true, ajuste: ajuste() })).toBeTrue();
     expect(canAdjustNote(null)).toBeFalse();
     expect(canAdjustItem({ tratamento: 'SEM_REGRA' } as FronteiraItemCalcDTO)).toBeFalse();
     expect(canAdjustItem({ tratamento: 'ST' } as FronteiraItemCalcDTO)).toBeTrue();

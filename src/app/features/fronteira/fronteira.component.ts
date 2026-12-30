@@ -763,6 +763,23 @@ export class FronteiraComponent implements OnInit {
     this.reopenCalcFor = null;
   }
 
+  /** Cancelar: fecha o modal e volta à memória de cálculo de onde veio (sem recarregar). */
+  cancelAjuste(): void {
+    const reopen = this.reopenCalcFor;
+    this.closeAjuste();
+    const report = this.report();
+    if (!reopen || !report) {
+      return;
+    }
+    const line = reopen.fromLine ? report.lines.find((l) => l.nota?.documentId === reopen.documentId) : undefined;
+    const uncharged = line ? undefined : report.semCobranca.find((u) => u.documentId === reopen.documentId);
+    if (line) {
+      this.showCalc(line);
+    } else if (uncharged) {
+      this.showUnchargedCalc(uncharged);
+    }
+  }
+
   /** Salvou ou desfez: recarrega o relatório (filtros e período mantidos) e reabre a nota que estava aberta. */
   onAjusteChanged(): void {
     const reopen = this.reopenCalcFor;

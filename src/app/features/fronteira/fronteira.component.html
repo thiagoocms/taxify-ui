@@ -554,7 +554,7 @@
               }
               <span [class]="'state-badge ' + (item.tratamento === 'SEM_REGRA' ? 'info' : '')">{{ item.tratamentoLabel }}</span>
               @if (!item.conferido && item.tratamento !== 'SEM_REGRA') { <span class="state-badge warn">a conferir</span> }
-              <strong class="calc-item-value">{{ item.tratamento === 'SEM_REGRA' ? '—' : formatCurrency(item.valor) }}</strong>
+              <strong class="calc-item-value">{{ item.tratamento === 'SEM_REGRA' && !item.ajuste ? '—' : formatCurrency(item.valor) }}</strong>
             </span>
           </summary>
           <ul class="memoria">
@@ -924,4 +924,4 @@
   </div>
 </ng-template>
 
-<app-ajuste-modal [target]="ajusteTarget()" (changed)="onAjusteChanged()" (closed)="closeAjuste()"></app-ajuste-modal>
+<app-ajuste-modal [target]="ajusteTarget()" (changed)="onAjusteChanged()" (closed)="cancelAjuste()"></app-ajuste-modal>

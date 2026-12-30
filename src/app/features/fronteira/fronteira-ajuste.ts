@@ -171,7 +171,8 @@ function round2(value: number): number {
 
 /** Pode ajustar: tem cálculo, não está cancelada e não está sem regra (P-01). */
 export function canAdjustNote(calc?: FronteiraNoteCalcDTO | null, cancelada = false): boolean {
-  return !!calc && !cancelada && !calc.semRegra && calc.itens.length > 0;
+  // Sem regra só edita ajuste que já existe; criar novo continua bloqueado.
+  return !!calc && !cancelada && (!calc.semRegra || !!calc.ajuste) && calc.itens.length > 0;
 }
 
 export function canAdjustItem(item: FronteiraItemCalcDTO, cancelada = false): boolean {
