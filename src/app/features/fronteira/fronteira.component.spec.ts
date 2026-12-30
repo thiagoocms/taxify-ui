@@ -221,4 +221,143 @@ describe('FronteiraComponent: filtro de CFOP', () => {
     expect(c.ruleItemsStale()).toBeTrue();
     controller.expectNone((r) => r.url.endsWith('/regras/itens'));
   });
+
+  describe('modal da regra: payload do salvar (DOM)', () => {
+    function open(setup: (c: FronteiraComponent) => void) {
+      const fixture = create(null);
+      const c = fixture.componentInstance;
+      c.form.controls.company.setValue(company);
+      load(fixture, report(null));
+      setup(c);
+      fixture.detectChanges();
+      return fixture;
+    }
+    const field = (fixture: ReturnType<typeof create>, label: string): HTMLInputElement | HTMLSelectElement => {
+      const labels = Array.from(fixture.nativeElement.querySelectorAll('app-modal label')) as HTMLLabelElement[];
+      const l = labels.find((x) => x.textContent!.trim().startsWith(label));
+      expect(l).withContext(label).toBeTruthy();
+      return fixture.nativeElement.querySelector('#' + l!.getAttribute('for'));
+    };
+    const type = (fixture: ReturnType<typeof create>, el: HTMLInputElement | HTMLSelectElement, value: string, ev = 'input') => {
+      el.value = value;
+      el.dispatchEvent(new Event(ev));
+      fixture.detectChanges();
+    };
+    const save = (fixture: ReturnType<typeof create>, method: string) => {
+      fixture.componentInstance.saveRule();
+      const req = controller.expectOne((r) => r.method === method && /\/fronteira\/regras(\/r1)?$/.test(r.url));
+      return req;
+    };
+
+    it('FORMULA nova: todos os campos digitados chegam no corpo', async () => {
+      const fixture = open((c) => c.newRule('FORMULA'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, field(fixture, 'NCM'), '8504');
+      type(fixture, field(fixture, 'CEST'), '2100100');
+      type(fixture, field(fixture, 'Código do produto'), '11351');
+      type(fixture, field(fixture, 'CNPJ do fornecedor'), '11444777000161');
+      type(fixture, field(fixture, 'Vigência de'), '2026-01-01');
+      type(fixture, field(fixture, 'até'), '2026-12-31');
+      type(fixture, field(fixture, 'Substitui qual'), 'ST', 'change');
+      type(fixture, field(fixture, 'Descrição'), 'Minha regra');
+      type(fixture, field(fixture, 'Fundamento'), 'Art. 1');
+      type(fixture, field(fixture, 'Link'), 'https://x.gov.br');
+      const chips = fixture.nativeElement.querySelector('app-modal app-chips-input input') as HTMLInputElement;
+      type(fixture, chips, '6102');
+      chips.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      fixture.detectChanges();
+      const body = save(fixture, 'POST').request.body;
+      expect(body).toEqual(jasmine.objectContaining({
+        ncm: '8504', cest: '2100100', codigoProduto: '11351', cnpjFornecedor: '11444777000161', validFrom: '2026-01-01',
+        validUntil: '2026-12-31', descricao: 'Minha regra', fundamento: 'Art. 1', link: 'https://x.gov.br', cfops: ['6102'], companyId: 'c1',
+      }));
+      expect(body.aplicaEm).toBe('ST');
+    });
+
+    it('FORMULA nova: CFOP digitado e nao confirmado entra no corpo ao salvar', async () => {
+      const fixture = open((c) => c.newRule('FORMULA'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '6102');
+      const body = save(fixture, 'POST').request.body;
+      expect(body.cfops).toEqual(['6102']);
+    });
+
+    it('CFOP pendente invalido nao e enviado: o campo mostra o erro e nada vai ao servidor', async () => {
+      const fixture = open((c) => c.newRule('FORMULA'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '61');
+      fixture.componentInstance.saveRule();
+      fixture.detectChanges();
+      controller.expectNone((r) => r.method === 'POST' && /\/fronteira\/regras$/.test(r.url));
+      expect(fixture.nativeElement.querySelector('app-modal .chips-input__error')?.textContent).toContain('4 dígitos');
+      expect(fixture.componentInstance.filtersOpen()).toBeTrue();
+      expect((fixture.nativeElement.querySelector('app-modal details.rf-collapsible:nth-of-type(1)') as HTMLDetailsElement)?.open).toBeTrue();
+    });
+
+    it('CFOP pendente repetido: nao envia, mostra erro e abre "Onde vale"', async () => {
+      const fixture = open((c) => { c.newRule('FORMULA'); c.updateForm({ cfops: ['6102'] }); });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '6102');
+      fixture.componentInstance.saveRule();
+      fixture.detectChanges();
+      controller.expectNone((r) => r.method === 'POST' && /\/fronteira\/regras$/.test(r.url));
+      expect(fixture.nativeElement.querySelector('app-modal .chips-input__error')?.textContent).toContain('já está');
+      expect(fixture.componentInstance.filtersOpen()).toBeTrue();
+    });
+
+    it('CFOP pendente com 20 ja preenchidos: nao envia, mostra o limite e abre "Onde vale"', async () => {
+      const twenty = Array.from({ length: 20 }, (_, n) => String(1000 + n));
+      const fixture = open((c) => { c.newRule('FORMULA'); c.updateForm({ cfops: twenty }); });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '6102');
+      fixture.componentInstance.saveRule();
+      fixture.detectChanges();
+      controller.expectNone((r) => r.method === 'POST' && /\/fronteira\/regras$/.test(r.url));
+      expect(fixture.nativeElement.querySelector('app-modal .chips-input__error')?.textContent).toContain('Limite de 20');
+      expect(fixture.componentInstance.filtersOpen()).toBeTrue();
+    });
+
+    it('Ver itens tambem confirma o CFOP pendente antes de buscar', async () => {
+      const fixture = open((c) => c.newRule('FORMULA'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      type(fixture, fixture.nativeElement.querySelector('app-modal app-chips-input input'), '2102');
+      fixture.componentInstance.searchRuleItems();
+      const req = controller.expectOne((r) => r.method === 'POST' && r.url.endsWith('/fronteira/regras/itens'));
+      expect(req.request.body.cfops).toEqual(['2102']);
+    });
+
+    it('editar sem mexer reenvia todos os valores originais', async () => {
+      const rule = {
+        id: 'r1', companyId: 'c1', kind: 'FORMULA', enabled: true, reviewed: true, descricao: 'D', ncm: '8504', cest: '2100100',
+        codigoProduto: '11351', cnpjFornecedor: '11444777000161', cfops: ['2102', '6102'], formula: 'partida * interna', aplicaEm: 'ST_MVA',
+        fundamento: 'F', link: 'L', validFrom: '2026-01-01', validUntil: '2026-12-31',
+      } as any;
+      const fixture = open((c) => c.editRule(rule));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const body = save(fixture, 'PUT').request.body;
+      const { id, enabled, reviewed, ...expected } = rule;
+      expect(body).toEqual(jasmine.objectContaining(expected));
+    });
+
+    it('usar formula propria do item: produto e aplicaEm chegam no corpo', async () => {
+      const fixture = open((c) => c.formulaFromItem({ numeroItem: 1, codigo: '11351', descricao: 'Produto X', tratamento: 'ST' } as any));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const body = save(fixture, 'POST').request.body;
+      expect(body.codigoProduto).toBe('11351');
+      expect(body.descricao).toBe('Fórmula para Produto X');
+      expect(body.aplicaEm).toBe('ST');
+    });
+  });
 });

@@ -737,4 +737,65 @@ describe('ChipsInput', () => {
       expect(f.componentInstance.model).toEqual(['1102', '5102']);
     });
   });
+
+  describe('commitPending', () => {
+    let chipsCmp: ChipsInput;
+    beforeEach(() => {
+      fixture = TestBed.createComponent(HostComponent);
+      host = fixture.componentInstance;
+      root = fixture.nativeElement;
+      fixture.detectChanges();
+      chipsCmp = fixture.debugElement.query(By.directive(ChipsInput)).componentInstance;
+    });
+
+    it('vazio: true e nada muda', () => {
+      expect(chipsCmp.commitPending()).toBeTrue();
+      expect(host.control.value).toEqual([]);
+    });
+
+    it('valido: adiciona, limpa o texto e emite no controle', () => {
+      type('6102');
+      expect(chipsCmp.commitPending()).toBeTrue();
+      fixture.detectChanges();
+      expect(host.control.value).toEqual(['6102']);
+      expect(input().value).toBe('');
+    });
+
+    it('invalido: false, mostra o erro e mantem o texto', () => {
+      type('61');
+      expect(chipsCmp.commitPending()).toBeFalse();
+      fixture.detectChanges();
+      expect(host.control.value).toEqual([]);
+      expect(errorText()).toContain('4 dígitos');
+      expect(input().value).toBe('61');
+    });
+
+    it('repetido: false com a mensagem de duplicado', () => {
+      host.control.setValue(['6102']);
+      fixture.detectChanges();
+      type('6102');
+      expect(chipsCmp.commitPending()).toBeFalse();
+      fixture.detectChanges();
+      expect(errorText()).toContain('já está');
+      expect(host.control.value).toEqual(['6102']);
+    });
+
+    it('limite de 20: false com a mensagem do limite', () => {
+      host.control.setValue(Array.from({length: 20}, (_, n) => String(1000 + n)));
+      fixture.detectChanges();
+      type('6102');
+      expect(chipsCmp.commitPending()).toBeFalse();
+      fixture.detectChanges();
+      expect(errorText()).toContain('Limite de 20');
+      expect(host.control.value.length).toBe(20);
+    });
+
+    it('somente leitura: true e nao altera o valor', () => {
+      type('6102');
+      host.readonly = true;
+      fixture.detectChanges();
+      expect(chipsCmp.commitPending()).toBeTrue();
+      expect(host.control.value).toEqual([]);
+    });
+  });
 });
